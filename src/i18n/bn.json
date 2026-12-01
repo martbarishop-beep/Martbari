@@ -452,5 +452,24 @@
     "totalCod": "মোট বিল (COD):",
     "pendingCall": "অ্যাডমিন কনফার্ম করে কল করবে",
     "trackOrder": "ট্র্যাক করুন →"
+  },
+  "sidebar": {
+    "adminBadge": "অ্যাডমিন",
+    "openMenu": "মেনু খুলুন",
+    "closeMenu": "মেনু বন্ধ করুন",
+    "collapse": "মেনু সংকুচিত করুন",
+    "expand": "মেনু প্রসারিত করুন",
+    "settingsSection": "সেটিংস",
+    "group": {
+      "sales": "স্টোর ও বিক্রয়",
+      "catalog": "ক্যাটালগ ও ইনভেন্টরি",
+      "procurement": "ক্রয় ও হিসাব",
+      "marketing": "কনটেন্ট ও মার্কেটিং",
+      "productSetup": "প্রোডাক্ট এন্ট্রি সেটআপ",
+      "supplierDelivery": "সাপ্লায়ার ও ডেলিভারি",
+      "storeConfig": "স্টোর কনফিগারেশন",
+      "dataTools": "ডেটা ও টুলস",
+      "adminSecurity": "অ্যাডমিন ও সিকিউরিটি"
+    }
   }
 }

@@ -476,5 +476,24 @@
     "totalCod": "Total (COD):",
     "pendingCall": "Pending confirmation call",
     "trackOrder": "Track Order →"
+  },
+  "sidebar": {
+    "adminBadge": "Admin",
+    "openMenu": "Open Menu",
+    "closeMenu": "Close Menu",
+    "collapse": "Collapse Menu",
+    "expand": "Expand Menu",
+    "settingsSection": "Settings",
+    "group": {
+      "sales": "Store & Sales",
+      "catalog": "Catalog & Inventory",
+      "procurement": "Procurement & Finance",
+      "marketing": "Content & Marketing",
+      "productSetup": "Product Entry Setup",
+      "supplierDelivery": "Supplier & Delivery",
+      "storeConfig": "Store Configuration",
+      "dataTools": "Data & Tools",
+      "adminSecurity": "Admin & Security"
+    }
   }
 }
