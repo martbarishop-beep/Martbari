@@ -57,14 +57,14 @@ export const Drawer: React.FC<DrawerProps> = ({
       />
       <aside
         className={cn(
-          'relative z-10 flex h-[100dvh] w-full flex-col bg-white shadow-card',
+          'relative z-10 flex h-[100dvh] w-full flex-col bg-white shadow-card dark:bg-[#131E33] dark:text-slate-100',
           widthClass,
           position === 'right' ? 'ml-auto' : 'mr-auto',
         )}
       >
-        <div className="flex items-center justify-between border-b border-[#17263E]/10 px-5 py-4 shrink-0">
+        <div className="flex items-center justify-between border-b border-[#17263E]/10 px-5 py-4 shrink-0 dark:border-[#1E2E4A]">
           {title ? (
-            <h2 className="text-base font-semibold text-[#0F1A2C]">{title}</h2>
+            <h2 className="text-base font-semibold text-[#0F1A2C] dark:text-slate-100">{title}</h2>
           ) : (
             <span />
           )}
@@ -72,16 +72,16 @@ export const Drawer: React.FC<DrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-[#5B6577] hover:bg-[#F5F7FA] hover:text-[#0F1A2C] transition-colors cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-[#5B6577] hover:bg-[#F5F7FA] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:bg-[#182640] dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        <div className="admin-scrollbar flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
 
         {footer && (
-          <div className="border-t border-[#17263E]/10 bg-[#F5F7FA] px-5 py-4 shrink-0">
+          <div className="border-t border-[#17263E]/10 bg-[#F5F7FA] px-5 py-4 shrink-0 dark:border-[#1E2E4A] dark:bg-[#0E1729]">
             {footer}
           </div>
         )}

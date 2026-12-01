@@ -401,12 +401,12 @@ export const AdminOrdersPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('orders.title')}</h1>
-          <p className="text-sm text-[#5B6577]">{at('orders.subtitle')}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('orders.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('orders.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-1.5">
+          <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-1.5 min-h-[40px] sm:min-h-0">
             <Download className="h-4 w-4" />
             {at('common.exportCsv')}
           </Button>
@@ -414,7 +414,7 @@ export const AdminOrdersPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => navigate('/admin/orders/create')}
-            className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
+            className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
           >
             <Plus className="h-4 w-4" />
             {at('orders.createManual')}
@@ -424,11 +424,11 @@ export const AdminOrdersPage: React.FC = () => {
 
       {/* Dedicated Pending Orders Quick-Review Panel */}
       {!loading && pendingOrdersList.length > 0 && activeTab !== 'pending' && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/25 p-4 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-600" />
-              <h2 className="text-sm font-bold text-[#0F1A2C]">
+              <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {adminLang === 'bn'
                   ? `অপেক্ষমাণ অর্ডার (${pendingOrdersList.length}টি)`
                   : `Pending Orders (${pendingOrdersList.length})`}
@@ -437,7 +437,7 @@ export const AdminOrdersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('pending')}
-              className="text-xs font-bold text-[#F47125] hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#F47125] dark:text-[#FF8A47] hover:underline cursor-pointer"
             >
               {adminLang === 'bn' ? 'সব পেন্ডিং অর্ডার দেখুন →' : 'View pending tab →'}
             </button>
@@ -446,33 +446,33 @@ export const AdminOrdersPage: React.FC = () => {
             {pendingOrdersList.slice(0, 6).map((po) => (
               <div
                 key={po.id}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-[#E1E4EA] bg-white p-3 text-xs shadow-2xs"
+                className="flex flex-col justify-between gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-3 text-xs shadow-2xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <Link
                         to={`/admin/orders/${po.id}`}
-                        className="font-mono font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                        className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                       >
                         {po.order_number}
                       </Link>
                       {po.source === 'ai_chat' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 border border-purple-200 px-1.5 py-0.5 text-[10px] font-bold text-purple-700">
-                          <Sparkles className="h-2.5 w-2.5 text-purple-600" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-500/30 px-1.5 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300">
+                          <Sparkles className="h-2.5 w-2.5 text-purple-600 dark:text-purple-300" />
                           AI Chat
                         </span>
                       )}
                     </div>
-                    <p className="font-semibold text-[#0F1A2C] mt-0.5">{po.customer_name}</p>
-                    <p className="text-[11px] font-mono text-[#5B6577]">{po.phone}</p>
+                    <p className="font-semibold text-[#0F1A2C] dark:text-slate-200 mt-0.5">{po.customer_name}</p>
+                    <p className="text-[11px] font-mono text-[#5B6577] dark:text-slate-400">{po.phone}</p>
                   </div>
-                  <div className="text-right font-black text-[#0F1A2C] tabular-nums">
+                  <div className="text-right font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                     {formatAdminPrice(po.total)}
                   </div>
                 </div>
-                <div className="flex items-center justify-between gap-1.5 border-t border-[#F1F3F5] pt-2">
-                  <span className="truncate text-[11px] text-[#5B6577]" title={po.address}>
+                <div className="flex items-center justify-between gap-1.5 border-t border-[#F1F3F5] dark:border-[#1E2E4A] pt-2">
+                  <span className="truncate text-[11px] text-[#5B6577] dark:text-slate-400" title={po.address}>
                     {po.district}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -489,7 +489,7 @@ export const AdminOrdersPage: React.FC = () => {
                       type="button"
                       onClick={() => void handleSingleStatusUpdate(po.id, 'rejected')}
                       disabled={updatingOrderId === po.id}
-                      className="inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-1 text-[11px] font-bold text-rose-700 cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 cursor-pointer disabled:opacity-50"
                     >
                       <X className="h-3 w-3" />
                       {adminLang === 'bn' ? 'রিজেক্ট' : 'Reject'}
@@ -503,7 +503,7 @@ export const AdminOrdersPage: React.FC = () => {
       )}
 
       {/* Full 7-Step Lifecycle Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none border-b border-[#E1E4EA]">
+      <div className="flex gap-1.5 overflow-x-auto pb-1 admin-scrollbar border-b border-[#E1E4EA] dark:border-[#23334F]">
         {(
           [
             { id: 'all', label: at('orders.tab.all'), count: counts.all, alert: false },
@@ -525,18 +525,18 @@ export const AdminOrdersPage: React.FC = () => {
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === tab.id
-                ? 'border-[#F47125] text-[#F47125]'
-                : 'border-transparent text-[#5B6577] hover:text-[#0F1A2C]'
+                ? 'border-[#F47125] text-[#F47125] dark:text-[#FF8A47]'
+                : 'border-transparent text-[#5B6577] dark:text-slate-400 hover:text-[#0F1A2C] dark:hover:text-slate-100'
             }`}
           >
             <span>{tab.label}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 activeTab === tab.id
-                  ? 'bg-orange-100 text-[#F47125]'
+                  ? 'bg-orange-100 dark:bg-[#F47125]/20 text-[#F47125] dark:text-[#FF8A47]'
                   : tab.alert
-                    ? 'bg-amber-100 text-amber-700 animate-pulse'
-                    : 'bg-gray-100 text-[#5B6577]'
+                    ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 animate-pulse'
+                    : 'bg-gray-100 dark:bg-[#182640] text-[#5B6577] dark:text-slate-300'
               }`}
             >
               {tab.count}
@@ -546,10 +546,10 @@ export const AdminOrdersPage: React.FC = () => {
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577]" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
             <Input
               type="text"
               placeholder={at('orders.searchPlaceholder')}
@@ -562,7 +562,7 @@ export const AdminOrdersPage: React.FC = () => {
           <select
             value={supplierFilter}
             onChange={(e) => setSupplierFilter(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{at('orders.allSuppliers')}</option>
             {suppliers.map((s) => (
@@ -575,7 +575,7 @@ export const AdminOrdersPage: React.FC = () => {
           <select
             value={courierFilter}
             onChange={(e) => setCourierFilter(e.target.value)}
-            className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{adminLang === 'bn' ? 'সকল কুরিয়ার' : 'All Couriers'}</option>
             {uniqueCouriers.map((c) => (
@@ -590,7 +590,7 @@ export const AdminOrdersPage: React.FC = () => {
           <select
             value={paymentStatusFilter}
             onChange={(e) => setPaymentStatusFilter(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] bg-white px-2.5 text-xs text-[#0F1A2C]"
+            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{at('orders.allPaymentStatuses')}</option>
             <option value="unpaid">{at('status.unpaid')}</option>
@@ -601,7 +601,7 @@ export const AdminOrdersPage: React.FC = () => {
           <select
             value={paymentMethodFilter}
             onChange={(e) => setPaymentMethodFilter(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] bg-white px-2.5 text-xs text-[#0F1A2C]"
+            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{at('orders.allPaymentMethods')}</option>
             <option value="cod">COD</option>
@@ -613,7 +613,7 @@ export const AdminOrdersPage: React.FC = () => {
           <select
             value={districtFilter}
             onChange={(e) => setDistrictFilter(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] bg-white px-2.5 text-xs text-[#0F1A2C]"
+            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{at('orders.allDistricts')}</option>
             {uniqueDistricts.map((d) => (
@@ -626,7 +626,7 @@ export const AdminOrdersPage: React.FC = () => {
           <select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] bg-white px-2.5 text-xs text-[#0F1A2C]"
+            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{at('orders.allSources')}</option>
             <option value="website">Website</option>
@@ -642,7 +642,7 @@ export const AdminOrdersPage: React.FC = () => {
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] px-2.5 text-xs text-[#0F1A2C]"
+            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             title={at('orders.dateFrom')}
           />
 
@@ -650,16 +650,16 @@ export const AdminOrdersPage: React.FC = () => {
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] px-2.5 text-xs text-[#0F1A2C]"
+            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             title={at('orders.dateTo')}
           />
 
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={hideTestOrders}
               onChange={(e) => setHideTestOrders(e.target.checked)}
-              className="rounded text-[#F47125]"
+              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
             />
             <span className="truncate">{at('orders.testOnly')}</span>
           </label>
@@ -668,7 +668,7 @@ export const AdminOrdersPage: React.FC = () => {
 
       {/* Bulk Action Floating Bar */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#17263E] px-4 py-2.5 text-xs text-white shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#17263E] dark:bg-[#1A2945] dark:border dark:border-[#2D4263] px-4 py-2.5 text-xs text-white shadow-md">
           <span className="font-semibold">
             {at('orders.selectedCount', { count: selectedIds.size })}
           </span>
@@ -719,21 +719,21 @@ export const AdminOrdersPage: React.FC = () => {
       )}
 
       {/* Orders Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-sm text-[#5B6577]">
-            <Package className="h-10 w-10 text-gray-300 mb-2" />
-            <p className="font-semibold text-[#0F1A2C]">{at('orders.noneFound')}</p>
-            <p className="text-xs text-[#5B6577] mt-1">{at('orders.noneFoundSub')}</p>
+          <div className="flex flex-col items-center justify-center py-16 text-center text-sm text-[#5B6577] dark:text-slate-400">
+            <Package className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
+            <p className="font-semibold text-[#0F1A2C] dark:text-slate-100">{at('orders.noneFound')}</p>
+            <p className="text-xs text-[#5B6577] dark:text-slate-400 mt-1">{at('orders.noneFoundSub')}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-3 w-8">
                     <input
@@ -749,7 +749,7 @@ export const AdminOrdersPage: React.FC = () => {
                           setSelectedIds(new Set());
                         }
                       }}
-                      className="rounded border-[#E1E4EA]"
+                      className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                     />
                   </th>
                   <th className="py-3 px-3 font-semibold">{at('orders.col.order')}</th>
@@ -761,14 +761,14 @@ export const AdminOrdersPage: React.FC = () => {
                   <th className="py-3 px-3 text-right font-semibold">{at('orders.col.action')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredOrders.map((order) => {
                   const nextStatus = NEXT_STATUS_MAP[order.status];
                   return (
                     <tr
                       key={order.id}
-                      className={`hover:bg-[#F8FAFC] transition-colors ${
-                        selectedIds.has(order.id) ? 'bg-orange-50/40' : ''
+                      className={`hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors ${
+                        selectedIds.has(order.id) ? 'bg-orange-50/40 dark:bg-[#F47125]/10' : ''
                       }`}
                     >
                       <td className="py-3 px-3">
@@ -781,7 +781,7 @@ export const AdminOrdersPage: React.FC = () => {
                             else newSet.delete(order.id);
                             setSelectedIds(newSet);
                           }}
-                          className="rounded border-[#E1E4EA]"
+                          className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                         />
                       </td>
 
@@ -789,59 +789,59 @@ export const AdminOrdersPage: React.FC = () => {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <Link
                             to={`/admin/orders/${order.id}`}
-                            className="font-bold text-[#0F1A2C] hover:text-[#F47125] font-mono"
+                            className="font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125] font-mono"
                           >
                             {order.order_number}
                           </Link>
                           {order.is_test && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                            <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">
                               {at('orders.testBadge')}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-[#5B6577]">
+                        <div className="text-[11px] text-[#5B6577] dark:text-slate-400">
                           {formatAdminDate(order.created_at, true)}
                         </div>
                         {order.source === 'ai_chat' ? (
-                          <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-purple-100 border border-purple-200 px-2 py-0.5 text-[10px] font-bold text-purple-700">
-                            <Sparkles className="h-2.5 w-2.5 text-purple-600" />
+                          <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-500/30 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300">
+                            <Sparkles className="h-2.5 w-2.5 text-purple-600 dark:text-purple-300" />
                             AI Chat
                           </span>
                         ) : order.source !== 'website' ? (
-                          <span className="mt-0.5 inline-block rounded bg-gray-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5B6577]">
+                          <span className="mt-0.5 inline-block rounded bg-gray-100 dark:bg-[#182640] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#5B6577] dark:text-slate-300">
                             {getSourceLabel(order.source)}
                           </span>
                         ) : null}
                       </td>
 
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-[#0F1A2C]">{order.customer_name}</div>
-                        <div className="text-[11px] text-[#5B6577] flex items-center gap-1 font-mono">
-                          <Phone className="h-3 w-3 text-gray-400" />
+                        <div className="font-semibold text-[#0F1A2C] dark:text-slate-100">{order.customer_name}</div>
+                        <div className="text-[11px] text-[#5B6577] dark:text-slate-400 flex items-center gap-1 font-mono">
+                          <Phone className="h-3 w-3 text-gray-400 dark:text-slate-500" />
                           {order.phone}
                         </div>
                       </td>
 
                       <td className="py-3 px-3 max-w-[160px]">
-                        <div className="font-medium text-[#0F1A2C]">{order.district}</div>
-                        <div className="truncate text-[11px] text-[#5B6577]" title={order.address}>
+                        <div className="font-medium text-[#0F1A2C] dark:text-slate-200">{order.district}</div>
+                        <div className="truncate text-[11px] text-[#5B6577] dark:text-slate-400" title={order.address}>
                           {order.address}
                         </div>
                       </td>
 
-                      <td className="py-3 px-3 font-bold text-[#0F1A2C] tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums whitespace-nowrap">
                         {formatAdminPrice(order.total)}
                       </td>
 
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold uppercase text-[10px] text-[#5B6577] bg-gray-100 px-1.5 py-0.5 rounded">
+                          <span className="font-semibold uppercase text-[10px] text-[#5B6577] dark:text-slate-300 bg-gray-100 dark:bg-[#182640] px-1.5 py-0.5 rounded">
                             {order.payment_method}
                           </span>
                           <StatusBadge type="payment" status={order.payment_status} />
                         </div>
                         {order.payment_trx_id && (
-                          <div className="text-[10px] text-gray-400 font-mono mt-0.5">
+                          <div className="text-[10px] text-gray-400 dark:text-slate-500 font-mono mt-0.5">
                             Trx: {order.payment_trx_id}
                           </div>
                         )}
@@ -850,11 +850,11 @@ export const AdminOrdersPage: React.FC = () => {
                       <td className="py-3 px-3">
                         <StatusBadge type="order" status={order.status} />
                         {order.courier_name && (
-                          <div className="text-[10px] text-[#5B6577] mt-0.5 flex items-center gap-1">
-                            <Truck className="h-3 w-3 text-gray-400" />
+                          <div className="text-[10px] text-[#5B6577] dark:text-slate-400 mt-0.5 flex items-center gap-1">
+                            <Truck className="h-3 w-3 text-gray-400 dark:text-slate-500" />
                             <span>{order.courier_name}</span>
                             {order.tracking_code && (
-                              <span className="font-mono text-[#0F1A2C]">({order.tracking_code})</span>
+                              <span className="font-mono text-[#0F1A2C] dark:text-slate-200">({order.tracking_code})</span>
                             )}
                           </div>
                         )}
@@ -876,14 +876,14 @@ export const AdminOrdersPage: React.FC = () => {
                               type="button"
                               onClick={() => void handleSingleStatusUpdate(order.id, 'rejected')}
                               disabled={updatingOrderId === order.id}
-                              className="inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-1 text-[11px] font-bold text-rose-700 cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 cursor-pointer disabled:opacity-50"
                             >
                               <X className="h-3 w-3" />
                               {adminLang === 'bn' ? 'রিজেক্ট' : 'Reject'}
                             </button>
                             <Link
                               to={`/admin/orders/${order.id}`}
-                              className="p-1 rounded-md text-[#5B6577] hover:text-[#0F1A2C] hover:bg-gray-100"
+                              className="p-1 rounded-md text-[#5B6577] dark:text-slate-400 hover:text-[#0F1A2C] dark:hover:text-slate-100 hover:bg-gray-100 dark:hover:bg-[#182640]"
                               title={at('common.manage')}
                             >
                               <ChevronRight className="h-4 w-4" />
@@ -897,7 +897,7 @@ export const AdminOrdersPage: React.FC = () => {
                                 onClick={() => void handleSingleStatusUpdate(order.id, nextStatus)}
                                 disabled={updatingOrderId === order.id}
                                 title={`${at('orders.nextStep')}: ${at(`status.${nextStatus}`)}`}
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#17263E] hover:bg-[#F47125] px-2 py-1 text-[10px] font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#17263E] dark:bg-[#1E3356] hover:bg-[#F47125] dark:hover:bg-[#F47125] px-2 py-1 text-[10px] font-bold text-white transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 <ArrowRight className="h-3 w-3" />
                                 {at(`status.${nextStatus}`)}
@@ -905,7 +905,7 @@ export const AdminOrdersPage: React.FC = () => {
                             )}
                             <Link
                               to={`/admin/orders/${order.id}`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#E1E4EA] px-2 py-1 font-bold text-[#17263E] hover:border-[#F47125] hover:text-[#F47125]"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 font-bold text-[#17263E] dark:text-slate-200 hover:border-[#F47125] hover:text-[#F47125] dark:hover:border-[#F47125] dark:hover:text-[#FF8A47]"
                             >
                               {at('common.manage')} <ChevronRight className="h-3.5 w-3.5" />
                             </Link>

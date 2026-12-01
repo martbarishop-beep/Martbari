@@ -376,19 +376,19 @@ export const AdminOrderCreatePage: React.FC = () => {
   return (
     <form onSubmit={handleCreateOrder} className="space-y-6 pb-16">
       {/* Top Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             to="/admin/orders"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E1E4EA] bg-white text-[#5B6577] hover:bg-gray-100 transition-colors"
+            className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] text-[#5B6577] dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-[#182640] transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C]">
+            <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
               {at('orderCreate.title')}
             </h1>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('orderCreate.subtitle')}
             </p>
           </div>
@@ -397,7 +397,7 @@ export const AdminOrderCreatePage: React.FC = () => {
         <Button
           type="submit"
           disabled={submitting}
-          className="bg-[#F47125] text-white hover:bg-[#e05e13] gap-1.5"
+          className="bg-[#F47125] text-white hover:bg-[#e05e13] gap-1.5 min-h-[40px] sm:min-h-0"
         >
           <Save className="h-4 w-4" />
           {submitting ? at('orderCreate.creating') : at('orderCreate.submit')}
@@ -408,13 +408,13 @@ export const AdminOrderCreatePage: React.FC = () => {
         {/* Left 2 Cols: Customer Info & Product Selection */}
         <div className="space-y-6 lg:col-span-2">
           {/* Customer Details Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderCreate.customerInfo')}
               </h2>
               {isCustomerBlocked && (
-                <span className="flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full">
+                <span className="flex items-center gap-1 text-xs font-bold text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/20 px-2.5 py-1 rounded-full">
                   <AlertTriangle className="h-3.5 w-3.5" /> {at('orderCreate.blockWarning')}
                 </span>
               )}
@@ -422,8 +422,8 @@ export const AdminOrderCreatePage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                  {at('orderCreate.phoneLabel')} <span className="text-[#5B6577]">{at('orderCreate.autoDetect')}</span>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                  {at('orderCreate.phoneLabel')} <span className="text-[#5B6577] dark:text-slate-400">{at('orderCreate.autoDetect')}</span>
                 </label>
                 <Input
                   type="tel"
@@ -436,7 +436,7 @@ export const AdminOrderCreatePage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderCreate.fullName')}
                 </label>
                 <Input
@@ -452,11 +452,11 @@ export const AdminOrderCreatePage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('orderCreate.district')}</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('orderCreate.district')}</label>
                 <select
                   value={district}
                   onChange={(e) => handleDistrictChange(e.target.value)}
-                  className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="Dhaka">Dhaka (৳60)</option>
                   <option value="Chittagong">Chittagong (৳120)</option>
@@ -474,8 +474,8 @@ export const AdminOrderCreatePage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                  {at('suppliers.email')} <span className="text-[#5B6577]">({at('common.optional')})</span>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                  {at('suppliers.email')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
                 </label>
                 <Input
                   type="email"
@@ -488,7 +488,7 @@ export const AdminOrderCreatePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('orderCreate.fullAddress')}
               </label>
               <textarea
@@ -497,27 +497,27 @@ export const AdminOrderCreatePage: React.FC = () => {
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 required
-                className="w-full rounded-xl border border-[#E1E4EA] p-2.5 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Add Product Items */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('orderCreate.selectProducts')}
             </h2>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('orderCreate.product')}</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('orderCreate.product')}</label>
                 <select
                   value={selectedProductId}
                   onChange={(e) => {
                     setSelectedProductId(e.target.value);
                     setSelectedVariantId('');
                   }}
-                  className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="">{at('orderCreate.chooseProduct')}</option>
                   {products.map((p) => (
@@ -530,11 +530,11 @@ export const AdminOrderCreatePage: React.FC = () => {
 
               {productVariantsForSelected.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('orderCreate.variant')}</label>
+                  <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('orderCreate.variant')}</label>
                   <select
                     value={selectedVariantId}
                     onChange={(e) => setSelectedVariantId(e.target.value)}
-                    className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                   >
                     <option value="">—</option>
                     {productVariantsForSelected.map((v) => (
@@ -547,21 +547,21 @@ export const AdminOrderCreatePage: React.FC = () => {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('orderCreate.qty')}</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('orderCreate.qty')}</label>
                 <div className="flex gap-2">
                   <input
                     type="number"
                     min="1"
                     value={addQty}
                     onChange={(e) => setAddQty(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-16 rounded-xl border border-[#E1E4EA] px-2 py-2 text-xs font-bold text-center"
+                    className="w-16 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-2 text-xs font-bold text-center text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                   />
                   <Button
                     type="button"
                     size="sm"
                     onClick={handleAddItem}
                     disabled={!selectedProductId}
-                    className="bg-[#17263E] text-white flex-1"
+                    className="bg-[#17263E] dark:bg-[#F47125] text-white flex-1"
                   >
                     <Plus className="h-4 w-4" /> {at('common.add')}
                   </Button>
@@ -571,11 +571,11 @@ export const AdminOrderCreatePage: React.FC = () => {
 
             {/* Added Items List */}
             {items.length === 0 ? (
-              <p className="text-xs text-[#5B6577] py-4 text-center">{at('orderCreate.noItemsAdded')}</p>
+              <p className="text-xs text-[#5B6577] dark:text-slate-400 py-4 text-center">{at('orderCreate.noItemsAdded')}</p>
             ) : (
-              <div className="overflow-x-auto border-t border-[#F1F3F5] pt-3">
+              <div className="overflow-x-auto admin-scrollbar border-t border-[#F1F3F5] dark:border-[#1E2E4A] pt-3">
                 <table className="w-full text-left text-xs">
-                  <thead className="text-[#5B6577] border-b border-[#F1F3F5]">
+                  <thead className="text-[#5B6577] dark:text-slate-400 border-b border-[#F1F3F5] dark:border-[#1E2E4A]">
                     <tr>
                       <th className="pb-2">{at('orderCreate.product')}</th>
                       <th className="pb-2">{at('orderDetail.col.price')}</th>
@@ -584,20 +584,20 @@ export const AdminOrderCreatePage: React.FC = () => {
                       <th className="pb-2 text-right">{at('common.actions')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F3F5]">
+                  <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                     {items.map((it, idx) => (
                       <tr key={idx}>
-                        <td className="py-2.5 font-semibold text-[#0F1A2C]">{it.productName}</td>
-                        <td className="py-2.5 tabular-nums">{formatAdminPrice(it.unitPrice)}</td>
-                        <td className="py-2.5 font-bold">{it.quantity}</td>
-                        <td className="py-2.5 font-bold text-[#F47125] tabular-nums">
+                        <td className="py-2.5 font-semibold text-[#0F1A2C] dark:text-slate-100">{it.productName}</td>
+                        <td className="py-2.5 text-[#5B6577] dark:text-slate-300 tabular-nums">{formatAdminPrice(it.unitPrice)}</td>
+                        <td className="py-2.5 font-bold text-[#0F1A2C] dark:text-slate-100">{it.quantity}</td>
+                        <td className="py-2.5 font-bold text-[#F47125] dark:text-[#FF8A47] tabular-nums">
                           {formatAdminPrice(it.unitPrice * it.quantity)}
                         </td>
                         <td className="py-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => handleRemoveItem(idx)}
-                            className="text-red-500 hover:text-red-700"
+                            className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -614,19 +614,19 @@ export const AdminOrderCreatePage: React.FC = () => {
         {/* Right 1 Col: Summary & Channels */}
         <div className="space-y-6">
           {/* Channel & Payment Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('orderCreate.sourcePayment')}
             </h2>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderCreate.orderSource')}
                 </label>
                 <select
                   value={source}
                   onChange={(e) => setSource(e.target.value as OrderSource)}
-                  className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="manual">{at('orders.source.manual')}</option>
                   <option value="messenger">{at('orders.source.messenger')}</option>
@@ -639,13 +639,13 @@ export const AdminOrderCreatePage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderCreate.paymentMethod')}
                 </label>
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="cod">{at('orders.cod')}</option>
                   <option value="advance">{at('orders.advancePayment')}</option>
@@ -656,13 +656,13 @@ export const AdminOrderCreatePage: React.FC = () => {
 
               {couriers.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                  <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                     {adminLang === 'bn' ? 'কুরিয়ার সার্ভিস (ঐচ্ছিক)' : 'Courier Service (Optional)'}
                   </label>
                   <select
                     value={selectedCourierId}
                     onChange={(e) => handleCourierChange(e.target.value)}
-                    className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                    className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                   >
                     <option value="">
                       {adminLang === 'bn' ? '— পরে নির্বাচন করুন —' : '— Select later —'}
@@ -676,12 +676,12 @@ export const AdminOrderCreatePage: React.FC = () => {
                 </div>
               )}
 
-              <label className="flex items-center gap-2 rounded-xl border border-[#E1E4EA] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F1A2C] cursor-pointer">
+              <label className="flex items-center gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-3 py-2 text-xs font-medium text-[#0F1A2C] dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isTestOrder}
                   onChange={(e) => setIsTestOrder(e.target.checked)}
-                  className="rounded border-[#E1E4EA]"
+                  className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
                 />
                 <span>
                   {adminLang === 'bn' ? 'টেস্ট অর্ডার হিসেবে মার্ক করুন (is_test)' : 'Mark as Test Order (is_test)'}
@@ -690,17 +690,17 @@ export const AdminOrderCreatePage: React.FC = () => {
             </div>
 
             {/* Pricing Calculation Summary */}
-            <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+            <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
                 {at('orderCreate.pricingSummary')}
               </h2>
 
-              <div className="flex justify-between text-xs text-[#5B6577]">
+              <div className="flex justify-between text-xs text-[#5B6577] dark:text-slate-400">
                 <span>{at('orderDetail.subtotal')}</span>
-                <span className="font-semibold text-[#0F1A2C] tabular-nums">{formatAdminPrice(subtotal)}</span>
+                <span className="font-semibold text-[#0F1A2C] dark:text-slate-100 tabular-nums">{formatAdminPrice(subtotal)}</span>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#5B6577]">
+              <div className="flex items-center justify-between text-xs text-[#5B6577] dark:text-slate-400">
                 <span>{at('orderDetail.deliveryCharge')}</span>
                 <div className="flex items-center gap-1 w-24">
                   <span>৳</span>
@@ -709,12 +709,12 @@ export const AdminOrderCreatePage: React.FC = () => {
                     min="0"
                     value={deliveryCharge}
                     onChange={(e) => setDeliveryCharge(Math.max(0, Number(e.target.value) || 0))}
-                    className="rounded border border-[#E1E4EA] px-1.5 py-1 text-xs font-bold text-right w-full"
+                    className="rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs font-bold text-right text-[#0F1A2C] dark:text-slate-100 w-full focus:border-[#F47125] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#5B6577]">
+              <div className="flex items-center justify-between text-xs text-[#5B6577] dark:text-slate-400">
                 <span>{at('orderCreate.discountAmount')}</span>
                 <div className="flex items-center gap-1 w-24">
                   <span>-৳</span>
@@ -723,21 +723,21 @@ export const AdminOrderCreatePage: React.FC = () => {
                     min="0"
                     value={discountAmount}
                     onChange={(e) => setDiscountAmount(Math.max(0, Number(e.target.value) || 0))}
-                    className="rounded border border-[#E1E4EA] px-1.5 py-1 text-xs font-bold text-right text-[#F47125] w-full"
+                    className="rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs font-bold text-right text-[#F47125] dark:text-[#FF8A47] w-full focus:border-[#F47125] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-between border-t border-[#E1E4EA] pt-2 text-base font-black text-[#0F1A2C]">
+              <div className="flex justify-between border-t border-[#E1E4EA] dark:border-[#23334F] pt-2 text-base font-black text-[#0F1A2C] dark:text-slate-100">
                 <span>{at('orderCreate.grandTotal')}</span>
-                <span className="text-[#F47125] tabular-nums">{formatAdminPrice(total)}</span>
+                <span className="text-[#F47125] dark:text-[#FF8A47] tabular-nums">{formatAdminPrice(total)}</span>
               </div>
             </div>
 
             {/* Notes */}
-            <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
+            <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderDetail.staffNoteTitle')}
                 </label>
                 <textarea
@@ -745,7 +745,7 @@ export const AdminOrderCreatePage: React.FC = () => {
                   placeholder={at('orderDetail.staffNotePlaceholder')}
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
-                  className="w-full rounded-xl border border-[#E1E4EA] p-2 text-xs"
+                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
                 />
               </div>
             </div>

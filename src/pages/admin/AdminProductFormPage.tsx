@@ -484,15 +484,15 @@ export const AdminProductFormPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/admin/products"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E1E4EA] bg-white text-[#5B6577] hover:bg-gray-100 transition-colors"
+            className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] text-[#5B6577] dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-[#182640] transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C]">
+            <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
               {isEditMode ? at('productForm.editTitle', { name: nameEn || nameBn || '...' }) : at('productForm.newTitle')}
             </h1>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('productForm.subtitle')}
             </p>
           </div>
@@ -505,7 +505,7 @@ export const AdminProductFormPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => setShowDeleteConfirm(true)}
-              className="text-red-600 hover:bg-red-50 hover:border-red-200"
+              className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 hover:border-red-200 dark:hover:border-red-500/40"
             >
               <Trash2 className="h-4 w-4 mr-1.5" />
               {at('common.delete')}
@@ -528,8 +528,8 @@ export const AdminProductFormPage: React.FC = () => {
         {/* Left Column: Primary Product Data (2 cols) */}
         <div className="space-y-6 lg:col-span-2">
           {/* Section 1: Basic Information */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.sec1')}
             </h2>
 
@@ -547,17 +547,17 @@ export const AdminProductFormPage: React.FC = () => {
 
             {/* Slug */}
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                URL Slug <span className="text-[#5B6577] font-normal">(auto-generated)</span>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                URL Slug <span className="text-[#5B6577] dark:text-slate-400 font-normal">(auto-generated)</span>
               </label>
-              <div className="flex items-center rounded-xl border border-[#E1E4EA] px-3 bg-gray-50 focus-within:border-[#F47125] focus-within:bg-white">
-                <span className="text-xs text-gray-400">/product/</span>
+              <div className="flex items-center rounded-xl border border-[#E1E4EA] dark:border-[#23334F] px-3 bg-gray-50 dark:bg-[#0E1729] focus-within:border-[#F47125] focus-within:bg-white dark:focus-within:bg-[#0E1729]">
+                <span className="text-xs text-gray-400 dark:text-slate-500">/product/</span>
                 <input
                   type="text"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder="xiaomi-smart-band-8"
-                  className="w-full bg-transparent py-2 text-xs text-[#0F1A2C] focus:outline-none pl-1"
+                  className="w-full bg-transparent py-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:outline-none pl-1"
                 />
               </div>
             </div>
@@ -578,13 +578,13 @@ export const AdminProductFormPage: React.FC = () => {
             {/* Rich Text Full Description with BN/EN tabs */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-xs font-semibold text-[#0F1A2C]">{at('productForm.fullDesc')}</label>
-                <div className="inline-flex rounded-lg border border-[#E1E4EA] p-0.5 bg-gray-50 text-[11px] font-bold">
+                <label className="text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">{at('productForm.fullDesc')}</label>
+                <div className="inline-flex rounded-lg border border-[#E1E4EA] dark:border-[#23334F] p-0.5 bg-gray-50 dark:bg-[#0E1729] text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => setDescLangTab('bn')}
-                    className={`rounded px-2.5 py-0.5 transition-colors ${
-                      descLangTab === 'bn' ? 'bg-[#17263E] text-white' : 'text-[#5B6577]'
+                    className={`rounded px-2.5 py-0.5 transition-colors cursor-pointer ${
+                      descLangTab === 'bn' ? 'bg-[#17263E] dark:bg-[#F47125] text-white' : 'text-[#5B6577] dark:text-slate-400'
                     }`}
                   >
                     Bangla (বাংলা)
@@ -592,8 +592,8 @@ export const AdminProductFormPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDescLangTab('en')}
-                    className={`rounded px-2.5 py-0.5 transition-colors ${
-                      descLangTab === 'en' ? 'bg-[#17263E] text-white' : 'text-[#5B6577]'
+                    className={`rounded px-2.5 py-0.5 transition-colors cursor-pointer ${
+                      descLangTab === 'en' ? 'bg-[#17263E] dark:bg-[#F47125] text-white' : 'text-[#5B6577] dark:text-slate-400'
                     }`}
                   >
                     English
@@ -618,13 +618,13 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 2: Pricing & Profit Margins */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('productForm.sec2')}
               </h2>
               {isBelowCost && (
-                <span className="flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                <span className="flex items-center gap-1 text-xs font-bold text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/20 px-2 py-0.5 rounded-full">
                   <AlertTriangle className="h-3.5 w-3.5" /> {at('productForm.belowCostWarn')}
                 </span>
               )}
@@ -632,7 +632,7 @@ export const AdminProductFormPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('productForm.regularPrice')}
                 </label>
                 <Input
@@ -647,8 +647,8 @@ export const AdminProductFormPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                  {at('productForm.salePrice')} <span className="text-[#5B6577]">({at('common.optional')})</span>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                  {at('productForm.salePrice')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
                 </label>
                 <Input
                   type="number"
@@ -659,12 +659,12 @@ export const AdminProductFormPage: React.FC = () => {
                     setSalePrice(e.target.value ? Number(e.target.value) : null)
                   }
                   placeholder="0"
-                  className="text-[#F47125] font-bold text-sm"
+                  className="text-[#F47125] dark:text-[#FF8A47] font-bold text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('productForm.costPrice')}
                 </label>
                 <Input
@@ -674,22 +674,22 @@ export const AdminProductFormPage: React.FC = () => {
                   value={costPrice}
                   onChange={(e) => setCostPrice(Number(e.target.value))}
                   placeholder="0"
-                  className="font-bold text-sm text-gray-700"
+                  className="font-bold text-sm text-gray-700 dark:text-slate-200"
                 />
               </div>
             </div>
 
             {/* Live Profit & Margin Indicator */}
-            <div className="flex items-center justify-between rounded-xl bg-[#F8FAFC] border border-[#E1E4EA] p-4 text-xs">
+            <div className="flex items-center justify-between rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] border border-[#E1E4EA] dark:border-[#23334F] p-4 text-xs">
               <div>
-                <span className="text-[#5B6577]">{at('productForm.grossProfit')}</span>{' '}
-                <span className={`font-black text-sm ml-1 tabular-nums ${marginAmt >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                <span className="text-[#5B6577] dark:text-slate-400">{at('productForm.grossProfit')}</span>{' '}
+                <span className={`font-black text-sm ml-1 tabular-nums ${marginAmt >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                   {formatAdminPrice(marginAmt)}
                 </span>
               </div>
               <div>
-                <span className="text-[#5B6577]">{at('productForm.grossMargin')}</span>{' '}
-                <span className={`font-black text-sm ml-1 ${Number(marginPct) >= 20 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                <span className="text-[#5B6577] dark:text-slate-400">{at('productForm.grossMargin')}</span>{' '}
+                <span className={`font-black text-sm ml-1 ${Number(marginPct) >= 20 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                   {marginPct}%
                 </span>
               </div>
@@ -698,7 +698,7 @@ export const AdminProductFormPage: React.FC = () => {
             {/* Flash Sale Dates */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2">
               <div>
-                <label className="block text-xs font-medium text-[#5B6577] mb-1">
+                <label className="block text-xs font-medium text-[#5B6577] dark:text-slate-400 mb-1">
                   {at('productForm.flashStarts')}
                 </label>
                 <Input
@@ -709,7 +709,7 @@ export const AdminProductFormPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5B6577] mb-1">
+                <label className="block text-xs font-medium text-[#5B6577] dark:text-slate-400 mb-1">
                   {at('productForm.flashEnds')}
                 </label>
                 <Input
@@ -723,8 +723,8 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 3: Product Images Gallery */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.sec3')}
             </h2>
             <ImageUploader
@@ -736,10 +736,10 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 4: Product Variants */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                   {at('productForm.sec4')}
                 </h2>
               </div>
@@ -749,7 +749,7 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             {variants.length === 0 ? (
-              <p className="text-xs text-[#5B6577] py-2">
+              <p className="text-xs text-[#5B6577] dark:text-slate-400 py-2">
                 No variants configured. This product sells as a single standard item.
               </p>
             ) : (
@@ -757,28 +757,28 @@ export const AdminProductFormPage: React.FC = () => {
                 {variants.map((v, i) => (
                   <div
                     key={i}
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E1E4EA] p-3 text-xs bg-gray-50/50"
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] p-3 text-xs bg-gray-50/50 dark:bg-[#0E1729]"
                   >
                     <input
                       type="text"
                       placeholder="Variant EN (e.g. Black)"
                       value={v.name_en}
                       onChange={(e) => updateVariantRow(i, 'name_en', e.target.value)}
-                      className="rounded border border-[#E1E4EA] px-2 py-1 text-xs w-28 bg-white"
+                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-28 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="text"
                       placeholder="Variant BN (কালো)"
                       value={v.name_bn}
                       onChange={(e) => updateVariantRow(i, 'name_bn', e.target.value)}
-                      className="rounded border border-[#E1E4EA] px-2 py-1 text-xs w-28 bg-white"
+                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-28 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="text"
                       placeholder="Variant SKU"
                       value={v.sku}
                       onChange={(e) => updateVariantRow(i, 'sku', e.target.value)}
-                      className="rounded border border-[#E1E4EA] px-2 py-1 text-xs w-28 bg-white"
+                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-28 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="number"
@@ -791,7 +791,7 @@ export const AdminProductFormPage: React.FC = () => {
                           e.target.value ? Number(e.target.value) : null
                         )
                       }
-                      className="rounded border border-[#E1E4EA] px-2 py-1 text-xs w-20 bg-white"
+                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-20 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="number"
@@ -800,12 +800,12 @@ export const AdminProductFormPage: React.FC = () => {
                       onChange={(e) =>
                         updateVariantRow(i, 'stock', Number(e.target.value))
                       }
-                      className="rounded border border-[#E1E4EA] px-2 py-1 text-xs w-16 bg-white font-bold"
+                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-16 bg-white dark:bg-[#131E33] font-bold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => removeVariantRow(i)}
-                      className="text-red-500 hover:text-red-700 p-1 ml-auto"
+                      className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 p-1 ml-auto cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -816,10 +816,10 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 5: Technical Specifications */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               <div>
-                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                   {at('productForm.sec5')}
                 </h2>
               </div>
@@ -829,45 +829,45 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             {specifications.length === 0 ? (
-              <p className="text-xs text-[#5B6577] py-2">
+              <p className="text-xs text-[#5B6577] dark:text-slate-400 py-2">
                 No specifications added yet (e.g. Battery, Connectivity, Warranty).
               </p>
             ) : (
               <div className="space-y-2">
                 {specifications.map((row, i) => (
-                  <div key={i} className="grid grid-cols-5 gap-2 items-center text-xs">
+                  <div key={i} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-center text-xs">
                     <input
                       type="text"
                       placeholder="Key (EN)"
                       value={row.key_en}
                       onChange={(e) => updateSpecRow(i, 'key_en', e.target.value)}
-                      className="rounded-lg border border-[#E1E4EA] px-2 py-1.5"
+                      className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1.5 text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="text"
                       placeholder="কী (BN)"
                       value={row.key_bn}
                       onChange={(e) => updateSpecRow(i, 'key_bn', e.target.value)}
-                      className="rounded-lg border border-[#E1E4EA] px-2 py-1.5"
+                      className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1.5 text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="text"
                       placeholder="Value (EN)"
                       value={row.value_en}
                       onChange={(e) => updateSpecRow(i, 'value_en', e.target.value)}
-                      className="rounded-lg border border-[#E1E4EA] px-2 py-1.5"
+                      className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1.5 text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <input
                       type="text"
                       placeholder="ভ্যালু (BN)"
                       value={row.value_bn}
                       onChange={(e) => updateSpecRow(i, 'value_bn', e.target.value)}
-                      className="rounded-lg border border-[#E1E4EA] px-2 py-1.5"
+                      className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1.5 text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => removeSpecRow(i)}
-                      className="text-red-500 hover:text-red-700 p-1 flex justify-center"
+                      className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 p-1 flex justify-center cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -881,12 +881,12 @@ export const AdminProductFormPage: React.FC = () => {
         {/* Right Column: Taxonomy, Inventory & Dropshipping Details (1 col) */}
         <div className="space-y-6">
           {/* Section 6: Status & Visibility */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.visibility')}
             </h2>
 
-            <label className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#0F1A2C]">
+            <label className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
               <span>{at('productForm.activeInStore')}</span>
               <input
                 type="checkbox"
@@ -896,7 +896,7 @@ export const AdminProductFormPage: React.FC = () => {
               />
             </label>
 
-            <label className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#0F1A2C]">
+            <label className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
               <span>{at('productForm.featuredHome')}</span>
               <input
                 type="checkbox"
@@ -906,7 +906,7 @@ export const AdminProductFormPage: React.FC = () => {
               />
             </label>
 
-            <label className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#0F1A2C]">
+            <label className="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
               <span>{at('productForm.markNew')}</span>
               <input
                 type="checkbox"
@@ -918,19 +918,19 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 7: Category & Brand */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.catBrand')}
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('nav.categories')}
               </label>
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('productForm.selectCategory')}</option>
                 {categories.map((c) => (
@@ -942,11 +942,11 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('nav.brands')}</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('nav.brands')}</label>
               <select
                 value={brandId}
                 onChange={(e) => setBrandId(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('productForm.selectBrand')}</option>
                 {brands.map((b) => (
@@ -959,13 +959,13 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 8: Inventory & SKU */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.invTracking')}
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 SKU *
               </label>
               <Input
@@ -979,7 +979,7 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Barcode / UPC</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Barcode / UPC</label>
               <Input
                 type="text"
                 value={barcode}
@@ -991,7 +991,7 @@ export const AdminProductFormPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('productForm.availableStock')}
                 </label>
                 <Input
@@ -1004,7 +1004,7 @@ export const AdminProductFormPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('productForm.lowThreshold')}
                 </label>
                 <Input
@@ -1019,17 +1019,17 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 9: Dropshipping Supplier Details */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.dropshipSupplier')}
             </h2>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('products.col.supplier')}</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('products.col.supplier')}</label>
               <select
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('productForm.selectSupplier')}</option>
                 {suppliers.map((s) => (
@@ -1041,7 +1041,7 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 Supplier SKU
               </label>
               <Input
@@ -1054,7 +1054,7 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('suppliers.website')}
               </label>
               <Input
@@ -1067,7 +1067,7 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('productForm.deliveryDays')}
               </label>
               <Input
@@ -1081,8 +1081,8 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           {/* Section 10: Warranty & Search Engine Optimization */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('productForm.warrantySeo')}
             </h2>
 

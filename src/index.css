@@ -30,6 +30,7 @@
 }
 
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @config "../tailwind.config.ts";
 
 :root {
@@ -43,6 +44,28 @@
   --section-navy-tint: #EEF3FA;
   --shadow-card: 0 4px 16px -6px rgba(15, 26, 44, 0.07), 0 1px 4px -1px rgba(15, 26, 44, 0.04);
   --shadow-card-hover: 0 14px 28px -10px rgba(15, 26, 44, 0.13), 0 4px 10px -4px rgba(15, 26, 44, 0.05);
+  --admin-bg: #F4F6FA;
+  --admin-surface: #FFFFFF;
+  --admin-surface-subtle: #F8FAFC;
+  --admin-border: #E2E8F0;
+  --admin-text: #0F1A2C;
+  --admin-text-muted: #5B6577;
+}
+
+html.dark[data-admin-theme="dark"] {
+  color-scheme: dark;
+  --admin-bg: #0B1220;
+  --admin-surface: #131E33;
+  --admin-surface-subtle: #182640;
+  --admin-border: #23334F;
+  --admin-text: #F1F5F9;
+  --admin-text-muted: #94A3B8;
+}
+
+html.dark[data-admin-theme="dark"],
+html.dark[data-admin-theme="dark"] body {
+  background-color: #0B1220;
+  color: #F1F5F9;
 }
 
 @theme {
@@ -274,6 +297,35 @@
 .chat-quick-scroll {
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
+}
+
+/* Thin subtle custom scrollbar for admin sidebar & scroll containers */
+.admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.admin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.admin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+.admin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.55);
+}
+html.dark .admin-scrollbar {
+  scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
+}
+html.dark .admin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.22);
+}
+html.dark .admin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.38);
 }
 
 .header-brand-text {

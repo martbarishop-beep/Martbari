@@ -18,6 +18,7 @@ import { exportToCsv } from '../../lib/exportCsv';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { useAdminTheme } from '../../context/AdminThemeContext';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import {
@@ -34,6 +35,7 @@ export const AdminReportsPage: React.FC = () => {
   const { canAccess } = useAdminAuth();
   const { showToast } = useToast();
   const { adminLang, at, formatAdminPrice } = useAdminLanguage();
+  const { isDark } = useAdminTheme();
 
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'month' | 'all'>('30d');
   const [loading, setLoading] = useState(true);
@@ -132,12 +134,12 @@ export const AdminReportsPage: React.FC = () => {
 
   if (!canAccess('reports')) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center dark:border-rose-500/30 dark:bg-rose-500/10">
         <Ban className="mx-auto h-10 w-10 text-rose-500 mb-3" />
-        <h2 className="text-lg font-bold text-[#0F1A2C]">
+        <h2 className="text-lg font-bold text-[#0F1A2C] dark:text-slate-100">
           {adminLang === 'bn' ? 'অ্যাক্সেস সীমিত' : 'Access Restricted'}
         </h2>
-        <p className="mt-1 text-xs text-[#5B6577]">
+        <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">
           {adminLang === 'bn'
             ? 'আর্থিক রিপোর্ট ও লাভ-ক্ষতি শুধুমাত্র Admin এবং Manager দেখতে পারবেন।'
             : 'Financial reports and profit & loss statements are restricted to Admin and Manager accounts.'}
@@ -246,20 +248,30 @@ export const AdminReportsPage: React.FC = () => {
     );
   }
 
+  const chartGridColor = isDark ? '#1E2E4A' : '#E2E8F0';
+  const chartTickColor = isDark ? '#94A3B8' : '#64748B';
+  const chartTooltipStyle = {
+    borderRadius: '10px',
+    border: isDark ? '1px solid #23334F' : '1px solid #E1E4EA',
+    backgroundColor: isDark ? '#0E1729' : '#FFFFFF',
+    color: isDark ? '#F1F5F9' : '#0F1A2C',
+    fontSize: '11px',
+  };
+
   return (
     <div className="space-y-6 pb-16">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('reports.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('reports.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#E1E4EA] bg-white p-1">
+          <div className="inline-flex rounded-xl border border-[#E1E4EA] bg-white p-1 dark:border-[#23334F] dark:bg-[#131E33]">
             {(
               [
                 { id: '7d', label: at('dashboard.range.7d') },
@@ -271,10 +283,10 @@ export const AdminReportsPage: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setTimeRange(tab.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   timeRange === tab.id
-                    ? 'bg-[#17263E] text-white shadow-xs'
-                    : 'text-[#5B6577] hover:text-[#0F1A2C]'
+                    ? 'bg-[#17263E] text-white shadow-xs dark:bg-[#F47125]'
+                    : 'text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 {tab.label}
@@ -293,56 +305,58 @@ export const AdminReportsPage: React.FC = () => {
 
       {/* Accounting KPI Grid */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs dark:border-[#23334F] dark:bg-[#131E33]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('reports.grossOrders')}
           </span>
-          <div className="mt-2 text-2xl font-black text-[#0F1A2C] tabular-nums">
+          <div className="mt-2 text-2xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">
             {formatAdminPrice(totalGrossRevenue)}
           </div>
-          <p className="mt-1 text-xs text-[#5B6577]">{at('reports.acrossOrders', { count: validOrders.length })}</p>
+          <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">{at('reports.acrossOrders', { count: validOrders.length })}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs dark:border-[#23334F] dark:bg-[#131E33]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('reports.deliveredRevenue')}
           </span>
-          <div className="mt-2 text-2xl font-black text-blue-600 tabular-nums">
+          <div className="mt-2 text-2xl font-black text-blue-600 dark:text-sky-400 tabular-nums">
             {formatAdminPrice(deliveredRevenue)}
           </div>
-          <p className="mt-1 text-xs text-[#5B6577]">
+          <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">
             {adminLang === 'bn'
               ? `${deliveredOrders.length}টি ডেলিভার্ড/সেটেল্ড অর্ডার`
               : `${deliveredOrders.length} delivered/settled orders`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs dark:border-[#23334F] dark:bg-[#131E33]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('reports.cogs')}
           </span>
-          <div className="mt-2 text-2xl font-black text-gray-800 tabular-nums">
+          <div className="mt-2 text-2xl font-black text-gray-800 dark:text-slate-100 tabular-nums">
             {formatAdminPrice(deliveredCost)}
           </div>
-          <p className="mt-1 text-xs text-[#5B6577]">
+          <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">
             {adminLang === 'bn'
               ? `কুরিয়ার/COD: ${formatAdminPrice(deliveredCourierAndCodFees)} · রিটার্ন ক্ষতি: ${formatAdminPrice(returnLosses)}`
               : `Courier/COD: ${formatAdminPrice(deliveredCourierAndCodFees)} · Returns: ${formatAdminPrice(returnLosses)}`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs dark:border-[#23334F] dark:bg-[#131E33]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {adminLang === 'bn' ? 'নিট অপারেটিং লাভ' : 'Net Operating Profit'}
           </span>
           <div
             className={`mt-2 text-2xl font-black tabular-nums ${
-              netOperatingProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
+              netOperatingProfit >= 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-rose-600 dark:text-rose-400'
             }`}
           >
             {formatAdminPrice(netOperatingProfit)}
           </div>
-          <p className="mt-1 text-xs text-[#5B6577]">
+          <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">
             {adminLang === 'bn'
               ? `খরচ বাদ দিয়ে (${formatAdminPrice(totalOperatingExpenses)} খরচ)`
               : `After ${formatAdminPrice(totalOperatingExpenses)} operating expenses`}
@@ -352,47 +366,49 @@ export const AdminReportsPage: React.FC = () => {
 
       {/* Monthly P&L Breakdown */}
       {monthlyPnl.length > 0 && (
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-          <h2 className="text-sm font-bold text-[#0F1A2C] uppercase tracking-wider">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3 dark:border-[#23334F] dark:bg-[#131E33]">
+          <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100 uppercase tracking-wider">
             {adminLang === 'bn' ? 'মাসিক লাভ-ক্ষতি (P&L) বিবরণী' : 'Monthly Profit & Loss (P&L)'}
           </h2>
-          <div className="overflow-x-auto">
+          <div className="admin-scrollbar overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] text-[#5B6577] dark:border-[#1E2E4A] dark:text-slate-400">
                 <tr>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'মাস' : 'Month'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'ডেলিভার্ড' : 'Delivered'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'রিটার্ন' : 'Returned'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'আয়' : 'Revenue'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'সাপ্লায়ার' : 'Supplier'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'কুরিয়ার+COD' : 'Courier+COD'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'অন্য খরচ' : 'Expenses'}</th>
-                  <th className="py-2 text-right">{adminLang === 'bn' ? 'নিট লাভ' : 'Net Profit'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'মাস' : 'Month'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'ডেলিভার্ড' : 'Delivered'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'রিটার্ন' : 'Returned'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'আয়' : 'Revenue'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'সাপ্লায়ার' : 'Supplier'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'কুরিয়ার+COD' : 'Courier+COD'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'অন্য খরচ' : 'Expenses'}</th>
+                  <th className="py-2 text-right whitespace-nowrap">{adminLang === 'bn' ? 'নিট লাভ' : 'Net Profit'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {monthlyPnl.map((row) => {
                   const net = Number(row.net_profit || 0);
                   return (
-                    <tr key={row.month_start} className="hover:bg-[#F8FAFC]">
-                      <td className="py-2.5 pr-3 font-mono font-bold text-[#0F1A2C]">{row.month_start.slice(0, 7)}</td>
-                      <td className="py-2.5 pr-3 tabular-nums">{row.delivered_count}</td>
-                      <td className="py-2.5 pr-3 tabular-nums text-rose-600">{row.returned_count}</td>
-                      <td className="py-2.5 pr-3 tabular-nums font-semibold">
+                    <tr key={row.month_start} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640] transition-colors">
+                      <td className="py-2.5 pr-3 font-mono font-bold text-[#0F1A2C] dark:text-slate-100 whitespace-nowrap">{row.month_start.slice(0, 7)}</td>
+                      <td className="py-2.5 pr-3 tabular-nums dark:text-slate-200">{row.delivered_count}</td>
+                      <td className="py-2.5 pr-3 tabular-nums text-rose-600 dark:text-rose-400">{row.returned_count}</td>
+                      <td className="py-2.5 pr-3 tabular-nums font-semibold dark:text-slate-100">
                         {formatAdminPrice(Number(row.gross_revenue || 0))}
                       </td>
-                      <td className="py-2.5 pr-3 tabular-nums text-[#5B6577]">
+                      <td className="py-2.5 pr-3 tabular-nums text-[#5B6577] dark:text-slate-400">
                         {formatAdminPrice(Number(row.supplier_cogs || 0))}
                       </td>
-                      <td className="py-2.5 pr-3 tabular-nums text-[#5B6577]">
+                      <td className="py-2.5 pr-3 tabular-nums text-[#5B6577] dark:text-slate-400">
                         {formatAdminPrice(Number(row.courier_charges || 0) + Number(row.cod_fees || 0))}
                       </td>
-                      <td className="py-2.5 pr-3 tabular-nums text-[#5B6577]">
+                      <td className="py-2.5 pr-3 tabular-nums text-[#5B6577] dark:text-slate-400">
                         {formatAdminPrice(Number(row.operating_expenses || 0))}
                       </td>
                       <td
-                        className={`py-2.5 text-right font-black tabular-nums ${
-                          net >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                        className={`py-2.5 text-right font-black tabular-nums whitespace-nowrap ${
+                          net >= 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-rose-600 dark:text-rose-400'
                         }`}
                       >
                         {formatAdminPrice(net)}
@@ -408,31 +424,31 @@ export const AdminReportsPage: React.FC = () => {
 
       {/* Supplier Payables Summary */}
       {supplierPayables.length > 0 && (
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-          <h2 className="text-sm font-bold text-[#0F1A2C] uppercase tracking-wider">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3 dark:border-[#23334F] dark:bg-[#131E33]">
+          <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100 uppercase tracking-wider">
             {adminLang === 'bn' ? 'সাপ্লায়ার হিসাব ও বকেয়া সারসংক্ষেপ' : 'Supplier Payables Summary'}
           </h2>
-          <div className="overflow-x-auto">
+          <div className="admin-scrollbar overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] text-[#5B6577] dark:border-[#1E2E4A] dark:text-slate-400">
                 <tr>
-                  <th className="py-2 pr-3">{at('products.col.supplier')}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'বকেয়া অর্ডার' : 'Due Orders'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'মোট ক্রয়' : 'Total Billed'}</th>
-                  <th className="py-2 pr-3">{adminLang === 'bn' ? 'পরিশোধিত' : 'Paid'}</th>
-                  <th className="py-2 text-right">{adminLang === 'bn' ? 'বকেয়া' : 'Due'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{at('products.col.supplier')}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'বকেয়া অর্ডার' : 'Due Orders'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'মোট ক্রয়' : 'Total Billed'}</th>
+                  <th className="py-2 pr-3 whitespace-nowrap">{adminLang === 'bn' ? 'পরিশোধিত' : 'Paid'}</th>
+                  <th className="py-2 text-right whitespace-nowrap">{adminLang === 'bn' ? 'বকেয়া' : 'Due'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {supplierPayables.map((s) => (
-                  <tr key={s.supplier_id || s.supplier_name || 'unknown'} className="hover:bg-[#F8FAFC]">
-                    <td className="py-2.5 pr-3 font-semibold text-[#0F1A2C]">{s.supplier_name || '—'}</td>
-                    <td className="py-2.5 pr-3 tabular-nums">{s.due_orders_count}</td>
-                    <td className="py-2.5 pr-3 tabular-nums">{formatAdminPrice(Number(s.total_billed || 0))}</td>
-                    <td className="py-2.5 pr-3 tabular-nums text-emerald-700">
+                  <tr key={s.supplier_id || s.supplier_name || 'unknown'} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640] transition-colors">
+                    <td className="py-2.5 pr-3 font-semibold text-[#0F1A2C] dark:text-slate-100">{s.supplier_name || '—'}</td>
+                    <td className="py-2.5 pr-3 tabular-nums dark:text-slate-200">{s.due_orders_count}</td>
+                    <td className="py-2.5 pr-3 tabular-nums dark:text-slate-200">{formatAdminPrice(Number(s.total_billed || 0))}</td>
+                    <td className="py-2.5 pr-3 tabular-nums text-emerald-700 dark:text-emerald-400">
                       {formatAdminPrice(Number(s.total_paid || 0))}
                     </td>
-                    <td className="py-2.5 text-right font-bold tabular-nums text-amber-700">
+                    <td className="py-2.5 text-right font-bold tabular-nums text-amber-700 dark:text-amber-400">
                       {formatAdminPrice(Number(s.total_due || 0))}
                     </td>
                   </tr>
@@ -446,25 +462,25 @@ export const AdminReportsPage: React.FC = () => {
       {/* Charts & Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Top Selling Products */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold text-[#0F1A2C] uppercase tracking-wider">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4 dark:border-[#23334F] dark:bg-[#131E33]">
+          <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100 uppercase tracking-wider">
             {at('reports.topProducts')}
           </h2>
 
           <div className="h-64 w-full">
             {topProducts.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-[#5B6577]">
+              <div className="flex h-full items-center justify-center text-xs text-[#5B6577] dark:text-slate-400">
                 {at('reports.noData')}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topProducts} layout="vertical" margin={{ left: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" fontSize={10} tickFormatter={(v) => `৳${v}`} />
-                  <YAxis type="category" dataKey="name" width={110} fontSize={10} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} horizontal={false} />
+                  <XAxis type="number" stroke={chartTickColor} fontSize={10} tickFormatter={(v) => `৳${v}`} />
+                  <YAxis type="category" dataKey="name" stroke={chartTickColor} width={110} fontSize={10} />
                   <Tooltip
                     formatter={(v: any) => [`৳${Number(v || 0).toLocaleString()}`, at('dashboard.kpi.revenue')]}
-                    contentStyle={{ borderRadius: '10px', fontSize: '11px' }}
+                    contentStyle={chartTooltipStyle}
                   />
                   <Bar dataKey="sales" fill="#F47125" radius={[0, 6, 6, 0]} />
                 </BarChart>
@@ -474,24 +490,24 @@ export const AdminReportsPage: React.FC = () => {
         </div>
 
         {/* District Order Volume */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold text-[#0F1A2C] uppercase tracking-wider">
+        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4 dark:border-[#23334F] dark:bg-[#131E33]">
+          <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100 uppercase tracking-wider">
             {at('reports.ordersByDistrict')}
           </h2>
 
           <div className="h-64 w-full">
             {districtList.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-[#5B6577]">
+              <div className="flex h-full items-center justify-center text-xs text-[#5B6577] dark:text-slate-400">
                 {at('reports.noData')}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={districtList}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" fontSize={10} />
-                  <YAxis fontSize={10} />
-                  <Tooltip contentStyle={{ borderRadius: '10px', fontSize: '11px' }} />
-                  <Bar dataKey="count" fill="#17263E" radius={[6, 6, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartGridColor} vertical={false} />
+                  <XAxis dataKey="name" stroke={chartTickColor} fontSize={10} />
+                  <YAxis stroke={chartTickColor} fontSize={10} />
+                  <Tooltip contentStyle={chartTooltipStyle} />
+                  <Bar dataKey="count" fill={isDark ? '#3B82F6' : '#17263E'} radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

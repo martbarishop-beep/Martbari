@@ -783,7 +783,7 @@ export const AdminPaymentsPage: React.FC = () => {
 
   if (!canAccess('reports')) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-6 text-sm text-amber-900 dark:text-amber-200">
         {adminLang === 'bn'
           ? 'কুরিয়ার সেটেলমেন্ট ও সাপ্লায়ার পেমেন্ট হিসাব শুধুমাত্র Admin এবং Manager দেখতে পারবেন।'
           : 'Financial settlements and supplier payments are restricted to Admin and Manager accounts.'}
@@ -795,10 +795,10 @@ export const AdminPaymentsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('payments.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">{at('payments.subtitle')}</p>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('payments.subtitle')}</p>
         </div>
 
         <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-1.5">
@@ -808,7 +808,7 @@ export const AdminPaymentsPage: React.FC = () => {
       </div>
 
       {migrationMissing && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200">
           <strong>
             {adminLang === 'bn'
               ? 'Supabase-এ সেটেলমেন্ট ও পেমেন্ট ভাউচার টেবিল এখনো তৈরি হয়নি।'
@@ -822,49 +822,49 @@ export const AdminPaymentsPage: React.FC = () => {
 
       {/* Cash Position KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577] dark:text-slate-400">
             <span>{at('payments.courierReceivable')}</span>
-            <Truck className="h-4 w-4 text-amber-600" />
+            <Truck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-amber-700 tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
             {formatAdminPrice(kpis.courierReceivable)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577] dark:text-slate-400">
             <span>{at('payments.supplierPayable')}</span>
-            <CreditCard className="h-4 w-4 text-rose-600" />
+            <CreditCard className="h-4 w-4 text-rose-600 dark:text-rose-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-rose-700 tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">
             {formatAdminPrice(kpis.supplierPayable)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577] dark:text-slate-400">
             <span>{at('payments.netCashBalance')}</span>
-            <Wallet className="h-4 w-4 text-emerald-600" />
+            <Wallet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {formatAdminPrice(kpis.netCash)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#5B6577] dark:text-slate-400">
             <span>{adminLang === 'bn' ? 'মোট প্রাপ্ত ক্যাশ' : 'Total Settled & Prepaid'}</span>
-            <CheckCircle2 className="h-4 w-4 text-blue-600" />
+            <CheckCircle2 className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
             {formatAdminPrice(kpis.totalSettledIn)}
           </p>
         </div>
       </div>
 
       {/* Main Tabs */}
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-[#E1E4EA] bg-white p-3 shadow-xs">
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-3 shadow-xs">
         {(
           [
             { id: 'courier', label: at('payments.tabCourier'), badge: receivableOrders.length },
@@ -878,8 +878,8 @@ export const AdminPaymentsPage: React.FC = () => {
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-[#17263E] text-white'
-                : 'bg-gray-100 text-[#5B6577] hover:bg-gray-200'
+                ? 'bg-[#17263E] dark:bg-[#F47125] text-white'
+                : 'bg-gray-100 dark:bg-[#182640] text-[#5B6577] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-[#1E2E4A]'
             }`}
           >
             {tab.label} ({tab.badge})
@@ -888,7 +888,7 @@ export const AdminPaymentsPage: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-[#E1E4EA] bg-white">
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33]">
           <Spinner size="lg" className="text-[#F47125]" />
         </div>
       ) : activeTab === 'courier' ? (
@@ -896,14 +896,14 @@ export const AdminPaymentsPage: React.FC = () => {
           {/* Courier Settlement Voucher Builder */}
           <form
             onSubmit={handleCreateSettlement}
-            className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4"
+            className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F3F5] pb-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F1A2C]">
+                <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                   {adminLang === 'bn' ? 'নতুন কুরিয়ার সেটেলমেন্ট ভাউচার' : 'Create Courier Settlement Voucher'}
                 </h2>
-                <p className="text-xs text-[#5B6577]">
+                <p className="text-xs text-[#5B6577] dark:text-slate-400">
                   {adminLang === 'bn'
                     ? 'ডেলিভারি সম্পন্ন COD অর্ডার সিলেক্ট করে কুরিয়ার চার্জ ও COD ফি বাদ দিয়ে প্রাপ্ত নিট টাকা হিসাব করুন।'
                     : 'Tick delivered COD orders to reconcile courier charges, COD fees, and net cash payout.'}
@@ -916,7 +916,7 @@ export const AdminPaymentsPage: React.FC = () => {
                   setSelectedCourierName(e.target.value);
                   setSelectedReceivableIds(new Set());
                 }}
-                className="h-10 rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs font-semibold text-[#0F1A2C]"
+                className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{adminLang === 'bn' ? 'সকল কুরিয়ার' : 'All Couriers'}</option>
                 {availableCourierNames.map((name) => (
@@ -928,15 +928,15 @@ export const AdminPaymentsPage: React.FC = () => {
             </div>
 
             {filteredReceivables.length === 0 ? (
-              <div className="rounded-xl bg-[#F8FAFC] py-8 text-center text-xs text-[#5B6577]">
+              <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] py-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
                 {adminLang === 'bn'
                   ? 'সেটেলমেন্টের অপেক্ষায় থাকা কোনো ডেলিভার্ড COD অর্ডার নেই।'
                   : 'No unsettled delivered COD orders found.'}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[#E1E4EA]">
+              <div className="overflow-x-auto admin-scrollbar rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+                  <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                     <tr>
                       <th className="p-3 w-8">
                         <input
@@ -954,7 +954,7 @@ export const AdminPaymentsPage: React.FC = () => {
                               setSelectedReceivableIds(new Set());
                             }
                           }}
-                          className="rounded border-[#E1E4EA]"
+                          className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                         />
                       </th>
                       <th className="p-3 font-semibold">{at('orders.col.order')}</th>
@@ -969,7 +969,7 @@ export const AdminPaymentsPage: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F3F5]">
+                  <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                     {filteredReceivables.map((r) => {
                       const chg =
                         orderChargeOverrides[r.order_id] ?? String(r.expected_courier_charge);
@@ -980,8 +980,8 @@ export const AdminPaymentsPage: React.FC = () => {
                           key={r.order_id}
                           className={
                             selectedReceivableIds.has(r.order_id)
-                              ? 'bg-orange-50/40'
-                              : 'hover:bg-[#F8FAFC]'
+                              ? 'bg-orange-50/40 dark:bg-[#F47125]/10'
+                              : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
                           }
                         >
                           <td className="p-3">
@@ -996,27 +996,27 @@ export const AdminPaymentsPage: React.FC = () => {
                                   return next;
                                 });
                               }}
-                              className="rounded border-[#E1E4EA]"
+                              className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                             />
                           </td>
                           <td className="p-3">
                             <Link
                               to={`/admin/orders/${r.order_id}`}
-                              className="font-mono font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                              className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                             >
                               {r.order_number}
                             </Link>
-                            <div className="text-[11px] text-[#5B6577]">
+                            <div className="text-[11px] text-[#5B6577] dark:text-slate-400">
                               {r.customer_name} • {r.district}
                             </div>
                           </td>
                           <td className="p-3">
-                            <div className="font-semibold text-[#0F1A2C]">{r.courier_name}</div>
-                            <div className="font-mono text-[10px] text-[#5B6577]">
+                            <div className="font-semibold text-[#0F1A2C] dark:text-slate-100">{r.courier_name}</div>
+                            <div className="font-mono text-[10px] text-[#5B6577] dark:text-slate-400">
                               {r.tracking_code || '—'}
                             </div>
                           </td>
-                          <td className="p-3 text-right font-bold tabular-nums">
+                          <td className="p-3 text-right font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                             {formatAdminPrice(r.cod_amount)}
                           </td>
                           <td className="p-3 text-right">
@@ -1030,7 +1030,7 @@ export const AdminPaymentsPage: React.FC = () => {
                                   [r.order_id]: e.target.value,
                                 }))
                               }
-                              className="w-20 rounded-lg border border-[#E1E4EA] px-2 py-1 text-right font-mono text-xs"
+                              className="w-20 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-right font-mono text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                             />
                           </td>
                           <td className="p-3 text-right">
@@ -1044,10 +1044,10 @@ export const AdminPaymentsPage: React.FC = () => {
                                   [r.order_id]: e.target.value,
                                 }))
                               }
-                              className="w-20 rounded-lg border border-[#E1E4EA] px-2 py-1 text-right font-mono text-xs"
+                              className="w-20 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-right font-mono text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                             />
                           </td>
-                          <td className="p-3 text-right font-bold text-emerald-700 tabular-nums">
+                          <td className="p-3 text-right font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                             {formatAdminPrice(rowNet)}
                           </td>
                         </tr>
@@ -1059,9 +1059,9 @@ export const AdminPaymentsPage: React.FC = () => {
             )}
 
             {/* Settlement Totals & Submit */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end bg-[#F8FAFC] p-4 rounded-xl border border-[#E1E4EA]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end bg-[#F8FAFC] dark:bg-[#0E1729] p-4 rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'সেটেলমেন্ট তারিখ *' : 'Settlement Date *'}
                 </label>
                 <Input
@@ -1075,7 +1075,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'রেফারেন্স / ব্যাংক Trx' : 'Reference / Bank Ref'}
                 </label>
                 <Input
@@ -1088,7 +1088,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'নিট প্রাপ্ত টাকা (৳)' : 'Net Received (৳)'}
                 </label>
                 <Input
@@ -1100,12 +1100,12 @@ export const AdminPaymentsPage: React.FC = () => {
                       : String(settlementSummary.calculatedNet)
                   }
                   onChange={(e) => setSettlementNetOverride(e.target.value)}
-                  className="h-9 text-xs font-mono font-bold text-emerald-700"
+                  className="h-9 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'নোট' : 'Notes'}
                 </label>
                 <Input
@@ -1118,7 +1118,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={settlementIsTest}
@@ -1143,18 +1143,18 @@ export const AdminPaymentsPage: React.FC = () => {
           </form>
 
           {/* Settlement Vouchers History */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
-            <div className="border-b border-[#E1E4EA] bg-[#F8FAFC] px-5 py-3">
-              <h3 className="text-sm font-bold text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+            <div className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
+              <h3 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {adminLang === 'bn' ? 'কুরিয়ার সেটেলমেন্ট ভাউচার ইতিহাস' : 'Settlement Voucher History'}
               </h3>
             </div>
             {courierSettlements.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#5B6577]">{at('common.noRecords')}</div>
+              <div className="py-10 text-center text-xs text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto admin-scrollbar">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E1E4EA] text-[#5B6577]">
+                  <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                     <tr>
                       <th className="p-3 font-semibold">Voucher</th>
                       <th className="p-3 font-semibold">Date & Courier</th>
@@ -1165,38 +1165,38 @@ export const AdminPaymentsPage: React.FC = () => {
                       <th className="p-3 text-right font-semibold">{at('common.actions')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F3F5]">
+                  <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                     {courierSettlements.map((cs) => (
-                      <tr key={cs.id} className={cs.is_void ? 'bg-gray-50 opacity-60' : 'hover:bg-[#F8FAFC]'}>
-                        <td className="p-3 font-mono font-bold text-[#0F1A2C]">
+                      <tr key={cs.id} className={cs.is_void ? 'bg-gray-50 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'}>
+                        <td className="p-3 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
                           {cs.voucher_no}
                           {cs.is_void && (
-                            <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[9px] text-rose-700">
+                            <span className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300">
                               VOID
                             </span>
                           )}
                           {cs.is_test && (
-                            <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] text-amber-800">
+                            <span className="ml-1.5 rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9px] text-amber-800 dark:text-amber-300">
                               TEST
                             </span>
                           )}
                         </td>
-                        <td className="p-3">
+                        <td className="p-3 text-[#0F1A2C] dark:text-slate-200">
                           <div>{formatAdminDate(cs.settlement_date)}</div>
-                          <div className="text-[11px] text-[#5B6577]">
+                          <div className="text-[11px] text-[#5B6577] dark:text-slate-400">
                             {cs.courier_id ? couriersMap[cs.courier_id]?.name || '—' : '—'}
                           </div>
                         </td>
-                        <td className="p-3 text-right tabular-nums">
+                        <td className="p-3 text-right text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                           {formatAdminPrice(cs.total_cod_collected)}
                         </td>
-                        <td className="p-3 text-right text-rose-700 tabular-nums">
+                        <td className="p-3 text-right text-rose-700 dark:text-rose-400 tabular-nums">
                           -{formatAdminPrice(Number(cs.total_courier_charges) + Number(cs.total_cod_fees))}
                         </td>
-                        <td className="p-3 text-right font-bold text-emerald-700 tabular-nums">
+                        <td className="p-3 text-right font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {formatAdminPrice(cs.net_received)}
                         </td>
-                        <td className="p-3 font-mono text-[11px] text-[#5B6577]">
+                        <td className="p-3 font-mono text-[11px] text-[#5B6577] dark:text-slate-400">
                           {cs.reference_no || '—'}
                         </td>
                         <td className="p-3 text-right">
@@ -1211,7 +1211,7 @@ export const AdminPaymentsPage: React.FC = () => {
                                 });
                                 setVoidReason('');
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
                             >
                               <Ban className="h-3 w-3" /> Void
                             </button>
@@ -1240,15 +1240,15 @@ export const AdminPaymentsPage: React.FC = () => {
                   }}
                   className={`rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                     selectedSupplierId === s.supplierId
-                      ? 'border-[#F47125] bg-orange-50/50 shadow-sm'
-                      : 'border-[#E1E4EA] bg-white hover:border-[#F47125]/50'
+                      ? 'border-[#F47125] bg-orange-50/50 dark:bg-[#F47125]/10 shadow-sm'
+                      : 'border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] hover:border-[#F47125]/50'
                   }`}
                 >
-                  <p className="text-xs font-bold text-[#0F1A2C] truncate">{s.name}</p>
-                  <p className="mt-1 text-lg font-black text-rose-700 tabular-nums">
+                  <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100 truncate">{s.name}</p>
+                  <p className="mt-1 text-lg font-black text-rose-700 dark:text-rose-400 tabular-nums">
                     {formatAdminPrice(s.totalDue)}
                   </p>
-                  <p className="text-[11px] text-[#5B6577]">
+                  <p className="text-[11px] text-[#5B6577] dark:text-slate-400">
                     {s.count} {adminLang === 'bn' ? 'টি বকেয়া অর্ডার' : 'due order(s)'}
                   </p>
                 </button>
@@ -1259,11 +1259,11 @@ export const AdminPaymentsPage: React.FC = () => {
           {/* Supplier Payment Voucher Form */}
           <form
             onSubmit={handleCreateSupplierPayment}
-            className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4"
+            className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F3F5] pb-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F1A2C]">
+                <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                   {adminLang === 'bn'
                     ? 'সাপ্লায়ার পেমেন্ট ভাউচার (আংশিক বা সম্পূর্ণ পরিশোধ)'
                     : 'Record Supplier Payment (Supports Partial Allocations)'}
@@ -1271,7 +1271,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeAdvanceOrders}
@@ -1287,7 +1287,7 @@ export const AdminPaymentsPage: React.FC = () => {
                     setSelectedSupplierId(e.target.value);
                     setAllocations({});
                   }}
-                  className="h-10 rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs font-semibold text-[#0F1A2C]"
+                  className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="">
                     {adminLang === 'bn' ? 'সাপ্লায়ার নির্বাচন করুন...' : 'Select Supplier...'}
@@ -1302,15 +1302,15 @@ export const AdminPaymentsPage: React.FC = () => {
             </div>
 
             {filteredSupplierDues.length === 0 ? (
-              <div className="rounded-xl bg-[#F8FAFC] py-8 text-center text-xs text-[#5B6577]">
+              <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] py-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
                 {adminLang === 'bn'
                   ? 'পরিশোধযোগ্য কোনো সাপ্লায়ার বকেয়া নেই।'
                   : 'No payable supplier orders found.'}
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[#E1E4EA]">
+              <div className="overflow-x-auto admin-scrollbar rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+                  <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                     <tr>
                       <th className="p-3 font-semibold">{at('orders.col.order')}</th>
                       <th className="p-3 font-semibold">{at('products.col.supplier')}</th>
@@ -1328,13 +1328,13 @@ export const AdminPaymentsPage: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F3F5]">
+                  <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                     {filteredSupplierDues.map(({ so, ord, remaining }) => (
-                      <tr key={so.id} className="hover:bg-[#F8FAFC]">
+                      <tr key={so.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60">
                         <td className="p-3">
                           <Link
                             to={`/admin/orders/${so.order_id}`}
-                            className="font-mono font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                            className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                           >
                             {ord?.order_number || so.order_id.slice(0, 8)}
                           </Link>
@@ -1342,16 +1342,16 @@ export const AdminPaymentsPage: React.FC = () => {
                             {ord && <StatusBadge type="order" status={ord.status} />}
                           </div>
                         </td>
-                        <td className="p-3 font-semibold text-[#0F1A2C]">
+                        <td className="p-3 font-semibold text-[#0F1A2C] dark:text-slate-100">
                           {so.supplier_id ? suppliersMap[so.supplier_id]?.name || '—' : '—'}
                         </td>
-                        <td className="p-3 text-right tabular-nums">
+                        <td className="p-3 text-right text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                           {formatAdminPrice(so.supplier_amount)}
                         </td>
-                        <td className="p-3 text-right text-emerald-700 tabular-nums">
+                        <td className="p-3 text-right text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {formatAdminPrice(so.paid_amount)}
                         </td>
-                        <td className="p-3 text-right font-bold text-rose-700 tabular-nums">
+                        <td className="p-3 text-right font-bold text-rose-700 dark:text-rose-400 tabular-nums">
                           {formatAdminPrice(remaining)}
                         </td>
                         <td className="p-3 text-right">
@@ -1369,7 +1369,7 @@ export const AdminPaymentsPage: React.FC = () => {
                                 }
                                 setAllocations((p) => ({ ...p, [so.id]: e.target.value }));
                               }}
-                              className="w-24 rounded-lg border border-[#E1E4EA] px-2 py-1 text-right font-mono text-xs font-bold"
+                              className="w-24 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-right font-mono text-xs font-bold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                             />
                             <button
                               type="button"
@@ -1379,7 +1379,7 @@ export const AdminPaymentsPage: React.FC = () => {
                                 }
                                 setAllocations((p) => ({ ...p, [so.id]: String(remaining) }));
                               }}
-                              className="rounded bg-gray-100 px-1.5 py-1 text-[10px] font-bold text-[#0F1A2C] hover:bg-gray-200 cursor-pointer"
+                              className="rounded bg-gray-100 dark:bg-[#182640] px-1.5 py-1 text-[10px] font-bold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-[#1E2E4A] cursor-pointer"
                             >
                               Full
                             </button>
@@ -1392,15 +1392,15 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end bg-[#F8FAFC] p-4 rounded-xl border border-[#E1E4EA]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end bg-[#F8FAFC] dark:bg-[#0E1729] p-4 rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'পেমেন্ট মাধ্যম *' : 'Payment Method *'}
                 </label>
                 <select
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value as SupplierPaymentMethod)}
-                  className="h-9 w-full rounded-xl border border-[#E1E4EA] bg-white px-2.5 text-xs font-semibold"
+                  className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] px-2.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="bkash">bKash</option>
                   <option value="nagad">Nagad</option>
@@ -1411,7 +1411,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'তারিখ *' : 'Paid Date *'}
                 </label>
                 <Input
@@ -1425,7 +1425,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'রেফারেন্স / TrxID' : 'TrxID / Reference'}
                 </label>
                 <Input
@@ -1438,7 +1438,7 @@ export const AdminPaymentsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'নোট' : 'Notes'}
                 </label>
                 <Input
@@ -1452,10 +1452,10 @@ export const AdminPaymentsPage: React.FC = () => {
 
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-[#0F1A2C]">
+                  <span className="font-bold text-[#0F1A2C] dark:text-slate-100">
                     {formatAdminPrice(totalAllocatedPay)}
                   </span>
-                  <label className="flex items-center gap-1 font-semibold text-amber-800 cursor-pointer">
+                  <label className="flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={payIsTest}
@@ -1468,7 +1468,7 @@ export const AdminPaymentsPage: React.FC = () => {
                 <Button
                   type="submit"
                   disabled={savingPayment || totalAllocatedPay <= 0}
-                  className="h-9 bg-[#17263E] text-white hover:bg-[#F47125] text-xs font-bold"
+                  className="h-9 bg-[#17263E] dark:bg-[#F47125] text-white hover:bg-[#F47125] dark:hover:bg-[#e05e13] text-xs font-bold"
                 >
                   {savingPayment
                     ? at('common.saving')
@@ -1481,18 +1481,18 @@ export const AdminPaymentsPage: React.FC = () => {
           </form>
 
           {/* Supplier Payment Voucher History */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
-            <div className="border-b border-[#E1E4EA] bg-[#F8FAFC] px-5 py-3">
-              <h3 className="text-sm font-bold text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+            <div className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
+              <h3 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {adminLang === 'bn' ? 'সাপ্লায়ার পেমেন্ট ভাউচার ইতিহাস' : 'Supplier Payment Voucher History'}
               </h3>
             </div>
             {supplierPayments.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#5B6577]">{at('common.noRecords')}</div>
+              <div className="py-10 text-center text-xs text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto admin-scrollbar">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E1E4EA] text-[#5B6577]">
+                  <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                     <tr>
                       <th className="p-3 font-semibold">Voucher</th>
                       <th className="p-3 font-semibold">Date & Supplier</th>
@@ -1501,37 +1501,37 @@ export const AdminPaymentsPage: React.FC = () => {
                       <th className="p-3 text-right font-semibold">{at('common.actions')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F3F5]">
+                  <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                     {supplierPayments.map((sp) => (
-                      <tr key={sp.id} className={sp.is_void ? 'bg-gray-50 opacity-60' : 'hover:bg-[#F8FAFC]'}>
-                        <td className="p-3 font-mono font-bold text-[#0F1A2C]">
+                      <tr key={sp.id} className={sp.is_void ? 'bg-gray-50 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'}>
+                        <td className="p-3 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
                           {sp.voucher_no}
                           {sp.is_void && (
-                            <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[9px] text-rose-700">
+                            <span className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300">
                               VOID
                             </span>
                           )}
                           {sp.is_test && (
-                            <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] text-amber-800">
+                            <span className="ml-1.5 rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9px] text-amber-800 dark:text-amber-300">
                               TEST
                             </span>
                           )}
                         </td>
-                        <td className="p-3">
+                        <td className="p-3 text-[#0F1A2C] dark:text-slate-200">
                           <div>{formatAdminDate(sp.paid_at)}</div>
-                          <div className="font-semibold text-[#0F1A2C]">
+                          <div className="font-semibold text-[#0F1A2C] dark:text-slate-100">
                             {suppliersMap[sp.supplier_id]?.name || '—'}
                           </div>
                         </td>
                         <td className="p-3">
-                          <span className="uppercase font-bold text-[10px] bg-gray-100 px-1.5 py-0.5 rounded">
+                          <span className="uppercase font-bold text-[10px] bg-gray-100 dark:bg-[#182640] text-[#0F1A2C] dark:text-slate-200 px-1.5 py-0.5 rounded">
                             {sp.payment_method}
                           </span>
-                          <div className="font-mono text-[10px] text-[#5B6577] mt-0.5">
+                          <div className="font-mono text-[10px] text-[#5B6577] dark:text-slate-400 mt-0.5">
                             {sp.reference_no || '—'}
                           </div>
                         </td>
-                        <td className="p-3 text-right font-bold text-rose-700 tabular-nums">
+                        <td className="p-3 text-right font-bold text-rose-700 dark:text-rose-400 tabular-nums">
                           {formatAdminPrice(sp.amount)}
                         </td>
                         <td className="p-3 text-right">
@@ -1546,7 +1546,7 @@ export const AdminPaymentsPage: React.FC = () => {
                                 });
                                 setVoidReason('');
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
                             >
                               <Ban className="h-3 w-3" /> Void
                             </button>
@@ -1563,13 +1563,13 @@ export const AdminPaymentsPage: React.FC = () => {
       ) : (
         /* Tab 3: Order Payment Overview */
         <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#0F1A2C]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
               <FileSpreadsheet className="h-4 w-4 text-[#F47125]" />
               {at('payments.tabLedger')} ({ledgerFilteredOrders.length})
             </div>
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-500" />
               <Input
                 type="text"
                 placeholder={at('common.search')}
@@ -1580,10 +1580,10 @@ export const AdminPaymentsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-[#E1E4EA] bg-white shadow-xs">
-            <div className="overflow-x-auto">
+          <div className="overflow-hidden rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs">
+            <div className="overflow-x-auto admin-scrollbar">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+                <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                   <tr>
                     <th className="p-3 font-semibold">{at('orders.col.order')}</th>
                     <th className="p-3 font-semibold">{at('orders.col.customer')}</th>
@@ -1593,30 +1593,30 @@ export const AdminPaymentsPage: React.FC = () => {
                     <th className="p-3 font-semibold">Courier Charges</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F3F5]">
+                <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                   {ledgerFilteredOrders.slice(0, 100).map((ord) => (
-                    <tr key={ord.id} className="hover:bg-[#F8FAFC]">
+                    <tr key={ord.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
                       <td className="p-3 font-mono">
                         <Link
                           to={`/admin/orders/${ord.id}`}
-                          className="font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                          className="font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                         >
                           {ord.order_number}
                         </Link>
-                        <div className="text-[10px] text-[#5B6577]">
+                        <div className="text-[10px] text-[#5B6577] dark:text-slate-400">
                           {formatAdminDate(ord.created_at)}
                         </div>
                       </td>
                       <td className="p-3">
-                        <div className="font-semibold text-[#0F1A2C]">{ord.customer_name}</div>
-                        <div className="font-mono text-[10px] text-[#5B6577]">{ord.phone}</div>
+                        <div className="font-semibold text-[#0F1A2C] dark:text-slate-100">{ord.customer_name}</div>
+                        <div className="font-mono text-[10px] text-[#5B6577] dark:text-slate-400">{ord.phone}</div>
                       </td>
-                      <td className="p-3 text-right font-bold tabular-nums">
+                      <td className="p-3 text-right font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                         {formatAdminPrice(ord.total)}
                       </td>
                       <td className="p-3">
                         <div className="flex items-center gap-1.5">
-                          <span className="uppercase text-[10px] font-bold bg-gray-100 px-1.5 py-0.5 rounded">
+                          <span className="uppercase text-[10px] font-bold bg-gray-100 dark:bg-[#182640] text-[#0F1A2C] dark:text-slate-200 px-1.5 py-0.5 rounded">
                             {ord.payment_method}
                           </span>
                           <StatusBadge type="payment" status={ord.payment_status} />
@@ -1625,7 +1625,7 @@ export const AdminPaymentsPage: React.FC = () => {
                       <td className="p-3">
                         <StatusBadge type="order" status={ord.status} />
                       </td>
-                      <td className="p-3 font-mono text-[11px] text-[#5B6577]">
+                      <td className="p-3 font-mono text-[11px] text-[#5B6577] dark:text-slate-400">
                         Chg: ৳{ord.delivery_charge_courier ?? ord.courier_fee ?? 0} | COD: ৳
                         {ord.cod_charge ?? 0}
                       </td>
@@ -1640,10 +1640,10 @@ export const AdminPaymentsPage: React.FC = () => {
 
       {/* Void Voucher Modal */}
       {voidModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-rose-700">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400">
                 {adminLang === 'bn'
                   ? `ভাউচার ${voidModal.label} Void করবেন?`
                   : `Void Voucher ${voidModal.label}?`}
@@ -1651,12 +1651,12 @@ export const AdminPaymentsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setVoidModal(null)}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-300">
               {adminLang === 'bn'
                 ? 'অডিট সুরক্ষার জন্য ভাউচার ডিলিট না করে Void করা হবে এবং সংশ্লিষ্ট অর্ডারের পাওনা/দেনা আগের অবস্থায় ফিরবে।'
                 : 'Voucher will be marked void (not deleted) and affected orders/balances will be reversed.'}
@@ -1666,9 +1666,9 @@ export const AdminPaymentsPage: React.FC = () => {
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
               placeholder={adminLang === 'bn' ? 'বাতিলের কারণ লিখুন...' : 'Void reason...'}
-              className="w-full rounded-xl border border-[#E1E4EA] p-2.5 text-xs"
+              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
             />
-            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] dark:border-[#23334F] pt-3">
               <Button variant="outline" size="sm" onClick={() => setVoidModal(null)}>
                 {at('common.cancel')}
               </Button>

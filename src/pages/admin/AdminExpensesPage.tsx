@@ -277,7 +277,7 @@ export const AdminExpensesPage: React.FC = () => {
 
   if (!canAccess('reports')) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-6 text-sm text-amber-900 dark:text-amber-200">
         {adminLang === 'bn'
           ? 'খরচ ও হিসাব ব্যবস্থাপনা শুধুমাত্র Admin এবং Manager-এর জন্য অনুমোদিত।'
           : 'Expenses and accounting are restricted to Admin and Manager accounts.'}
@@ -290,10 +290,10 @@ export const AdminExpensesPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('expenses.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">{at('expenses.subtitle')}</p>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('expenses.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -316,7 +316,7 @@ export const AdminExpensesPage: React.FC = () => {
       </div>
 
       {tableMissing && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
           <p className="font-bold">
             {adminLang === 'bn'
               ? 'Supabase-এ এখনো expenses টেবিল তৈরি করা হয়নি'
@@ -332,59 +332,59 @@ export const AdminExpensesPage: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5B6577]">
+            <span className="text-xs font-semibold text-[#5B6577] dark:text-slate-400">
               {adminLang === 'bn' ? 'এই মাসের মোট খরচ' : 'This Month Expenses'}
             </span>
             <Calendar className="h-4 w-4 text-[#F47125]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
             {formatPrice(kpis.totalMonth, adminLang)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5B6577]">
+            <span className="text-xs font-semibold text-[#5B6577] dark:text-slate-400">
               {adminLang === 'bn' ? 'মোট বিজ্ঞাপন খরচ (Ads)' : 'Total Ad Spend'}
             </span>
-            <Receipt className="h-4 w-4 text-blue-600" />
+            <Receipt className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
             {formatPrice(kpis.totalAds, adminLang)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5B6577]">
+            <span className="text-xs font-semibold text-[#5B6577] dark:text-slate-400">
               {adminLang === 'bn' ? 'ফিল্টারকৃত মোট খরচ' : 'Filtered Total'}
             </span>
-            <Wallet className="h-4 w-4 text-purple-600" />
+            <Wallet className="h-4 w-4 text-purple-600 dark:text-purple-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
             {formatPrice(kpis.filteredTotal, adminLang)}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#5B6577]">
+            <span className="text-xs font-semibold text-[#5B6577] dark:text-slate-400">
               {adminLang === 'bn' ? 'সর্বমোট সক্রিয় খরচ' : 'All-Time Active Spend'}
             </span>
-            <Wallet className="h-4 w-4 text-rose-600" />
+            <Wallet className="h-4 w-4 text-rose-600 dark:text-rose-400" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-rose-700 tabular-nums">
+          <p className="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">
             {formatPrice(kpis.totalAll, adminLang)}
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-500" />
           <Input
             type="text"
             value={search}
@@ -397,7 +397,7 @@ export const AdminExpensesPage: React.FC = () => {
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'all' | ExpenseCategory)}
-          className="h-10 rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs font-semibold text-[#0F1A2C]"
+          className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
         >
           <option value="all">{adminLang === 'bn' ? 'সব ক্যাটাগরি' : 'All Categories'}</option>
           {CATEGORIES.map((cat) => (
@@ -411,18 +411,18 @@ export const AdminExpensesPage: React.FC = () => {
           type="date"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
-          className="h-10 rounded-xl border border-[#E1E4EA] px-3 text-xs text-[#0F1A2C]"
+          className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           title={at('orders.dateFrom')}
         />
         <input
           type="date"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
-          className="h-10 rounded-xl border border-[#E1E4EA] px-3 text-xs text-[#0F1A2C]"
+          className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           title={at('orders.dateTo')}
         />
 
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] cursor-pointer">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
           <input
             type="checkbox"
             checked={showVoided}
@@ -434,19 +434,19 @@ export const AdminExpensesPage: React.FC = () => {
       </div>
 
       {/* Expenses Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#E1E4EA] bg-white shadow-xs">
+      <div className="overflow-hidden rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs">
         {loading ? (
           <div className="flex h-48 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredExpenses.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#5B6577]">
+          <div className="py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('common.noRecords')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] font-bold text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] font-bold text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">{adminLang === 'bn' ? 'তারিখ' : 'Date'}</th>
                   <th className="px-4 py-3">{adminLang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
@@ -455,44 +455,44 @@ export const AdminExpensesPage: React.FC = () => {
                   <th className="px-4 py-3 text-right">{at('common.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredExpenses.map((exp) => (
                   <tr
                     key={exp.id}
-                    className={exp.is_void ? 'bg-gray-50/70 opacity-60' : 'hover:bg-[#F8FAFC]'}
+                    className={exp.is_void ? 'bg-gray-50/70 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors'}
                   >
-                    <td className="px-4 py-3 font-mono text-[#0F1A2C] whitespace-nowrap">
+                    <td className="px-4 py-3 font-mono text-[#0F1A2C] dark:text-slate-200 whitespace-nowrap">
                       {formatDate(exp.expense_date, adminLang)}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-[#17263E]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#17263E]">
+                      <span className="rounded-full bg-[#17263E]/10 dark:bg-[#182640] px-2.5 py-0.5 text-[11px] font-bold text-[#17263E] dark:text-slate-200">
                         {at(`expenses.cat.${exp.category}`)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`font-semibold text-[#0F1A2C] ${exp.is_void ? 'line-through' : ''}`}>
+                        <span className={`font-semibold text-[#0F1A2C] dark:text-slate-100 ${exp.is_void ? 'line-through' : ''}`}>
                           {exp.title}
                         </span>
                         {exp.is_test && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
                             {at('orders.testBadge')}
                           </span>
                         )}
                         {exp.is_void && (
-                          <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                          <span className="rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
                             {at('status.voided')}
                           </span>
                         )}
                       </div>
-                      {exp.note && <p className="mt-0.5 text-[11px] text-[#5B6577]">{exp.note}</p>}
+                      {exp.note && <p className="mt-0.5 text-[11px] text-[#5B6577] dark:text-slate-400">{exp.note}</p>}
                       {exp.is_void && exp.void_reason && (
-                        <p className="mt-0.5 text-[11px] text-rose-700">
+                        <p className="mt-0.5 text-[11px] text-rose-700 dark:text-rose-400">
                           {adminLang === 'bn' ? 'বাতিলের কারণ:' : 'Void reason:'} {exp.void_reason}
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-[#0F1A2C] tabular-nums whitespace-nowrap">
+                    <td className="px-4 py-3 text-right font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums whitespace-nowrap">
                       {formatPrice(Number(exp.amount || 0), adminLang)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -503,7 +503,7 @@ export const AdminExpensesPage: React.FC = () => {
                             setVoidTarget(exp);
                             setVoidReason('');
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
                         >
                           <Ban className="h-3 w-3" />
                           {adminLang === 'bn' ? 'বাতিল (Void)' : 'Void'}
@@ -520,17 +520,17 @@ export const AdminExpensesPage: React.FC = () => {
 
       {/* Add Expense Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleSaveExpense}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">{at('expenses.add')}</h3>
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{at('expenses.add')}</h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -538,13 +538,13 @@ export const AdminExpensesPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'ক্যাটাগরি *' : 'Category *'}
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                  className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-2.5 text-xs font-semibold text-[#0F1A2C]"
+                  className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -555,7 +555,7 @@ export const AdminExpensesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'তারিখ *' : 'Expense Date *'}
                 </label>
                 <Input
@@ -570,7 +570,7 @@ export const AdminExpensesPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 {adminLang === 'bn' ? 'খরচের বিবরণ *' : 'Title *'}
               </label>
               <Input
@@ -584,7 +584,7 @@ export const AdminExpensesPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 {adminLang === 'bn' ? 'পরিমাণ (৳) *' : 'Amount (৳) *'}
               </label>
               <Input
@@ -600,7 +600,7 @@ export const AdminExpensesPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 {adminLang === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}
               </label>
               <textarea
@@ -608,11 +608,11 @@ export const AdminExpensesPage: React.FC = () => {
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder={adminLang === 'bn' ? 'বিস্তারিত বা রেফারেন্স লিখুন...' : 'Details or receipt reference...'}
-                className="w-full rounded-xl border border-[#E1E4EA] p-2 text-xs"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
               />
             </div>
 
-            <label className="flex items-center gap-2 text-xs font-semibold text-amber-800 cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isTest}
@@ -622,7 +622,7 @@ export const AdminExpensesPage: React.FC = () => {
               {adminLang === 'bn' ? 'টেস্ট এন্ট্রি হিসেবে মার্ক করুন (is_test)' : 'Mark as Test entry (is_test)'}
             </label>
 
-            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] dark:border-[#23334F] pt-3">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>
@@ -641,22 +641,22 @@ export const AdminExpensesPage: React.FC = () => {
 
       {/* Soft Void Confirmation Modal */}
       {voidTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-rose-700">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
+          <div className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400">
                 {adminLang === 'bn' ? 'খরচটি Void (বাতিল) করবেন?' : 'Void Expense Entry?'}
               </h3>
               <button
                 type="button"
                 onClick={() => setVoidTarget(null)}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-300">
               {adminLang === 'bn'
                 ? `অডিট সুরক্ষার জন্য আসল হিসাব মোছা হয় না, বরং Void হিসেবে চিহ্নিত হয়। "${voidTarget.title}" (${formatPrice(Number(voidTarget.amount), adminLang)}) বাতিলের কারণ লিখুন:`
                 : `For audit integrity, financial records are soft-voided instead of deleted. Enter a reason for voiding "${voidTarget.title}":`}
@@ -667,10 +667,10 @@ export const AdminExpensesPage: React.FC = () => {
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
               placeholder={adminLang === 'bn' ? 'বাতিলের কারণ লিখুন...' : 'Reason for voiding...'}
-              className="w-full rounded-xl border border-[#E1E4EA] p-2.5 text-xs"
+              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
             />
 
-            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] dark:border-[#23334F] pt-3">
               <Button type="button" variant="outline" size="sm" onClick={() => setVoidTarget(null)}>
                 {at('common.cancel')}
               </Button>

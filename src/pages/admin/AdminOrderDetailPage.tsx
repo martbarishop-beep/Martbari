@@ -632,29 +632,29 @@ Please confirm & share tracking code once dispatched.`;
         <div className="flex items-center gap-3">
           <Link
             to="/admin/orders"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E1E4EA] bg-white text-[#5B6577] hover:bg-gray-100 transition-colors"
+            className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] text-[#5B6577] dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-[#182640] transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] font-mono">
+              <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100 font-mono">
                 {at('orderDetail.orderLabel', { num: order.order_number })}
               </h1>
               <StatusBadge type="order" status={order.status} />
               <StatusBadge type="payment" status={order.payment_status} />
               {order.is_test && (
-                <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
                   {at('orders.testBadge')}
                 </span>
               )}
               {order.source === 'ai_chat' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 border border-purple-200 px-2 py-0.5 text-[10px] font-bold text-purple-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-500/30 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300">
                   AI Chat
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('orderDetail.placedOn', { date: formatAdminDate(order.created_at, true) })} •{' '}
               {at('orderDetail.source')}:{' '}
               <span className="font-semibold uppercase">{order.source}</span>
@@ -667,7 +667,7 @@ Please confirm & share tracking code once dispatched.`;
             variant="outline"
             size="sm"
             onClick={() => setShowInvoiceModal(true)}
-            className="gap-1.5"
+            className="gap-1.5 min-h-[40px] sm:min-h-0"
           >
             <Printer className="h-4 w-4" />
             {at('orderDetail.printInvoice')}
@@ -676,14 +676,14 @@ Please confirm & share tracking code once dispatched.`;
       </div>
 
       {/* 7-Step Lifecycle Transition Action Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#5B6577]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('orderDetail.updateStatusTitle')}
           </span>
-          <span className="text-xs text-[#5B6577]">
+          <span className="text-xs text-[#5B6577] dark:text-slate-400">
             {at('orderDetail.current')}{' '}
-            <strong className="text-[#0F1A2C]">{at(`status.${order.status}`)}</strong>
+            <strong className="text-[#0F1A2C] dark:text-slate-100">{at(`status.${order.status}`)}</strong>
           </span>
         </div>
 
@@ -719,7 +719,7 @@ Please confirm & share tracking code once dispatched.`;
             placeholder={at('orderDetail.auditPlaceholder')}
             value={statusNote}
             onChange={(e) => setStatusNote(e.target.value)}
-            className="w-full rounded-xl border border-[#E1E4EA] px-3 py-1.5 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+            className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-1.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
           />
         </div>
       </div>
@@ -728,23 +728,23 @@ Please confirm & share tracking code once dispatched.`;
         {/* Left 2 Cols */}
         <div className="space-y-6 lg:col-span-2">
           {/* Order Items Table with Inline Cost Edit */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
-            <div className="border-b border-[#E1E4EA] bg-[#F8FAFC] px-5 py-3 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+            <div className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {at('orderDetail.orderedItems', { count: items.length })}
               </h2>
               <div
                 className={`text-xs font-bold tabular-nums ${
-                  netOrderProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                  netOrderProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                 }`}
               >
                 {at('orderDetail.netProfit')} {formatAdminPrice(netOrderProfit)}
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto admin-scrollbar">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E1E4EA] text-[#5B6577]">
+                <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                   <tr>
                     <th className="py-2.5 px-4 font-semibold">{at('orderDetail.col.item')}</th>
                     <th className="py-2.5 px-4 font-semibold">{at('orderDetail.col.price')}</th>
@@ -754,7 +754,7 @@ Please confirm & share tracking code once dispatched.`;
                     <th className="py-2.5 px-4 font-semibold">{at('orderDetail.col.profit')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F3F5]">
+                <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                   {items.map((item) => {
                     const sellUnit = Number(item.selling_price ?? item.unit_price ?? 0);
                     const lineRevenue = sellUnit * item.quantity;
@@ -762,11 +762,11 @@ Please confirm & share tracking code once dispatched.`;
                     const lineProfit = lineRevenue - lineCost;
 
                     return (
-                      <tr key={item.id} className="hover:bg-[#F8FAFC]">
+                      <tr key={item.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60">
                         <td className="py-3 px-4">
-                          <div className="font-bold text-[#0F1A2C]">{item.product_name}</div>
+                          <div className="font-bold text-[#0F1A2C] dark:text-slate-100">{item.product_name}</div>
                           {item.supplier_id && (
-                            <div className="text-[11px] text-[#5B6577]">
+                            <div className="text-[11px] text-[#5B6577] dark:text-slate-400">
                               {at('products.col.supplier')}: {suppliers[item.supplier_id]?.name || '—'}
                             </div>
                           )}
@@ -774,20 +774,20 @@ Please confirm & share tracking code once dispatched.`;
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                                 item.supplier_order_status === 'ordered'
-                                  ? 'bg-purple-50 text-purple-700'
+                                  ? 'bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300'
                                   : item.supplier_order_status === 'received'
-                                    ? 'bg-emerald-50 text-emerald-700'
-                                    : 'bg-gray-100 text-gray-600'
+                                    ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-gray-100 dark:bg-[#182640] text-gray-600 dark:text-slate-300'
                               }`}
                             >
                               {at('products.col.supplier')}: {at(`status.${item.supplier_order_status}`)}
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-medium text-[#0F1A2C] tabular-nums">
+                        <td className="py-3 px-4 font-medium text-[#0F1A2C] dark:text-slate-200 tabular-nums">
                           {formatAdminPrice(sellUnit)}
                         </td>
-                        <td className="py-3 px-4 text-[#5B6577] tabular-nums">
+                        <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400 tabular-nums">
                           {editingCostItemId === item.id ? (
                             <div className="flex items-center gap-1">
                               <input
@@ -795,7 +795,7 @@ Please confirm & share tracking code once dispatched.`;
                                 min={0}
                                 value={editingCostValue}
                                 onChange={(e) => setEditingCostValue(e.target.value)}
-                                className="w-20 rounded border border-[#F47125] px-1.5 py-0.5 text-xs font-mono text-[#0F1A2C]"
+                                className="w-20 rounded border border-[#F47125] bg-white dark:bg-[#0E1729] px-1.5 py-0.5 text-xs font-mono text-[#0F1A2C] dark:text-slate-100"
                               />
                               <button
                                 type="button"
@@ -808,7 +808,7 @@ Please confirm & share tracking code once dispatched.`;
                               <button
                                 type="button"
                                 onClick={() => setEditingCostItemId(null)}
-                                className="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-700 cursor-pointer"
+                                className="rounded bg-gray-200 dark:bg-[#1E2E4A] px-1.5 py-0.5 text-[10px] font-bold text-gray-700 dark:text-slate-300 cursor-pointer"
                               >
                                 ✕
                               </button>
@@ -828,11 +828,11 @@ Please confirm & share tracking code once dispatched.`;
                             </button>
                           )}
                         </td>
-                        <td className="py-3 px-4 font-bold text-[#0F1A2C]">{item.quantity}</td>
-                        <td className="py-3 px-4 font-bold text-[#0F1A2C] tabular-nums">
+                        <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100">{item.quantity}</td>
+                        <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                           {formatAdminPrice(lineRevenue)}
                         </td>
-                        <td className="py-3 px-4 font-bold text-emerald-600 tabular-nums">
+                        <td className="py-3 px-4 font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                           {formatAdminPrice(lineProfit)}
                         </td>
                       </tr>
@@ -843,66 +843,66 @@ Please confirm & share tracking code once dispatched.`;
             </div>
 
             {/* Accounting & Net Profit Breakdown */}
-            <div className="border-t border-[#E1E4EA] bg-[#F8FAFC] p-4 text-xs space-y-1.5">
-              <div className="flex items-center gap-1.5 font-bold text-[#0F1A2C] pb-1">
+            <div className="border-t border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-4 text-xs space-y-1.5">
+              <div className="flex items-center gap-1.5 font-bold text-[#0F1A2C] dark:text-slate-100 pb-1">
                 <Calculator className="h-3.5 w-3.5 text-[#F47125]" />
                 {at('orderDetail.profitCardTitle')}
               </div>
-              <div className="flex justify-between text-[#5B6577]">
+              <div className="flex justify-between text-[#5B6577] dark:text-slate-400">
                 <span>{at('orderDetail.subtotal')}</span>
-                <span className="font-semibold text-[#0F1A2C] tabular-nums">
+                <span className="font-semibold text-[#0F1A2C] dark:text-slate-200 tabular-nums">
                   {formatAdminPrice(itemsRevenue)}
                 </span>
               </div>
               {discountAmt > 0 && (
-                <div className="flex justify-between text-[#F47125]">
+                <div className="flex justify-between text-[#F47125] dark:text-[#FF8A47]">
                   <span>{at('orderDetail.discount', { code: order.coupon_code || 'Coupon' })}</span>
                   <span className="font-semibold tabular-nums">-{formatAdminPrice(discountAmt)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[#5B6577]">
+              <div className="flex justify-between text-[#5B6577] dark:text-slate-400">
                 <span>{at('orderDetail.deliveryCharge')}</span>
-                <span className="font-semibold text-[#0F1A2C] tabular-nums">
+                <span className="font-semibold text-[#0F1A2C] dark:text-slate-200 tabular-nums">
                   +{formatAdminPrice(customerDeliveryCharge)}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-[#E1E4EA] pt-1.5 font-bold text-[#0F1A2C]">
+              <div className="flex justify-between border-t border-[#E1E4EA] dark:border-[#23334F] pt-1.5 font-bold text-[#0F1A2C] dark:text-slate-100">
                 <span>{at('orderDetail.totalAmount')}</span>
-                <span className="text-sm text-[#F47125] tabular-nums">{formatAdminPrice(order.total)}</span>
+                <span className="text-sm text-[#F47125] dark:text-[#FF8A47] tabular-nums">{formatAdminPrice(order.total)}</span>
               </div>
 
-              <div className="pt-2 space-y-1 border-t border-dashed border-[#CBD5E1]">
-                <div className="flex justify-between text-[#5B6577]">
+              <div className="pt-2 space-y-1 border-t border-dashed border-[#CBD5E1] dark:border-[#2D4263]">
+                <div className="flex justify-between text-[#5B6577] dark:text-slate-400">
                   <span>(-) {at('orderDetail.supplierPurchaseCost')}</span>
-                  <span className="font-semibold text-rose-700 tabular-nums">
+                  <span className="font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
                     -{formatAdminPrice(supplierCost)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#5B6577]">
+                <div className="flex justify-between text-[#5B6577] dark:text-slate-400">
                   <span>(-) {at('orderDetail.courierChargeCost')}</span>
-                  <span className="font-semibold text-rose-700 tabular-nums">
+                  <span className="font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
                     -{formatAdminPrice(actualCourierCharge)}
                   </span>
                 </div>
-                <div className="flex justify-between text-[#5B6577]">
+                <div className="flex justify-between text-[#5B6577] dark:text-slate-400">
                   <span>(-) {at('orderDetail.codFeeCost')}</span>
-                  <span className="font-semibold text-rose-700 tabular-nums">
+                  <span className="font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
                     -{formatAdminPrice(actualCodFee)}
                   </span>
                 </div>
                 {isReturned && returnAdj > 0 && (
-                  <div className="flex justify-between text-[#5B6577]">
+                  <div className="flex justify-between text-[#5B6577] dark:text-slate-400">
                     <span>(-) {at('orderDetail.returnAdj')}</span>
-                    <span className="font-semibold text-rose-700 tabular-nums">
+                    <span className="font-semibold text-rose-700 dark:text-rose-400 tabular-nums">
                       -{formatAdminPrice(returnAdj)}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-between border-t border-[#E1E4EA] pt-2 text-sm font-black">
-                <span className="text-[#0F1A2C]">{at('orderDetail.netProfit')}</span>
-                <span className={netOrderProfit >= 0 ? 'text-emerald-700 tabular-nums' : 'text-rose-700 tabular-nums'}>
+              <div className="flex justify-between border-t border-[#E1E4EA] dark:border-[#23334F] pt-2 text-sm font-black">
+                <span className="text-[#0F1A2C] dark:text-slate-100">{at('orderDetail.netProfit')}</span>
+                <span className={netOrderProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400 tabular-nums' : 'text-rose-700 dark:text-rose-400 tabular-nums'}>
                   {formatAdminPrice(netOrderProfit)}
                 </span>
               </div>
@@ -910,11 +910,11 @@ Please confirm & share tracking code once dispatched.`;
           </div>
 
           {/* Dropshipping Fulfillment Card */}
-          <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-5 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200 pb-2">
+          <div className="rounded-2xl border border-purple-200 dark:border-purple-500/30 bg-purple-50/40 dark:bg-purple-950/25 p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-200 dark:border-purple-500/25 pb-2">
               <div className="flex items-center gap-2">
-                <Truck className="h-5 w-5 text-purple-700" />
-                <h2 className="text-sm font-bold text-purple-950 uppercase tracking-wider">
+                <Truck className="h-5 w-5 text-purple-700 dark:text-purple-400" />
+                <h2 className="text-sm font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
                   {at('orderDetail.dropshipTitle')}
                 </h2>
               </div>
@@ -928,24 +928,24 @@ Please confirm & share tracking code once dispatched.`;
               </Button>
             </div>
 
-            <p className="text-xs text-purple-900">{at('orderDetail.dropshipDesc')}</p>
+            <p className="text-xs text-purple-900 dark:text-purple-200/80">{at('orderDetail.dropshipDesc')}</p>
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => void copySupplierOrderMessage(null)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-purple-300 bg-white px-3 py-1.5 text-xs font-bold text-purple-900 shadow-xs hover:bg-purple-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-purple-300 dark:border-purple-500/40 bg-white dark:bg-[#131E33] px-3 py-1.5 text-xs font-bold text-purple-900 dark:text-purple-200 shadow-xs hover:bg-purple-50 dark:hover:bg-purple-900/30 cursor-pointer"
               >
-                <Copy className="h-3.5 w-3.5 text-purple-600" />
+                <Copy className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
                 {at('orderDetail.copySupplierMsg')}
               </button>
             </div>
           </div>
 
           {/* Customer Message Automation */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderDetail.smsTitle')}
               </h2>
             </div>
@@ -953,7 +953,7 @@ Please confirm & share tracking code once dispatched.`;
               <button
                 type="button"
                 onClick={() => void copyCustomerConfirmationMsg()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E4EA] bg-white px-3 py-1.5 font-semibold text-[#0F1A2C] hover:bg-gray-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-1.5 font-semibold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-[#182640] cursor-pointer"
               >
                 <Copy className="h-3.5 w-3.5 text-[#F47125]" />
                 {at('orderDetail.copyConfirmSms')}
@@ -962,43 +962,43 @@ Please confirm & share tracking code once dispatched.`;
               <button
                 type="button"
                 onClick={() => void copyCustomerShippedMsg()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E4EA] bg-white px-3 py-1.5 font-semibold text-[#0F1A2C] hover:bg-gray-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-1.5 font-semibold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-[#182640] cursor-pointer"
               >
-                <Copy className="h-3.5 w-3.5 text-indigo-600" />
+                <Copy className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 {at('orderDetail.copyShippedSms')}
               </button>
             </div>
           </div>
 
           {/* Status Timeline & Audit History */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('orderDetail.timelineTitle')}
             </h2>
 
             {(order.delivered_at || order.courier_paid_at || order.supplier_paid_at) && (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 rounded-xl bg-[#F8FAFC] p-3 text-[11px] border border-[#E1E4EA]">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] p-3 text-[11px] border border-[#E1E4EA] dark:border-[#23334F]">
                 <div>
-                  <span className="text-[#5B6577] block">
+                  <span className="text-[#5B6577] dark:text-slate-400 block">
                     {adminLang === 'bn' ? 'ডেলিভারি সময়:' : 'Delivered At:'}
                   </span>
-                  <strong className="text-[#0F1A2C]">
+                  <strong className="text-[#0F1A2C] dark:text-slate-100">
                     {order.delivered_at ? formatAdminDate(order.delivered_at, true) : '—'}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[#5B6577] block">
+                  <span className="text-[#5B6577] dark:text-slate-400 block">
                     {adminLang === 'bn' ? 'কুরিয়ার টাকা দিয়েছে:' : 'Courier Settled At:'}
                   </span>
-                  <strong className="text-[#0F1A2C]">
+                  <strong className="text-[#0F1A2C] dark:text-slate-100">
                     {order.courier_paid_at ? formatAdminDate(order.courier_paid_at, true) : '—'}
                   </strong>
                 </div>
                 <div>
-                  <span className="text-[#5B6577] block">
+                  <span className="text-[#5B6577] dark:text-slate-400 block">
                     {adminLang === 'bn' ? 'সাপ্লায়ার পরিশোধ:' : 'Supplier Paid At:'}
                   </span>
-                  <strong className="text-[#0F1A2C]">
+                  <strong className="text-[#0F1A2C] dark:text-slate-100">
                     {order.supplier_paid_at ? formatAdminDate(order.supplier_paid_at, true) : '—'}
                   </strong>
                 </div>
@@ -1010,19 +1010,19 @@ Please confirm & share tracking code once dispatched.`;
                 <div key={h.id || i} className="flex items-start gap-3 border-l-2 border-[#F47125] pl-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold uppercase text-[#0F1A2C]">
+                      <span className="font-bold uppercase text-[#0F1A2C] dark:text-slate-100">
                         {at(`status.${h.status}`)}
                       </span>
-                      <span className="text-[11px] text-[#5B6577]">
+                      <span className="text-[11px] text-[#5B6577] dark:text-slate-400">
                         {formatAdminDate(h.created_at, true)}
                       </span>
                       {h.changed_by && (
-                        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#5B6577]">
+                        <span className="rounded bg-gray-100 dark:bg-[#182640] px-1.5 py-0.5 text-[10px] font-semibold text-[#5B6577] dark:text-slate-300">
                           {at('orderDetail.changedBy')}: {profileNames[h.changed_by] || 'Admin'}
                         </span>
                       )}
                     </div>
-                    {h.note && <p className="text-[#5B6577] mt-0.5">{h.note}</p>}
+                    {h.note && <p className="text-[#5B6577] dark:text-slate-400 mt-0.5">{h.note}</p>}
                   </div>
                 </div>
               ))}
@@ -1033,60 +1033,60 @@ Please confirm & share tracking code once dispatched.`;
         {/* Right 1 Col: Customer, Courier & Accounting, Payment, Notes */}
         <div className="space-y-6">
           {/* Customer Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderDetail.customerProfile')}
               </h2>
               {customer?.is_blocked && (
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                <span className="rounded-full bg-red-100 dark:bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300">
                   {at('orderDetail.blockedBadge')}
                 </span>
               )}
             </div>
 
             <div>
-              <div className="font-bold text-sm text-[#0F1A2C]">{order.customer_name}</div>
-              <div className="text-xs font-mono text-[#5B6577]">{order.phone}</div>
-              {order.email && <div className="text-xs text-[#5B6577]">{order.email}</div>}
+              <div className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100">{order.customer_name}</div>
+              <div className="text-xs font-mono text-[#5B6577] dark:text-slate-400">{order.phone}</div>
+              {order.email && <div className="text-xs text-[#5B6577] dark:text-slate-400">{order.email}</div>}
             </div>
 
             <div className="flex items-center gap-2 pt-1">
               <a
                 href={`tel:${order.phone}`}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E1E4EA] bg-white py-2 text-xs font-bold text-[#0F1A2C] hover:bg-gray-50"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] py-2 text-xs font-bold text-[#0F1A2C] dark:text-slate-100 hover:bg-gray-50 dark:hover:bg-[#182640]"
               >
-                <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 {at('orderDetail.callCustomer')}
               </a>
               <a
                 href={`https://wa.me/88${order.phone.replace(/^0/, '')}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25"
               >
-                <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 WhatsApp
               </a>
             </div>
 
-            <div className="pt-2 border-t border-[#F1F3F5] text-xs">
-              <div className="font-semibold text-[#0F1A2C]">{at('orderDetail.deliveryAddress')}</div>
-              <p className="text-[#5B6577] mt-0.5">{order.address}</p>
-              <div className="mt-1 font-bold text-[#F47125]">
+            <div className="pt-2 border-t border-[#F1F3F5] dark:border-[#1E2E4A] text-xs">
+              <div className="font-semibold text-[#0F1A2C] dark:text-slate-200">{at('orderDetail.deliveryAddress')}</div>
+              <p className="text-[#5B6577] dark:text-slate-400 mt-0.5">{order.address}</p>
+              <div className="mt-1 font-bold text-[#F47125] dark:text-[#FF8A47]">
                 {at('orderDetail.districtLabel')} {order.district}
               </div>
             </div>
 
             {customer && (
-              <div className="rounded-xl bg-gray-50 p-2.5 text-xs text-[#5B6577] flex justify-between">
+              <div className="rounded-xl bg-gray-50 dark:bg-[#0E1729] border border-transparent dark:border-[#23334F] p-2.5 text-xs text-[#5B6577] dark:text-slate-400 flex justify-between">
                 <div>
                   {at('orderDetail.lifetimeOrders')}{' '}
-                  <strong className="text-[#0F1A2C]">{customer.total_orders}</strong>
+                  <strong className="text-[#0F1A2C] dark:text-slate-100">{customer.total_orders}</strong>
                 </div>
                 <div>
                   {at('orderDetail.spentLabel')}{' '}
-                  <strong className="text-[#0F1A2C] tabular-nums">
+                  <strong className="text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                     {formatAdminPrice(customer.total_spent)}
                   </strong>
                 </div>
@@ -1097,7 +1097,7 @@ Please confirm & share tracking code once dispatched.`;
               <button
                 type="button"
                 onClick={() => setIsBlockModalOpen(true)}
-                className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline pt-1 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:underline pt-1 cursor-pointer"
               >
                 <Ban className="h-3 w-3" /> {at('orderDetail.blockPhone')}
               </button>
@@ -1105,9 +1105,9 @@ Please confirm & share tracking code once dispatched.`;
           </div>
 
           {/* Courier & Shipping Charges Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderDetail.courierTitle')}
               </h2>
               <Button
@@ -1122,13 +1122,13 @@ Please confirm & share tracking code once dispatched.`;
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('orderDetail.courierService')}
               </label>
               <select
                 value={courierName}
                 onChange={(e) => handleCourierSelect(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('orderDetail.selectCourier')}</option>
                 {courierOptionsList.map((name) => (
@@ -1140,7 +1140,7 @@ Please confirm & share tracking code once dispatched.`;
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('orderDetail.trackingCode')}
               </label>
               <Input
@@ -1154,7 +1154,7 @@ Please confirm & share tracking code once dispatched.`;
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderDetail.courierChargeCost')}
                 </label>
                 <Input
@@ -1166,7 +1166,7 @@ Please confirm & share tracking code once dispatched.`;
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderDetail.codFeeCost')}
                 </label>
                 <Input
@@ -1181,7 +1181,7 @@ Please confirm & share tracking code once dispatched.`;
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderDetail.codToCollect')}
                 </label>
                 <Input
@@ -1193,7 +1193,7 @@ Please confirm & share tracking code once dispatched.`;
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('orderDetail.returnAdj')}
                 </label>
                 <Input
@@ -1212,7 +1212,7 @@ Please confirm & share tracking code once dispatched.`;
                   href={trackingUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#F47125] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#F47125] dark:text-[#FF8A47] hover:underline"
                 >
                   <ExternalLink className="h-3 w-3" /> {at('orderDetail.liveTracking')}
                 </a>
@@ -1221,9 +1221,9 @@ Please confirm & share tracking code once dispatched.`;
           </div>
 
           {/* Payment Details Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderDetail.paymentTitle')}
               </h2>
               <Button
@@ -1238,13 +1238,13 @@ Please confirm & share tracking code once dispatched.`;
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('orderDetail.paymentTitle')}
               </label>
               <select
                 value={paymentStatus}
                 onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C]"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="unpaid">{at('status.unpaid')}</option>
                 <option value="paid">{at('status.paid')}</option>
@@ -1253,7 +1253,7 @@ Please confirm & share tracking code once dispatched.`;
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('orderDetail.senderNumber')}
               </label>
               <Input
@@ -1266,7 +1266,7 @@ Please confirm & share tracking code once dispatched.`;
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('orderDetail.trxId')}
               </label>
               <Input
@@ -1280,9 +1280,9 @@ Please confirm & share tracking code once dispatched.`;
           </div>
 
           {/* Internal Staff Notes */}
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C]">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderDetail.staffNoteTitle')}
               </h2>
               <Button
@@ -1300,7 +1300,7 @@ Please confirm & share tracking code once dispatched.`;
               value={adminNote}
               onChange={(e) => setAdminNote(e.target.value)}
               placeholder={at('orderDetail.staffNotePlaceholder')}
-              className="w-full rounded-xl border border-[#E1E4EA] p-2.5 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
             />
           </div>
         </div>
@@ -1308,24 +1308,24 @@ Please confirm & share tracking code once dispatched.`;
 
       {/* Block Customer Modal */}
       {isBlockModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-bold text-red-600 flex items-center gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
+            <h3 className="text-base font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
               <Ban className="h-5 w-5" /> {at('orderDetail.blockModalTitle')}
             </h3>
-            <p className="text-xs text-[#5B6577]">{order.phone}</p>
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">{order.phone}</p>
             <input
               type="text"
               placeholder={at('orderDetail.blockReasonPlaceholder')}
               value={blockReason}
               onChange={(e) => setBlockReason(e.target.value)}
-              className="w-full rounded-xl border border-[#E1E4EA] p-2 text-xs"
+              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
             />
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={() => setIsBlockModalOpen(false)}>
                 {at('common.cancel')}
               </Button>
-              <Button size="sm" className="bg-red-600 text-white" onClick={() => void handleBlockCustomer()}>
+              <Button size="sm" className="bg-red-600 text-white hover:bg-red-700" onClick={() => void handleBlockCustomer()}>
                 {at('orderDetail.confirmBlock')}
               </Button>
             </div>

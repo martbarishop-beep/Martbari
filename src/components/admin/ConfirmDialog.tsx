@@ -73,7 +73,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           <AlertTriangle className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-sm leading-relaxed text-[#5B6577]">{displayText}</p>
+          <p className="text-sm leading-relaxed text-[#5B6577] dark:text-slate-300">{displayText}</p>
         </div>
       </div>
     </Modal>

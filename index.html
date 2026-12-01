@@ -40,6 +40,26 @@
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
     <link rel="preconnect" href="https://images.pexels.com" crossorigin />
     <link rel="dns-prefetch" href="https://images.pexels.com" />
+    <script>
+      (function () {
+        try {
+          if (window.location.pathname.indexOf('/admin') === 0) {
+            var saved = window.localStorage.getItem('martbari_admin_theme');
+            var dark =
+              saved === 'dark' ||
+              (saved !== 'light' &&
+                window.matchMedia &&
+                window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.setAttribute('data-admin-theme', dark ? 'dark' : 'light');
+            if (dark) {
+              document.documentElement.classList.add('dark');
+            } else {
+              document.documentElement.classList.remove('dark');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-[#FAF8F5] text-[#0F1A2C] antialiased">
     <div id="root"></div>

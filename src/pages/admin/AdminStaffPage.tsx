@@ -130,69 +130,69 @@ export const AdminStaffPage: React.FC = () => {
   return (
     <div className="space-y-6 pb-16">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
           {at('staff.title')}
         </h1>
-        <p className="text-sm text-[#5B6577]">
+        <p className="text-sm text-[#5B6577] dark:text-slate-400">
           {at('staff.subtitle')}
         </p>
       </div>
 
       {/* Role explanation boxes */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-red-200 bg-red-50/50 p-4 text-xs space-y-1">
-          <div className="font-bold text-red-900 flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-red-600" /> {at('staff.role.admin')}
+        <div className="rounded-2xl border border-red-200 dark:border-rose-500/30 bg-red-50/50 dark:bg-rose-950/25 p-4 text-xs space-y-1">
+          <div className="font-bold text-red-900 dark:text-rose-200 flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-red-600 dark:text-rose-400" /> {at('staff.role.admin')}
           </div>
-          <p className="text-red-800">
+          <p className="text-red-800 dark:text-rose-300/90">
             Full access to every section: settings, reports, staff management, and product catalog.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 text-xs space-y-1">
-          <div className="font-bold text-blue-900 flex items-center gap-1.5">
-            <UserCheck className="h-4 w-4 text-blue-600" /> {at('staff.role.manager')}
+        <div className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-950/25 p-4 text-xs space-y-1">
+          <div className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+            <UserCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" /> {at('staff.role.manager')}
           </div>
-          <p className="text-blue-800">
+          <p className="text-blue-800 dark:text-blue-300/90">
             Access to orders, products, inventory, customers, and reports. Cannot alter staff or
             critical settings.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4 text-xs space-y-1">
-          <div className="font-bold text-[#0F1A2C] flex items-center gap-1.5">
-            <Lock className="h-4 w-4 text-gray-500" /> {at('staff.role.staff')}
+        <div className="rounded-2xl border border-gray-200 dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] p-4 text-xs space-y-1">
+          <div className="font-bold text-[#0F1A2C] dark:text-slate-100 flex items-center gap-1.5">
+            <Lock className="h-4 w-4 text-gray-500 dark:text-slate-400" /> {at('staff.role.staff')}
           </div>
-          <p className="text-[#5B6577]">
+          <p className="text-[#5B6577] dark:text-slate-400">
             Restricted access exclusively to Orders and Customers for customer service and fulfillment.
           </p>
         </div>
       </div>
 
       {/* Staff Notice */}
-      <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 text-xs text-blue-900 flex items-start gap-3">
-        <Info className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+      <div className="rounded-2xl border border-blue-100 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/25 p-4 text-xs text-blue-900 dark:text-blue-200 flex items-start gap-3">
+        <Info className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
         <div>
           <strong className="block font-bold">{at('staff.onboardTitle')}</strong>
           <span>
-            Supabase Authentication → Users → SQL Editor (<code>profiles</code> role:{' '}
-            <code>'manager'</code> / <code>'staff'</code>).
+            Supabase Authentication → Users → SQL Editor (<code className="rounded bg-blue-100/70 dark:bg-blue-900/40 px-1 py-0.5">profiles</code> role:{' '}
+            <code className="rounded bg-blue-100/70 dark:bg-blue-900/40 px-1 py-0.5">'manager'</code> / <code className="rounded bg-blue-100/70 dark:bg-blue-900/40 px-1 py-0.5">'staff'</code>).
           </span>
         </div>
       </div>
 
       {/* Staff Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : staffList.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577]">{at('common.noRecords')}</div>
+          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('staff.col.user')}</th>
                   <th className="py-3 px-4 font-semibold">{at('staff.col.contact')}</th>
@@ -201,28 +201,28 @@ export const AdminStaffPage: React.FC = () => {
                   <th className="py-3 px-4 text-right font-semibold">{at('common.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {staffList.map((member) => {
                   const isSelf = member.id === user?.id;
                   const isUpdating = updatingId === member.id;
 
                   return (
-                    <tr key={member.id} className="hover:bg-[#F8FAFC]">
+                    <tr key={member.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
                       <td className="py-3 px-4">
-                        <div className="font-bold text-[#0F1A2C]">
+                        <div className="font-bold text-[#0F1A2C] dark:text-slate-100">
                           {member.full_name || 'Staff User'}
                           {isSelf && (
-                            <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.2 text-[10px] font-bold text-[#F47125]">
+                            <span className="ml-2 rounded bg-orange-100 dark:bg-[#F47125]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#F47125] dark:text-[#FF8A47]">
                               {at('staff.you')}
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-[10px] text-gray-400 truncate max-w-[180px]">
+                        <div className="font-mono text-[10px] text-gray-400 dark:text-slate-500 truncate max-w-[180px]">
                           {member.id}
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 font-mono text-[#5B6577]">
+                      <td className="py-3 px-4 font-mono text-[#5B6577] dark:text-slate-400">
                         {member.phone || at('header.noPhone')}
                       </td>
 
@@ -233,7 +233,7 @@ export const AdminStaffPage: React.FC = () => {
                           onChange={(e) =>
                             void handleRoleChange(member.id, e.target.value as UserRole)
                           }
-                          className="rounded-lg border border-[#E1E4EA] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1A2C]"
+                          className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 py-1 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                         >
                           <option value="admin">{at('staff.role.admin')}</option>
                           <option value="manager">{at('staff.role.manager')}</option>
@@ -243,11 +243,11 @@ export const AdminStaffPage: React.FC = () => {
 
                       <td className="py-3 px-4">
                         {member.is_active ? (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                             {at('common.active')}
                           </span>
                         ) : (
-                          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                          <span className="rounded-full bg-red-50 dark:bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-rose-300">
                             {at('common.inactive')}
                           </span>
                         )}
@@ -260,8 +260,8 @@ export const AdminStaffPage: React.FC = () => {
                           onClick={() => void handleToggleActive(member.id, member.is_active)}
                           className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                             member.is_active
-                              ? 'bg-red-50 text-red-600 hover:bg-red-100'
-                              : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              ? 'bg-red-50 dark:bg-rose-500/15 text-red-600 dark:text-rose-300 hover:bg-red-100 dark:hover:bg-rose-500/25'
+                              : 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/30'
                           }`}
                         >
                           {member.is_active ? at('common.deactivate') : at('common.activate')}

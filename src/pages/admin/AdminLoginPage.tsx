@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail, ShieldAlert } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail, Moon, ShieldAlert, Sun } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AdminBrandLogo } from '../../components/admin/AdminBrandLogo';
 import { Button, Input } from '../../components/ui';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { useAdminTheme } from '../../context/AdminThemeContext';
 import { getLoginLockout, logActivity, recordFailedLogin, resetFailedLogins } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
@@ -13,6 +14,7 @@ import { cn } from '../../lib/utils';
 export const AdminLoginPage: React.FC = () => {
   const { user, profile, loading: authLoading } = useAdminAuth();
   const { adminLang, setAdminLang, at } = useAdminLanguage();
+  const { isDark, toggleTheme } = useAdminTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -175,51 +177,67 @@ export const AdminLoginPage: React.FC = () => {
       </Helmet>
 
       <div
-        className={`flex min-h-screen items-center justify-center bg-[#17263E] p-4 text-[#0F1A2C] ${
+        className={`flex min-h-screen items-center justify-center bg-[#F4F6FA] p-4 text-[#0F1A2C] dark:bg-[#0B1220] dark:text-slate-100 transition-colors ${
           adminLang === 'bn' ? 'font-bangla' : 'font-english'
         }`}
       >
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white p-6 sm:p-8 shadow-card">
-          {/* Brand lockup + EN / বাংলা Switcher */}
-          <div className="flex items-center justify-between gap-3 border-b border-[#17263E]/10 pb-5">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-card dark:border-[#23334F] dark:bg-[#131E33]">
+          {/* Brand lockup + Theme + EN / বাংলা Switcher */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-5 dark:border-[#1E2E4A]">
             <AdminBrandLogo
-              tone="light"
+              tone="auto"
               iconSizeClassName="h-10 w-10"
               suffix={at('login.adminSuffix')}
               subtitle={at('login.subtitle')}
               className="min-w-0 flex-1"
             />
 
-            <div
-              role="group"
-              aria-label={at('lang.switch')}
-              className="inline-flex shrink-0 items-center rounded-xl border border-[#17263E]/12 bg-[#F5F7FA] p-0.5"
-            >
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setAdminLang('en')}
-                className={cn(
-                  'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
-                  adminLang === 'en' ? 'bg-[#17263E] text-white' : 'text-[#5B6577] hover:text-[#0F1A2C]',
-                )}
+                onClick={toggleTheme}
+                aria-label={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
+                title={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#0E1729] dark:text-amber-400 dark:hover:bg-[#182640] cursor-pointer transition-colors"
               >
-                EN
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
-              <button
-                type="button"
-                onClick={() => setAdminLang('bn')}
-                className={cn(
-                  'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
-                  adminLang === 'bn' ? 'bg-[#F47125] text-white' : 'text-[#5B6577] hover:text-[#0F1A2C]',
-                )}
+
+              <div
+                role="group"
+                aria-label={at('lang.switch')}
+                className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 dark:border-[#23334F] dark:bg-[#0E1729]"
               >
-                বাংলা
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminLang('en')}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                    adminLang === 'en'
+                      ? 'bg-[#17263E] text-white dark:bg-[#F47125]'
+                      : 'text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-slate-100',
+                  )}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminLang('bn')}
+                  className={cn(
+                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                    adminLang === 'bn'
+                      ? 'bg-[#F47125] text-white'
+                      : 'text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-slate-100',
+                  )}
+                >
+                  বাংলা
+                </button>
+              </div>
             </div>
           </div>
 
           {errorMessage && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#DC2626]/20 bg-[#DC2626]/5 p-3 text-xs text-[#DC2626]">
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#DC2626]/20 bg-[#DC2626]/5 p-3 text-xs text-[#DC2626] dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
@@ -230,8 +248,8 @@ export const AdminLoginPage: React.FC = () => {
               <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#16A34A]/10 text-[#16A34A]">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <h2 className="text-base font-bold text-[#0F1A2C]">{at('login.resetSentTitle')}</h2>
-              <p className="text-xs text-[#5B6577] leading-relaxed">
+              <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{at('login.resetSentTitle')}</h2>
+              <p className="text-xs text-[#5B6577] dark:text-slate-400 leading-relaxed">
                 {at('login.resetSentDesc', { email })}
               </p>
               <button
@@ -248,8 +266,8 @@ export const AdminLoginPage: React.FC = () => {
           ) : isForgotPassword ? (
             <form onSubmit={handleResetPassword} className="mt-6 space-y-4">
               <div>
-                <h2 className="text-base font-bold text-[#0F1A2C]">{at('login.resetTitle')}</h2>
-                <p className="mt-1 text-xs text-[#5B6577]">{at('login.resetDesc')}</p>
+                <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{at('login.resetTitle')}</h2>
+                <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">{at('login.resetDesc')}</p>
               </div>
 
               <Input
@@ -270,7 +288,7 @@ export const AdminLoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsForgotPassword(false)}
-                  className="text-xs font-semibold text-[#5B6577] hover:text-[#0F1A2C] cursor-pointer"
+                  className="text-xs font-semibold text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
                 >
                   {at('login.cancelReturn')}
                 </button>
@@ -319,8 +337,8 @@ export const AdminLoginPage: React.FC = () => {
                 {lockoutSecs > 0 ? at('login.locked', { secs: lockoutSecs }) : at('login.signIn')}
               </Button>
 
-              <div className="rounded-xl bg-[#F5F7FA] p-3 text-[11px] text-[#5B6577] flex items-start gap-2">
-                <ShieldAlert className="h-4 w-4 text-[#17263E] shrink-0 mt-0.5" />
+              <div className="rounded-xl bg-[#F5F7FA] p-3 text-[11px] text-[#5B6577] dark:bg-[#0E1729] dark:text-slate-400 dark:border dark:border-[#1E2E4A] flex items-start gap-2">
+                <ShieldAlert className="h-4 w-4 text-[#17263E] dark:text-[#F47125] shrink-0 mt-0.5" />
                 <span>{at('login.staffNotice')}</span>
               </div>
             </form>

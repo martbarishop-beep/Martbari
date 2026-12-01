@@ -85,15 +85,15 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
       return (
         <div
           className={cn(
-            'flex w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#F1F5F9] via-[#F8FAFC] to-[#E8EEF6] p-4 text-center text-[#5B6577]',
+            'flex w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#F1F5F9] via-[#F8FAFC] to-[#E8EEF6] dark:from-[#0E1729] dark:via-[#131E33] dark:to-[#182640] p-4 text-center text-[#5B6577] dark:text-slate-400',
             aspectClassName,
             className,
           )}
         >
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 shadow-xs text-[#17263E]/55">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 dark:bg-[#1E2E4A] shadow-xs text-[#17263E]/55 dark:text-slate-300">
             <FallbackIcon className="h-6 w-6" aria-hidden="true" />
           </div>
-          <span className="line-clamp-2 max-w-[16ch] text-xs font-medium text-[#5B6577]">
+          <span className="line-clamp-2 max-w-[16ch] text-xs font-medium text-[#5B6577] dark:text-slate-400">
             {alt}
           </span>
         </div>
@@ -107,7 +107,7 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
     return (
       <div
         className={cn(
-          'relative w-full overflow-hidden bg-[#F3F5F8]',
+          'relative w-full overflow-hidden bg-[#F3F5F8] dark:bg-[#131E33]',
           aspectClassName,
           className,
         )}
@@ -115,7 +115,7 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
         {!isLoaded && (
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-br from-[#EEF2F6] via-[#F8FAFC] to-[#E6ECF4]"
+            className="absolute inset-0 bg-gradient-to-br from-[#EEF2F6] via-[#F8FAFC] to-[#E6ECF4] dark:from-[#0E1729] dark:via-[#131E33] dark:to-[#182640]"
           />
         )}
 

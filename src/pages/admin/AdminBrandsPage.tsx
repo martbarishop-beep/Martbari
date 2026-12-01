@@ -182,16 +182,16 @@ export const AdminBrandsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('brands.title')}</h1>
-          <p className="text-sm text-[#5B6577]">{at('brands.subtitle')}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('brands.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('brands.subtitle')}</p>
         </div>
 
         <Button
           size="sm"
           onClick={() => openModal()}
-          className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
+          className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
         >
           <Plus className="h-4 w-4" />
           {at('brands.add')}
@@ -204,7 +204,7 @@ export const AdminBrandsPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : brands.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-sm text-[#5B6577]">
+          <div className="col-span-full py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('brands.noneFound')}
           </div>
         ) : (
@@ -213,35 +213,35 @@ export const AdminBrandsPage: React.FC = () => {
             return (
               <div
                 key={b.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs"
+                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs"
               >
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E1E4EA] bg-gray-50 flex items-center justify-center p-1">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] flex items-center justify-center p-1">
                     {b.logo_url ? (
                       <img src={b.logo_url} alt={b.name} className="h-full w-full object-contain" />
                     ) : (
-                      <Tag className="h-5 w-5 text-gray-400" />
+                      <Tag className="h-5 w-5 text-gray-400 dark:text-slate-500" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold text-[#0F1A2C]">{b.name}</h3>
-                    <p className="text-[11px] font-mono text-gray-400">/{b.slug}</p>
-                    <span className="text-[10px] text-[#5B6577] bg-gray-100 px-1.5 py-0.2 rounded mt-1 inline-block">
+                    <h3 className="truncate font-bold text-[#0F1A2C] dark:text-slate-100">{b.name}</h3>
+                    <p className="text-[11px] font-mono text-gray-400 dark:text-slate-500">/{b.slug}</p>
+                    <span className="text-[10px] text-[#5B6577] dark:text-slate-300 bg-gray-100 dark:bg-[#182640] px-1.5 py-0.2 rounded mt-1 inline-block">
                       {at('categories.productCount', { count })}
                     </span>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end gap-1 border-t border-[#F1F3F5] pt-3">
+                <div className="mt-4 flex items-center justify-end gap-1 border-t border-[#F1F3F5] dark:border-[#1E2E4A] pt-3">
                   <button
                     onClick={() => openModal(b)}
-                    className="rounded p-1 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]"
+                    className="rounded p-1 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                   >
                     <Edit2 className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setDeleteCandidate(b)}
-                    className="rounded p-1 text-[#5B6577] hover:bg-red-50 hover:text-red-600"
+                    className="rounded p-1 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -253,26 +253,26 @@ export const AdminBrandsPage: React.FC = () => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
           <form
             onSubmit={handleSaveBrand}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                 {editingBrand ? at('brands.edit') : at('brands.add')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('brands.nameLabel')}</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('brands.nameLabel')}</label>
               <Input
                 type="text"
                 value={name}
@@ -284,7 +284,7 @@ export const AdminBrandsPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Slug</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Slug</label>
               <Input
                 type="text"
                 value={slug}
@@ -295,7 +295,7 @@ export const AdminBrandsPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('brands.logoLabel')}</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('brands.logoLabel')}</label>
               <ImageUploader
                 bucket="brands"
                 images={logoUrl ? [logoUrl] : []}
@@ -304,7 +304,7 @@ export const AdminBrandsPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>

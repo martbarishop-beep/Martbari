@@ -76,22 +76,22 @@ export const AdminBackupPage: React.FC = () => {
   return (
     <div className="space-y-6 pb-16">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+        <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
           {at('backup.title')}
         </h1>
-        <p className="text-sm text-[#5B6577]">
+        <p className="text-sm text-[#5B6577] dark:text-slate-400">
           {at('backup.subtitle')}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {/* Full JSON Snapshot */}
-        <div className="col-span-full rounded-2xl border border-[#F47125]/30 bg-orange-50/50 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="col-span-full rounded-2xl border border-[#F47125]/30 dark:border-[#F47125]/35 bg-orange-50/50 dark:bg-[#F47125]/10 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-bold text-base text-[#0F1A2C] flex items-center gap-2">
-              <Database className="h-5 w-5 text-[#F47125]" /> {at('backup.fullJsonTitle')}
+            <h2 className="font-bold text-base text-[#0F1A2C] dark:text-slate-100 flex items-center gap-2">
+              <Database className="h-5 w-5 text-[#F47125] dark:text-[#FF8A47]" /> {at('backup.fullJsonTitle')}
             </h2>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-300">
               {at('backup.fullJsonDesc')}
             </p>
           </div>
@@ -107,12 +107,12 @@ export const AdminBackupPage: React.FC = () => {
         </div>
 
         {/* Products CSV */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-1">
-            <h3 className="font-bold text-sm text-[#0F1A2C] flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> {at('nav.products')}
+            <h3 className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> {at('nav.products')}
             </h3>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('products.subtitle')}
             </p>
           </div>
@@ -128,12 +128,12 @@ export const AdminBackupPage: React.FC = () => {
         </div>
 
         {/* Orders CSV */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-1">
-            <h3 className="font-bold text-sm text-[#0F1A2C] flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-blue-600" /> {at('nav.orders')}
+            <h3 className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-blue-600 dark:text-blue-400" /> {at('nav.orders')}
             </h3>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('orders.subtitle')}
             </p>
           </div>
@@ -149,12 +149,12 @@ export const AdminBackupPage: React.FC = () => {
         </div>
 
         {/* Customers CSV */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-1">
-            <h3 className="font-bold text-sm text-[#0F1A2C] flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-purple-600" /> {at('nav.customers')}
+            <h3 className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-purple-600 dark:text-purple-400" /> {at('nav.customers')}
             </h3>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('customers.subtitle')}
             </p>
           </div>
@@ -170,12 +170,12 @@ export const AdminBackupPage: React.FC = () => {
         </div>
 
         {/* Suppliers CSV */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-1">
-            <h3 className="font-bold text-sm text-[#0F1A2C] flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-indigo-600" /> {at('nav.suppliers')}
+            <h3 className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-indigo-600 dark:text-indigo-400" /> {at('nav.suppliers')}
             </h3>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('suppliers.subtitle')}
             </p>
           </div>
@@ -191,12 +191,12 @@ export const AdminBackupPage: React.FC = () => {
         </div>
 
         {/* Coupons CSV */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs flex flex-col justify-between space-y-4">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs flex flex-col justify-between space-y-4">
           <div className="space-y-1">
-            <h3 className="font-bold text-sm text-[#0F1A2C] flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-amber-600" /> {at('nav.coupons')}
+            <h3 className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100 flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4 text-amber-600 dark:text-amber-400" /> {at('nav.coupons')}
             </h3>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {at('coupons.subtitle')}
             </p>
           </div>

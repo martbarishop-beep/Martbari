@@ -216,8 +216,8 @@ export const AdminSettingsPage: React.FC = () => {
     <div className="space-y-6 pb-16">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('settings.title')}</h1>
-          <p className="text-sm text-[#5B6577]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('settings.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('settings.subtitle')}
           </p>
         </div>
@@ -247,7 +247,7 @@ export const AdminSettingsPage: React.FC = () => {
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="flex gap-2 border-b border-[#E1E4EA] pb-1 overflow-x-auto">
+      <div className="flex gap-2 border-b border-[#E1E4EA] dark:border-[#23334F] pb-2 overflow-x-auto admin-scrollbar">
         {(
           [
             { id: 'general', label: at('settings.tab.general'), icon: Store },
@@ -265,8 +265,8 @@ export const AdminSettingsPage: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#17263E] text-white shadow-xs'
-                  : 'text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]'
+                  ? 'bg-[#17263E] dark:bg-[#F47125] text-white shadow-xs'
+                  : 'text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -279,8 +279,8 @@ export const AdminSettingsPage: React.FC = () => {
       <form onSubmit={handleSave} className="space-y-6">
         {/* Tab 1: General & Branding */}
         {activeTab === 'general' && (
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.general')}
             </h2>
 
@@ -295,7 +295,7 @@ export const AdminSettingsPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Store Logo</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Store Logo</label>
                 <ImageUploader
                   bucket="settings"
                   images={logoUrl ? [logoUrl] : []}
@@ -305,7 +305,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Favicon</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Favicon</label>
                 <ImageUploader
                   bucket="settings"
                   images={faviconUrl ? [faviconUrl] : []}
@@ -317,7 +317,7 @@ export const AdminSettingsPage: React.FC = () => {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Contact Phone</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Contact Phone</label>
                 <Input
                   type="tel"
                   value={phone}
@@ -327,7 +327,7 @@ export const AdminSettingsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">WhatsApp Hotline</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">WhatsApp Hotline</label>
                 <Input
                   type="tel"
                   value={whatsapp}
@@ -337,7 +337,7 @@ export const AdminSettingsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Support Email</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Support Email</label>
                 <Input
                   type="email"
                   value={email}
@@ -359,13 +359,13 @@ export const AdminSettingsPage: React.FC = () => {
             />
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 Number style in Bangla mode
               </label>
               <select
                 value={numberStyle}
                 onChange={(e) => setNumberStyle(e.target.value as 'bn' | 'en')}
-                className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="bn">Bangla digits (০১২৩)</option>
                 <option value="en">English digits (0123)</option>
@@ -376,14 +376,14 @@ export const AdminSettingsPage: React.FC = () => {
 
         {/* Tab 2: Shipping & Delivery Rates */}
         {activeTab === 'shipping' && (
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.shipping')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Inside Dhaka (৳) *
                 </label>
                 <Input
@@ -397,7 +397,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Outside Dhaka (৳) *
                 </label>
                 <Input
@@ -411,7 +411,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Free Delivery Minimum Order (৳)
                 </label>
                 <Input
@@ -431,14 +431,14 @@ export const AdminSettingsPage: React.FC = () => {
 
         {/* Tab 3: Payment Configuration */}
         {activeTab === 'payment' && (
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.payment')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   bKash Personal / Merchant Number
                 </label>
                 <Input
@@ -451,7 +451,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Nagad Personal / Merchant Number
                 </label>
                 <Input
@@ -480,14 +480,14 @@ export const AdminSettingsPage: React.FC = () => {
 
         {/* Tab 4: Social Links */}
         {activeTab === 'social' && (
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.social')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Facebook Page URL
                 </label>
                 <Input
@@ -500,7 +500,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Instagram URL</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Instagram URL</label>
                 <Input
                   type="url"
                   value={instaUrl}
@@ -511,7 +511,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">TikTok Profile</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">TikTok Profile</label>
                 <Input
                   type="url"
                   value={tiktokUrl}
@@ -522,7 +522,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">YouTube Channel</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">YouTube Channel</label>
                 <Input
                   type="url"
                   value={youtubeUrl}
@@ -537,14 +537,14 @@ export const AdminSettingsPage: React.FC = () => {
 
         {/* Tab 5: Analytics & Maintenance */}
         {activeTab === 'analytics' && (
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.analytics')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Facebook Pixel ID
                 </label>
                 <Input
@@ -557,7 +557,7 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Google Analytics 4 Measurement ID
                 </label>
                 <Input
@@ -580,7 +580,7 @@ export const AdminSettingsPage: React.FC = () => {
               placeholderEn="Free delivery on orders over ৳2,000 this week!"
             />
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 pt-3 mt-4">
+            <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 pt-3 mt-4">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -589,24 +589,24 @@ export const AdminSettingsPage: React.FC = () => {
                   className="mt-1 h-4 w-4 rounded text-[#F47125]"
                 />
                 <div>
-                  <span className="text-xs font-bold text-amber-900 block">
+                  <span className="text-xs font-bold text-amber-900 dark:text-amber-200 block">
                     {at('settings.maintenanceEnable')}
                   </span>
-                  <span className="text-xs text-amber-800">
+                  <span className="text-xs text-amber-800 dark:text-amber-300/90">
                     {at('settings.maintenanceDesc')}
                   </span>
                 </div>
               </label>
             </div>
 
-            <div className="rounded-xl border border-[#17263E]/12 bg-[#F8FAFC] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-xl border border-[#17263E]/12 dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-bold text-[#0F1A2C]">{at('settings.demoModeTitle')}</p>
-                <p className="mt-0.5 text-xs text-[#5B6577]">{at('settings.demoModeDesc')}</p>
+                <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">{at('settings.demoModeTitle')}</p>
+                <p className="mt-0.5 text-xs text-[#5B6577] dark:text-slate-400">{at('settings.demoModeDesc')}</p>
               </div>
               <Link
                 to="/admin/demo-data"
-                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#17263E]/15 bg-white px-3.5 text-xs font-semibold text-[#0F1A2C] hover:border-[#F47125] hover:text-[#F47125] transition-colors whitespace-nowrap"
+                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#17263E]/15 dark:border-[#23334F] bg-white dark:bg-[#131E33] px-3.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 hover:border-[#F47125] dark:hover:border-[#F47125] hover:text-[#F47125] dark:hover:text-[#FF8A47] transition-colors whitespace-nowrap"
               >
                 {at('settings.manageDemoBtn')} →
               </Link>
@@ -615,11 +615,11 @@ export const AdminSettingsPage: React.FC = () => {
         )}
 
         {activeTab === 'suppliers' && (
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] border-b border-[#F1F3F5] pb-2">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
               Supplier Order WhatsApp / SMS Templates
             </h2>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               Configure the message template used when sending order details to suppliers. Available variables: {'{order_number}'}, {'{product}'}, {'{qty}'}, {'{name}'}, {'{phone}'}, {'{address}'}.
             </p>
 

@@ -87,7 +87,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   return (
     <div className={cn('w-full', className)}>
       {label && (
-        <label className="block text-xs font-bold uppercase tracking-wider text-[#0F1A2C] mb-1.5">
+        <label className="block text-xs font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-200 mb-1.5">
           {label}
         </label>
       )}
@@ -96,7 +96,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       <div
         onClick={() => fileInputRef.current?.click()}
         className={cn(
-          'flex flex-col items-center justify-center rounded-[10px] border-2 border-dashed border-[#17263E]/20 bg-[#F5F7FA] p-6 text-center transition-colors cursor-pointer hover:border-[#F47125] hover:bg-[#F47125]/5',
+          'flex flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-[#17263E]/20 bg-[#F5F7FA] p-6 text-center transition-colors cursor-pointer hover:border-[#F47125] hover:bg-[#F47125]/5 dark:border-[#23334F] dark:bg-[#0E1729] dark:hover:border-[#F47125] dark:hover:bg-[#F47125]/10',
           uploading && 'pointer-events-none opacity-60',
         )}
       >
@@ -112,24 +112,24 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         {uploading ? (
           <div className="flex flex-col items-center gap-2">
             <Loader2 className="h-7 w-7 animate-spin text-[#F47125]" />
-            <p className="text-xs font-semibold text-[#0F1A2C]">
+            <p className="text-xs font-semibold text-[#0F1A2C] dark:text-slate-100">
               {at('uploader.compressing')}
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#F47125] shadow-sm">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#F47125] shadow-sm dark:bg-[#131E33]">
               <UploadCloud className="h-5 w-5" />
             </div>
-            <p className="text-xs font-semibold text-[#0F1A2C]">
+            <p className="text-xs font-semibold text-[#0F1A2C] dark:text-slate-100">
               {at('uploader.clickOrDrag')}
             </p>
-            <p className="text-[11px] text-[#5B6577]">{resolvedHelper}</p>
+            <p className="text-[11px] text-[#5B6577] dark:text-slate-400">{resolvedHelper}</p>
           </div>
         )}
       </div>
 
-      {error && <p className="mt-1.5 text-xs font-semibold text-[#DC2626]">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-semibold text-[#DC2626] dark:text-rose-400">{error}</p>}
 
       {/* Image Preview Grid */}
       {imagesList.length > 0 && (
@@ -137,7 +137,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           {imagesList.map((url, idx) => (
             <div
               key={`${url}-${idx}`}
-              className="group relative h-20 w-20 overflow-hidden rounded-[8px] border border-[#17263E]/15 bg-white shadow-sm"
+              className="group relative h-20 w-20 overflow-hidden rounded-[8px] border border-[#17263E]/15 bg-white shadow-sm dark:border-[#23334F] dark:bg-[#0E1729]"
             >
               <ProductImage src={url} alt={`Upload ${idx + 1}`} aspectClassName="aspect-square" />
 
@@ -153,7 +153,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                   e.stopPropagation();
                   handleRemove(url);
                 }}
-                className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#DC2626] shadow-sm hover:bg-[#DC2626] hover:text-white transition-colors cursor-pointer"
+                className="absolute right-1 top-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[#DC2626] shadow-sm hover:bg-[#DC2626] hover:text-white dark:bg-[#131E33]/90 dark:text-rose-400 transition-colors cursor-pointer"
               >
                 <X className="h-3 w-3" />
               </button>

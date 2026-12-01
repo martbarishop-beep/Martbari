@@ -158,10 +158,10 @@ export const AdminCouponsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('coupons.title')}</h1>
-          <p className="text-sm text-[#5B6577]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('coupons.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('coupons.subtitle')}
           </p>
         </div>
@@ -176,17 +176,17 @@ export const AdminCouponsPage: React.FC = () => {
         </Button>
       </div>
 
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : coupons.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577]">{at('coupons.noneFound')}</div>
+          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('coupons.noneFound')}</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('coupons.col.code')}</th>
                   <th className="py-3 px-4 font-semibold">{at('coupons.col.discount')}</th>
@@ -198,36 +198,36 @@ export const AdminCouponsPage: React.FC = () => {
                   <th className="py-3 px-4 text-right font-semibold">{at('common.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {coupons.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3 px-4 font-mono font-bold text-[#0F1A2C]">
-                      <span className="rounded bg-orange-50 px-2 py-1 text-[#F47125] border border-orange-200">
+                  <tr key={c.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
+                    <td className="py-3 px-4 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
+                      <span className="rounded bg-orange-50 dark:bg-[#F47125]/15 px-2 py-1 text-[#F47125] dark:text-[#FF8A47] border border-orange-200 dark:border-[#F47125]/30">
                         {c.code}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#0F1A2C]">
+                    <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100">
                       {c.type === 'percent' ? `${c.value}%` : formatAdminPrice(c.value)}
                     </td>
-                    <td className="py-3 px-4 text-[#5B6577] tabular-nums">{formatAdminPrice(c.min_order_amount)}</td>
-                    <td className="py-3 px-4 text-[#5B6577] tabular-nums">
+                    <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400 tabular-nums">{formatAdminPrice(c.min_order_amount)}</td>
+                    <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400 tabular-nums">
                       {c.max_discount ? formatAdminPrice(c.max_discount) : at('coupons.noCap')}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#0F1A2C]">
+                    <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                       {c.used_count} {c.usage_limit ? `/ ${c.usage_limit}` : ''}
                     </td>
-                    <td className="py-3 px-4 text-[11px] text-[#5B6577]">
+                    <td className="py-3 px-4 text-[11px] text-[#5B6577] dark:text-slate-400">
                       {c.ends_at
                         ? at('coupons.until', { date: formatAdminDate(c.ends_at) })
                         : at('coupons.noExpiry')}
                     </td>
                     <td className="py-3 px-4">
                       {c.is_active ? (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                           {at('common.active')}
                         </span>
                       ) : (
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
+                        <span className="rounded-full bg-gray-100 dark:bg-[#182640] px-2 py-0.5 text-[10px] font-bold text-gray-600 dark:text-slate-400">
                           {at('common.disabled')}
                         </span>
                       )}
@@ -236,13 +236,13 @@ export const AdminCouponsPage: React.FC = () => {
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => openModal(c)}
-                          className="rounded p-1 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]"
+                          className="rounded p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           onClick={() => setDeleteCandidate(c)}
-                          className="rounded p-1 text-[#5B6577] hover:bg-red-50 hover:text-red-600"
+                          className="rounded p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-rose-500/15 hover:text-red-600 dark:hover:text-rose-400 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -257,26 +257,26 @@ export const AdminCouponsPage: React.FC = () => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleSaveCoupon}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                 {editingCoupon ? at('coupons.edit') : at('coupons.create')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('coupons.col.code')} *</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('coupons.col.code')} *</label>
               <Input
                 type="text"
                 value={code}
@@ -289,11 +289,11 @@ export const AdminCouponsPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('coupons.col.discount')}</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('coupons.col.discount')}</label>
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as CouponType)}
-                  className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C]"
+                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="percent">%</option>
                   <option value="fixed">৳</option>
@@ -301,7 +301,7 @@ export const AdminCouponsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('coupons.col.discount')} *
                 </label>
                 <Input
@@ -317,7 +317,7 @@ export const AdminCouponsPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('coupons.col.minOrder')} (৳)
                 </label>
                 <Input
@@ -330,8 +330,8 @@ export const AdminCouponsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                  {at('coupons.col.maxCap')} (৳) <span className="text-[#5B6577]">({at('common.optional')})</span>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                  {at('coupons.col.maxCap')} (৳) <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
                 </label>
                 <Input
                   type="number"
@@ -348,8 +348,8 @@ export const AdminCouponsPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                  {at('coupons.col.used')} <span className="text-[#5B6577]">({at('common.optional')})</span>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                  {at('coupons.col.used')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
                 </label>
                 <Input
                   type="number"
@@ -362,8 +362,8 @@ export const AdminCouponsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                  {at('coupons.col.validity')} <span className="text-[#5B6577]">({at('common.optional')})</span>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                  {at('coupons.col.validity')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
                 </label>
                 <Input
                   type="datetime-local"
@@ -375,7 +375,7 @@ export const AdminCouponsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center pt-2">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C]">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={isActive}
@@ -386,7 +386,7 @@ export const AdminCouponsPage: React.FC = () => {
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>

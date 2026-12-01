@@ -147,10 +147,10 @@ export const AdminInventoryPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('inventory.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('inventory.subtitle')}
           </p>
         </div>
@@ -168,60 +168,60 @@ export const AdminInventoryPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('inventory.totalUnits')}
           </span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0F1A2C]">
+            <span className="text-2xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">
               {totalStockItems.toLocaleString()}
             </span>
             <Boxes className="h-5 w-5 text-blue-500" />
           </div>
-          <p className="mt-1 text-xs text-[#5B6577]">{at('inventory.acrossActive')}</p>
+          <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">{at('inventory.acrossActive')}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('inventory.valuation')}
           </span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-[#0F1A2C]">
+            <span className="text-2xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">
               {formatAdminPrice(totalValuation)}
             </span>
             <DollarSign className="h-5 w-5 text-emerald-500" />
           </div>
-          <p className="mt-1 text-xs text-[#5B6577]">{at('inventory.capitalTied')}</p>
+          <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">{at('inventory.capitalTied')}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('inventory.lowAlerts')}
           </span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-amber-600">{lowStockCount}</span>
+            <span className="text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">{lowStockCount}</span>
             <AlertTriangle className="h-5 w-5 text-amber-500" />
           </div>
-          <p className="mt-1 text-xs text-amber-600 font-medium">{at('inventory.underThreshold')}</p>
+          <p className="mt-1 text-xs text-amber-600 dark:text-amber-400 font-medium">{at('inventory.underThreshold')}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('inventory.outOfStock')}
           </span>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-black text-red-600">{outOfStockCount}</span>
-            <TrendingDown className="h-5 w-5 text-red-500" />
+            <span className="text-2xl font-black text-red-600 dark:text-rose-400 tabular-nums">{outOfStockCount}</span>
+            <TrendingDown className="h-5 w-5 text-red-500 dark:text-rose-400" />
           </div>
-          <p className="mt-1 text-xs text-red-600 font-medium">{at('inventory.immediateAction')}</p>
+          <p className="mt-1 text-xs text-red-600 dark:text-rose-400 font-medium">{at('inventory.immediateAction')}</p>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577]" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
             <Input
               type="text"
               placeholder={at('inventory.searchPlaceholder')}
@@ -235,7 +235,7 @@ export const AdminInventoryPage: React.FC = () => {
             <select
               value={stockStatusFilter}
               onChange={(e) => setStockStatusFilter(e.target.value as typeof stockStatusFilter)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="low">{at('inventory.filterLow')}</option>
               <option value="out">{at('inventory.filterOut')}</option>
@@ -246,19 +246,19 @@ export const AdminInventoryPage: React.FC = () => {
       </div>
 
       {/* Stock Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577]">
+          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('inventory.noneFound')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('inventory.col.productSku')}</th>
                   <th className="py-3 px-4 font-semibold">{at('products.col.supplier')}</th>
@@ -269,52 +269,52 @@ export const AdminInventoryPage: React.FC = () => {
                   <th className="py-3 px-4 text-right font-semibold">{at('inventory.col.quickActions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredProducts.map((p) => {
                   const supp = suppliers[p.supplier_id || ''];
                   const isUpdating = updatingId === p.id;
 
                   return (
-                    <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                    <tr key={p.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
                       <td className="py-3 px-4 max-w-[240px]">
-                        <div className="font-bold text-[#0F1A2C] truncate">{tAdminField(p, 'name')}</div>
-                        <div className="text-[11px] font-mono text-[#5B6577]">{p.sku}</div>
+                        <div className="font-bold text-[#0F1A2C] dark:text-slate-100 truncate">{tAdminField(p, 'name')}</div>
+                        <div className="text-[11px] font-mono text-[#5B6577] dark:text-slate-400">{p.sku}</div>
                       </td>
-                      <td className="py-3 px-4 text-[#5B6577]">
+                      <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">
                         <div>{supp?.name || '—'}</div>
                         {p.supplier_sku && (
-                          <span className="text-[10px] text-gray-400 font-mono">
+                          <span className="text-[10px] text-gray-400 dark:text-slate-500 font-mono">
                             Ref: {p.supplier_sku}
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 font-medium text-[#0F1A2C] tabular-nums">
+                      <td className="py-3 px-4 font-medium text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                         {formatAdminPrice(p.cost_price || 0)}
                       </td>
-                      <td className="py-3 px-4 font-bold text-[#F47125] tabular-nums">
+                      <td className="py-3 px-4 font-bold text-[#F47125] dark:text-[#FF8A47] tabular-nums">
                         {formatAdminPrice(p.sale_price ?? p.price)}
                       </td>
                       <td className="py-3 px-4">
                         <span
                           className={`font-black px-2 py-0.5 rounded ${
                             p.stock === 0
-                              ? 'bg-red-50 text-red-600'
+                              ? 'bg-red-50 dark:bg-rose-500/20 text-red-600 dark:text-rose-300'
                               : p.stock <= p.low_stock_threshold
-                              ? 'bg-amber-50 text-amber-600'
-                              : 'text-emerald-700'
+                              ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300'
+                              : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           {at('inventory.units', { count: p.stock })}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-[#5B6577]">{p.low_stock_threshold}</td>
+                      <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">{p.low_stock_threshold}</td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             disabled={isUpdating}
                             onClick={() => void handleAdjustStock(p.id, 5)}
-                            className="rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-bold text-[#17263E] hover:bg-[#17263E] hover:text-white transition-colors"
+                            className="rounded-lg bg-gray-100 dark:bg-[#182640] px-2.5 py-1 text-[11px] font-bold text-[#17263E] dark:text-slate-200 hover:bg-[#17263E] hover:text-white dark:hover:bg-[#F47125] dark:hover:text-white transition-colors cursor-pointer"
                           >
                             +5
                           </button>
@@ -322,7 +322,7 @@ export const AdminInventoryPage: React.FC = () => {
                             type="button"
                             disabled={isUpdating}
                             onClick={() => void handleAdjustStock(p.id, 10)}
-                            className="rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-bold text-[#17263E] hover:bg-[#17263E] hover:text-white transition-colors"
+                            className="rounded-lg bg-gray-100 dark:bg-[#182640] px-2.5 py-1 text-[11px] font-bold text-[#17263E] dark:text-slate-200 hover:bg-[#17263E] hover:text-white dark:hover:bg-[#F47125] dark:hover:text-white transition-colors cursor-pointer"
                           >
                             +10
                           </button>
@@ -330,7 +330,7 @@ export const AdminInventoryPage: React.FC = () => {
                             type="button"
                             disabled={isUpdating}
                             onClick={() => void handleAdjustStock(p.id, 25)}
-                            className="rounded-lg bg-gray-100 px-2 py-1 text-[11px] font-bold text-[#17263E] hover:bg-[#17263E] hover:text-white transition-colors"
+                            className="rounded-lg bg-gray-100 dark:bg-[#182640] px-2.5 py-1 text-[11px] font-bold text-[#17263E] dark:text-slate-200 hover:bg-[#17263E] hover:text-white dark:hover:bg-[#F47125] dark:hover:text-white transition-colors cursor-pointer"
                           >
                             +25
                           </button>

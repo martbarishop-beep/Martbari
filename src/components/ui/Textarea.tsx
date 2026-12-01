@@ -18,7 +18,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label
             htmlFor={textareaId}
-            className="mb-1.5 block text-sm font-medium text-[#0F1A2C]"
+            className="mb-1.5 block text-sm font-medium text-[#0F1A2C] dark:text-slate-200"
           >
             {label}
           </label>
@@ -32,15 +32,16 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             'w-full rounded-[12px] border bg-white px-4 py-3 text-sm leading-[1.55] text-[#0F1A2C] placeholder:text-[#5B6577]/75 transition-colors',
             'border-[#17263E]/15 hover:border-[#17263E]/30 focus:border-[#F47125] focus:outline-none focus:ring-2 focus:ring-[#F47125]/20',
             'disabled:bg-[#F5F7FA] disabled:text-[#5B6577] disabled:cursor-not-allowed',
-            error && 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20',
+            'dark:bg-[#0E1729] dark:text-slate-100 dark:border-[#23334F] dark:placeholder:text-slate-500 dark:hover:border-slate-500/60 dark:disabled:bg-[#0B1220] dark:disabled:text-slate-500',
+            error && 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20 dark:border-rose-500',
             className,
           )}
           {...props}
         />
         {error ? (
-          <p className="mt-1.5 text-xs font-medium text-[#DC2626]">{error}</p>
+          <p className="mt-1.5 text-xs font-medium text-[#DC2626] dark:text-rose-400">{error}</p>
         ) : helperText ? (
-          <p className="mt-1.5 text-xs text-[#5B6577]">{helperText}</p>
+          <p className="mt-1.5 text-xs text-[#5B6577] dark:text-slate-400">{helperText}</p>
         ) : null}
       </div>
     );

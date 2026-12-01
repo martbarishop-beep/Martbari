@@ -602,10 +602,10 @@ export const AdminDemoDataPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('demoData.title')}
           </h1>
-          <p className="mt-1 text-sm text-[#5B6577]">{at('demoData.subtitle')}</p>
+          <p className="mt-1 text-sm text-[#5B6577] dark:text-slate-400">{at('demoData.subtitle')}</p>
         </div>
 
         <Link to="/admin/products/new" className="shrink-0">
@@ -622,30 +622,30 @@ export const AdminDemoDataPage: React.FC = () => {
 
       {/* Non-code plain status message if schema sync is pending */}
       {schemaPending && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-xs sm:text-sm text-amber-950">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-300/70 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <p className="leading-relaxed">{at('demoData.schemaSetupNotice')}</p>
         </div>
       )}
 
       {/* TOP SECTION: One-Click Demo Toggle & Status (or Permanently Purged Notice) */}
       {isDemoPurged ? (
-        <div className="rounded-2xl border border-[#17263E]/15 bg-[#F8FAFC] p-5 sm:p-6">
+        <div className="rounded-2xl border border-[#17263E]/15 dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#131E33] p-5 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3.5">
-              <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#17263E] text-white">
+              <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#17263E] dark:bg-[#182640] text-white">
                 <EyeOff className="h-5 w-5" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-base font-bold text-[#0F1A2C]">
+                  <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                     {at('demoData.purgedBannerTitle')}
                   </h2>
-                  <span className="inline-flex items-center rounded-lg bg-[#64748B]/15 px-2.5 py-0.5 text-xs font-bold text-[#475569]">
+                  <span className="inline-flex items-center rounded-lg bg-[#64748B]/15 dark:bg-slate-700/40 px-2.5 py-0.5 text-xs font-bold text-[#475569] dark:text-slate-300">
                     {at('demoData.statusOff')}
                   </span>
                 </div>
-                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#5B6577] max-w-2xl">
+                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-400 max-w-2xl">
                   {at('demoData.purgedBannerDesc')}
                 </p>
               </div>
@@ -657,8 +657,8 @@ export const AdminDemoDataPage: React.FC = () => {
           className={cn(
             'rounded-2xl border p-5 sm:p-6 transition-colors',
             showDemoData
-              ? 'border-[#16A34A]/30 bg-gradient-to-br from-[#F0FDF4]/70 to-white'
-              : 'border-[#17263E]/12 bg-white shadow-xs',
+              ? 'border-[#16A34A]/30 dark:border-emerald-500/30 bg-gradient-to-br from-[#F0FDF4]/70 to-white dark:from-emerald-950/30 dark:to-[#131E33]'
+              : 'border-[#17263E]/12 dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs',
           )}
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -666,32 +666,32 @@ export const AdminDemoDataPage: React.FC = () => {
               <div
                 className={cn(
                   'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl',
-                  showDemoData ? 'bg-[#16A34A] text-white' : 'bg-[#64748B] text-white',
+                  showDemoData ? 'bg-[#16A34A] text-white' : 'bg-[#64748B] dark:bg-[#1E2E4A] text-white',
                 )}
               >
                 {showDemoData ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-base sm:text-lg font-bold text-[#0F1A2C]">
+                  <h2 className="text-base sm:text-lg font-bold text-[#0F1A2C] dark:text-slate-100">
                     {at('demoData.toggleTitle')}
                   </h2>
                   <span
                     className={cn(
                       'inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-bold',
                       showDemoData
-                        ? 'bg-[#16A34A]/15 text-[#16A34A]'
-                        : 'bg-[#64748B]/15 text-[#475569]',
+                        ? 'bg-[#16A34A]/15 dark:bg-emerald-500/20 text-[#16A34A] dark:text-emerald-300'
+                        : 'bg-[#64748B]/15 dark:bg-slate-700/40 text-[#475569] dark:text-slate-300',
                     )}
                   >
                     {showDemoData ? at('demoData.statusOn') : at('demoData.statusOff')}
                   </span>
                 </div>
-                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#5B6577] max-w-2xl">
+                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-400 max-w-2xl">
                   {showDemoData ? at('demoData.toggleOnDesc') : at('demoData.toggleOffDesc')}
                 </p>
                 {!isSuperAdmin && (
-                  <p className="mt-1.5 text-xs font-medium text-[#D95F18]">
+                  <p className="mt-1.5 text-xs font-medium text-[#D95F18] dark:text-[#FF8A47]">
                     {at('demoData.adminOnlyToggle')}
                   </p>
                 )}
@@ -710,7 +710,7 @@ export const AdminDemoDataPage: React.FC = () => {
                   'relative inline-flex h-9 w-16 shrink-0 items-center rounded-full border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
                   showDemoData
                     ? 'border-[#16A34A] bg-[#16A34A]'
-                    : 'border-[#CBD5E1] bg-[#CBD5E1]',
+                    : 'border-[#CBD5E1] dark:border-[#2E4061] bg-[#CBD5E1] dark:bg-[#1E2E4A]',
                 )}
               >
                 <span
@@ -727,11 +727,11 @@ export const AdminDemoDataPage: React.FC = () => {
 
       {/* Inline Feedback Banner */}
       {lastResult && (
-        <div className="flex items-start gap-3 rounded-2xl border border-[#16A34A]/30 bg-[#16A34A]/10 p-4 text-sm text-[#0F1A2C]">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" />
+        <div className="flex items-start gap-3 rounded-2xl border border-[#16A34A]/30 dark:border-emerald-500/30 bg-[#16A34A]/10 dark:bg-emerald-500/15 p-4 text-sm text-[#0F1A2C] dark:text-slate-100">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A] dark:text-emerald-400" />
           <div>
             <p className="font-semibold">{at('demoData.successTitle')}</p>
-            <p className="mt-0.5 text-xs text-[#5B6577]">{lastResult}</p>
+            <p className="mt-0.5 text-xs text-[#5B6577] dark:text-slate-300">{lastResult}</p>
           </div>
         </div>
       )}
@@ -746,16 +746,16 @@ export const AdminDemoDataPage: React.FC = () => {
           return (
             <div
               key={item.label}
-              className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs"
+              className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs"
             >
-              <p className="text-xs font-medium text-[#5B6577]">{item.label}</p>
-              <p className="mt-1 text-2xl font-bold text-[#0F1A2C] tabular-nums">
+              <p className="text-xs font-medium text-[#5B6577] dark:text-slate-400">{item.label}</p>
+              <p className="mt-1 text-2xl font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                 {item.total ?? '—'}
               </p>
               {item.total !== undefined && realCount !== null && (
-                <p className="mt-1.5 text-[11px] text-[#64748B] tabular-nums">
+                <p className="mt-1.5 text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
                   {at('demoData.demoItemsBadge', { count: demoCount })} ·{' '}
-                  <span className="font-semibold text-[#0F1A2C]">
+                  <span className="font-semibold text-[#0F1A2C] dark:text-slate-200">
                     {at('demoData.realItemsBadge', { count: realCount })}
                   </span>
                 </p>
@@ -766,24 +766,24 @@ export const AdminDemoDataPage: React.FC = () => {
       </div>
 
       {/* BOTTOM SECTION: Danger Zone — Permanent Demo Data Deletion */}
-      <div className="rounded-2xl border border-[#DC2626]/35 bg-red-50/40 p-5 sm:p-6">
+      <div className="rounded-2xl border border-[#DC2626]/35 dark:border-rose-500/35 bg-red-50/40 dark:bg-rose-950/20 p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-[#B91C1C]">
+            <div className="flex items-center gap-2 text-[#B91C1C] dark:text-rose-300">
               <ShieldAlert className="h-5 w-5 shrink-0" />
               <h2 className="text-base font-bold">{at('demoData.dangerZoneTitle')}</h2>
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-[#5B6577] max-w-3xl">
+            <p className="text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-300 max-w-3xl">
               {at('demoData.dangerZoneDesc')}
             </p>
             {isDemoPurged ? (
-              <p className="text-xs font-semibold text-[#16A34A]">
+              <p className="text-xs font-semibold text-[#16A34A] dark:text-emerald-400">
                 {at('demoData.purgedBannerTitle')}
               </p>
             ) : (
               totalDemoRecords === 0 &&
               counts !== null && (
-                <p className="text-xs font-medium text-[#64748B]">
+                <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
                   {at('demoData.noDemoRecordsLeft')}
                 </p>
               )
@@ -805,32 +805,32 @@ export const AdminDemoDataPage: React.FC = () => {
       </div>
 
       {/* Test / Dummy Records Purge Card (is_test = true) */}
-      <div className="rounded-2xl border border-amber-300/70 bg-amber-50/40 p-5 sm:p-6">
+      <div className="rounded-2xl border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/20 p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2">
-            <h2 className="text-base font-bold text-[#0F1A2C]">
+            <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
               {at('demoData.testPurgeTitle')}
             </h2>
-            <p className="text-xs leading-relaxed text-[#5B6577] max-w-2xl">
+            <p className="text-xs leading-relaxed text-[#5B6577] dark:text-slate-300 max-w-2xl">
               {at('demoData.testPurgeDesc')}
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold text-[#0F1A2C]">
-              <span className="rounded-lg border border-amber-200 bg-white px-2.5 py-1 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
+              <span className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-[#131E33] px-2.5 py-1 tabular-nums">
                 {adminLang === 'bn' ? 'টেস্ট অর্ডার' : 'Test Orders'}: {testCounts.orders}
               </span>
-              <span className="rounded-lg border border-amber-200 bg-white px-2.5 py-1 tabular-nums">
+              <span className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-[#131E33] px-2.5 py-1 tabular-nums">
                 {adminLang === 'bn' ? 'সাপ্লায়ার অর্ডার' : 'Supplier Orders'}:{' '}
                 {testCounts.supplierOrders}
               </span>
-              <span className="rounded-lg border border-amber-200 bg-white px-2.5 py-1 tabular-nums">
+              <span className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-[#131E33] px-2.5 py-1 tabular-nums">
                 {adminLang === 'bn' ? 'কুরিয়ার সেটেলমেন্ট' : 'Settlements'}:{' '}
                 {testCounts.courierSettlements}
               </span>
-              <span className="rounded-lg border border-amber-200 bg-white px-2.5 py-1 tabular-nums">
+              <span className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-[#131E33] px-2.5 py-1 tabular-nums">
                 {adminLang === 'bn' ? 'সাপ্লায়ার পেমেন্ট' : 'Supplier Payments'}:{' '}
                 {testCounts.supplierPayments}
               </span>
-              <span className="rounded-lg border border-amber-200 bg-white px-2.5 py-1 tabular-nums">
+              <span className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-white dark:bg-[#131E33] px-2.5 py-1 tabular-nums">
                 {adminLang === 'bn' ? 'টেস্ট খরচ' : 'Test Expenses'}: {testCounts.expenses}
               </span>
             </div>
@@ -841,7 +841,7 @@ export const AdminDemoDataPage: React.FC = () => {
             variant="outline"
             disabled={!isSuperAdmin || busyMode !== null || totalTestRecords === 0}
             onClick={() => setShowPurgeTestModal(true)}
-            className="min-h-[44px] shrink-0 border-red-300 text-red-700 hover:bg-red-600 hover:text-white"
+            className="min-h-[44px] shrink-0 border-red-300 dark:border-rose-500/40 text-red-700 dark:text-rose-300 hover:bg-red-600 dark:hover:bg-rose-600 hover:text-white"
             leftIcon={<Trash2 className="h-4 w-4" />}
           >
             {busyMode === 'purge_test' ? at('common.deleting') : at('demoData.testPurgeBtn')}
@@ -857,16 +857,16 @@ export const AdminDemoDataPage: React.FC = () => {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs leading-relaxed text-red-950">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" />
+          <div className="flex items-start gap-3 rounded-xl border border-red-200 dark:border-rose-500/30 bg-red-50 dark:bg-rose-950/30 p-3.5 text-xs leading-relaxed text-red-950 dark:text-rose-200">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626] dark:text-rose-400" />
             <p>{at('demoData.removeConfirmDesc')}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#E1E4EA] bg-[#F8FAFC] p-3 text-xs">
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-3 text-xs">
             {deleteBreakdownItems.map((item) => (
               <div key={item.label} className="flex items-center justify-between gap-2">
-                <span className="text-[#5B6577] truncate">{item.label}</span>
-                <span className="font-bold text-[#0F1A2C] tabular-nums">{item.count}</span>
+                <span className="text-[#5B6577] dark:text-slate-400 truncate">{item.label}</span>
+                <span className="font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">{item.count}</span>
               </div>
             ))}
           </div>
@@ -902,8 +902,8 @@ export const AdminDemoDataPage: React.FC = () => {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <p>
               {adminLang === 'bn'
                 ? `মোট ${totalTestRecords} টি টেস্ট রেকর্ড (is_test = true) স্থায়ীভাবে মুছে ফেলা হবে। আসল অর্ডার বা হিসাব অক্ষত থাকবে।`

@@ -273,10 +273,10 @@ export const AdminCouriersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('couriers.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">{at('couriers.subtitle')}</p>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('couriers.subtitle')}</p>
         </div>
 
         {canManage && (
@@ -292,7 +292,7 @@ export const AdminCouriersPage: React.FC = () => {
       </div>
 
       {tableMissing && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
           <p className="font-bold">
             {adminLang === 'bn'
               ? 'Supabase-এ এখনো couriers টেবিল তৈরি করা হয়নি'
@@ -312,7 +312,7 @@ export const AdminCouriersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : couriers.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-[#E1E4EA] bg-white py-12 text-center text-sm text-[#5B6577]">
+          <div className="col-span-full rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('couriers.noneFound')}
           </div>
         ) : (
@@ -321,20 +321,20 @@ export const AdminCouriersPage: React.FC = () => {
             return (
               <div
                 key={c.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4"
+                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-base font-bold text-[#0F1A2C]">{c.name}</h3>
+                        <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{c.name}</h3>
                         {c.is_test && (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                          <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
                             {at('orders.testBadge')}
                           </span>
                         )}
                       </div>
-                      <span className="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                      <span className="mt-1 inline-block rounded-full bg-blue-50 dark:bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
                         {adminLang === 'bn' ? `${linked}টি অর্ডার` : `${linked} linked orders`}
                       </span>
                     </div>
@@ -345,65 +345,65 @@ export const AdminCouriersPage: React.FC = () => {
                       onClick={() => void handleToggleActive(c)}
                       className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold cursor-pointer ${
                         c.is_active
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-gray-100 text-gray-500'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-gray-100 dark:bg-[#182640] text-gray-500 dark:text-slate-400'
                       }`}
                     >
                       {c.is_active ? at('common.active') : at('common.inactive')}
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F8FAFC] p-2.5 text-center border border-[#E1E4EA]">
+                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] p-2.5 text-center border border-[#E1E4EA] dark:border-[#23334F]">
                     <div>
-                      <p className="text-[10px] text-[#5B6577]">
+                      <p className="text-[10px] text-[#5B6577] dark:text-slate-400">
                         {adminLang === 'bn' ? 'ঢাকা' : 'Dhaka'}
                       </p>
-                      <p className="text-xs font-bold text-[#0F1A2C] tabular-nums">
+                      <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                         {formatPrice(Number(c.default_charge_dhaka || 0), adminLang)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-[#5B6577]">
+                      <p className="text-[10px] text-[#5B6577] dark:text-slate-400">
                         {adminLang === 'bn' ? 'বাইরে' : 'Outside'}
                       </p>
-                      <p className="text-xs font-bold text-[#0F1A2C] tabular-nums">
+                      <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                         {formatPrice(Number(c.default_charge_outside || 0), adminLang)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-[#5B6577]">COD %</p>
-                      <p className="text-xs font-bold text-[#F47125] tabular-nums">
+                      <p className="text-[10px] text-[#5B6577] dark:text-slate-400">COD %</p>
+                      <p className="text-xs font-bold text-[#F47125] dark:text-[#FF8A47] tabular-nums">
                         {c.cod_fee_percent}%
                       </p>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5 text-xs text-[#5B6577]">
+                  <div className="space-y-1.5 text-xs text-[#5B6577] dark:text-slate-400">
                     {c.phone && (
                       <div className="flex items-center gap-2">
-                        <Phone className="h-3.5 w-3.5 text-gray-400" />
+                        <Phone className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
                         <span className="font-mono">{c.phone}</span>
                       </div>
                     )}
                     {c.tracking_url_template && (
                       <div className="flex items-center gap-2">
-                        <Navigation className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                        <Navigation className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
                         <span className="truncate font-mono text-[11px]">{c.tracking_url_template}</span>
                       </div>
                     )}
                     {c.notes && (
-                      <p className="rounded-lg bg-gray-50 p-2 text-[11px] text-[#5B6577]">
+                      <p className="rounded-lg bg-gray-50 dark:bg-[#0E1729] p-2 text-[11px] text-[#5B6577] dark:text-slate-400">
                         {c.notes}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[#F1F3F5] pt-3">
+                <div className="flex items-center justify-between border-t border-[#F1F3F5] dark:border-[#1E2E4A] pt-3">
                   {c.phone ? (
                     <a
                       href={`tel:${c.phone}`}
-                      className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-bold text-[#0F1A2C] hover:bg-gray-200"
+                      className="rounded-lg bg-gray-100 dark:bg-[#182640] px-2.5 py-1 text-xs font-bold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-[#1E2E4A]"
                     >
                       {at('suppliers.call')}
                     </a>
@@ -412,7 +412,7 @@ export const AdminCouriersPage: React.FC = () => {
                       href={c.tracking_url_template.replace('{tracking_code}', '')}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                     >
                       {adminLang === 'bn' ? 'পোর্টাল' : 'Portal'}
                       <ExternalLink className="h-3 w-3" />
@@ -426,7 +426,7 @@ export const AdminCouriersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openModal(c)}
-                        className="rounded p-1.5 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C] cursor-pointer"
+                        className="rounded p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                         title={at('common.edit')}
                       >
                         <Edit2 className="h-3.5 w-3.5" />
@@ -434,7 +434,7 @@ export const AdminCouriersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setDeleteCandidate(c)}
-                        className="rounded p-1.5 text-[#5B6577] hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                        className="rounded p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-rose-500/15 hover:text-red-600 dark:hover:text-rose-400 cursor-pointer"
                         title={at('common.delete')}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -450,26 +450,26 @@ export const AdminCouriersPage: React.FC = () => {
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleSave}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                 {editingCourier ? at('couriers.edit') : at('couriers.add')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 {at('couriers.nameLabel')}
               </label>
               <Input
@@ -484,7 +484,7 @@ export const AdminCouriersPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {at('suppliers.phone')}
                 </label>
                 <Input
@@ -496,7 +496,7 @@ export const AdminCouriersPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {at('couriers.codPercent')}
                 </label>
                 <Input
@@ -513,7 +513,7 @@ export const AdminCouriersPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {at('couriers.dhakaCharge')}
                 </label>
                 <Input
@@ -526,7 +526,7 @@ export const AdminCouriersPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {at('couriers.outsideCharge')}
                 </label>
                 <Input
@@ -541,7 +541,7 @@ export const AdminCouriersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 {at('couriers.trackingTemplate')}
               </label>
               <Input
@@ -551,7 +551,7 @@ export const AdminCouriersPage: React.FC = () => {
                 placeholder="https://steadfast.com.bd/t/{tracking_code}"
                 className="font-mono text-xs"
               />
-              <p className="mt-1 text-[10px] text-[#5B6577]">
+              <p className="mt-1 text-[10px] text-[#5B6577] dark:text-slate-400">
                 {adminLang === 'bn'
                   ? 'ট্র্যাকিং কোডের জায়গায় {tracking_code} ব্যবহার করুন'
                   : 'Use {tracking_code} placeholder to auto-generate tracking links'}
@@ -559,7 +559,7 @@ export const AdminCouriersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C]">
+              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 {at('suppliers.notes')}
               </label>
               <textarea
@@ -567,23 +567,23 @@ export const AdminCouriersPage: React.FC = () => {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={adminLang === 'bn' ? 'হাব ঠিকানা বা পেমেন্ট শর্ত...' : 'Merchant hub / payout schedule...'}
-                className="w-full rounded-xl border border-[#E1E4EA] p-2 text-xs"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
               />
             </div>
 
             <div className="flex items-center justify-between gap-4 pt-1 text-xs">
-              <label className="flex items-center gap-2 font-semibold text-[#0F1A2C] cursor-pointer">
+              <label className="flex items-center gap-2 font-semibold text-[#0F1A2C] dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="rounded text-[#F47125]"
                 />
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                 {at('common.active')}
               </label>
 
-              <label className="flex items-center gap-2 font-semibold text-amber-800 cursor-pointer">
+              <label className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isTest}
@@ -594,7 +594,7 @@ export const AdminCouriersPage: React.FC = () => {
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] dark:border-[#23334F] pt-3">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>

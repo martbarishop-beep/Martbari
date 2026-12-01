@@ -869,4 +869,17 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'আসল ব্যবসার কোনো হিসাব নষ্ট না করে শুধুমাত্র টেস্ট/ডামি (is_test = true) হিসেবে তৈরি অর্ডার, পেমেন্ট ও খরচ এক ক্লিকে মুছে ফেলুন।',
   },
   'demoData.testPurgeBtn': { en: 'Delete All Test Records', bn: 'সব টেস্ট ডেটা মুছুন' },
+
+  // Theme & Layout Controls
+  'theme.darkMode': { en: 'Dark Mode', bn: 'ডার্ক মোড' },
+  'theme.lightMode': { en: 'Light Mode', bn: 'লাইট মোড' },
+  'theme.switchToDark': { en: 'Switch to Dark Mode', bn: 'ডার্ক মোড চালু করুন' },
+  'theme.switchToLight': { en: 'Switch to Light Mode', bn: 'লাইট মোড চালু করুন' },
+  'sidebar.collapse': { en: 'Collapse Sidebar', bn: 'মেনু সংকুচিত করুন' },
+  'sidebar.expand': { en: 'Expand Sidebar', bn: 'মেনু প্রসারিত করুন' },
+  'sidebar.openMenu': { en: 'Open Navigation Menu', bn: 'নেভিগেশন মেনু খুলুন' },
+  'sidebar.closeMenu': { en: 'Close Navigation Menu', bn: 'নেভিগেশন মেনু বন্ধ করুন' },
+  'header.openSearch': { en: 'Search', bn: 'খুঁজুন' },
+  'header.closeSearch': { en: 'Close search', bn: 'সার্চ বন্ধ করুন' },
+  'header.account': { en: 'Account', bn: 'অ্যাকাউন্ট' },
 };

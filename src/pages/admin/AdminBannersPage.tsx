@@ -319,10 +319,10 @@ export const AdminBannersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('banners.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">{at('banners.subtitle')}</p>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('banners.subtitle')}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -350,7 +350,7 @@ export const AdminBannersPage: React.FC = () => {
       </div>
 
       {hasCustomBanners && (
-        <div className="rounded-xl border border-[#F47125]/25 bg-[#FFF4EC] px-4 py-2.5 text-xs font-medium text-[#0F1A2C]">
+        <div className="rounded-xl border border-[#F47125]/25 dark:border-[#F47125]/35 bg-[#FFF4EC] dark:bg-[#F47125]/10 px-4 py-2.5 text-xs font-medium text-[#0F1A2C] dark:text-slate-200">
           {at('banners.customPriorityHint')}
         </div>
       )}
@@ -361,7 +361,7 @@ export const AdminBannersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : banners.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-dashed border-[#E1E4EA] bg-white py-12 text-center text-sm text-[#5B6577]">
+          <div className="col-span-full rounded-2xl border border-dashed border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('banners.noneFound')}
           </div>
         ) : (
@@ -372,7 +372,7 @@ export const AdminBannersPage: React.FC = () => {
             return (
               <div
                 key={b.id}
-                className="overflow-hidden rounded-2xl border border-[#E1E4EA] bg-white shadow-xs flex flex-col justify-between"
+                className="overflow-hidden rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs flex flex-col justify-between"
               >
                 {/* Slim-Fit 16:5 Slideshow Cover Preview */}
                 <div className="relative aspect-[16/5] w-full bg-[#17263E] overflow-hidden">
@@ -399,15 +399,15 @@ export const AdminBannersPage: React.FC = () => {
 
                 <div className="p-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#0F1A2C] truncate">
+                    <div className="font-bold text-sm text-[#0F1A2C] dark:text-slate-100 truncate">
                       {displayTitle || at('banners.coverOnlyLabel')}
                     </div>
                     {b.link_url ? (
-                      <div className="text-xs text-[#F47125] truncate font-mono mt-0.5">
+                      <div className="text-xs text-[#F47125] dark:text-[#FF8A47] truncate font-mono mt-0.5">
                         {b.link_url}
                       </div>
                     ) : (
-                      <div className="text-xs text-[#5B6577] mt-0.5">
+                      <div className="text-xs text-[#5B6577] dark:text-slate-400 mt-0.5">
                         {at('banners.coverOnlyLabel')}
                       </div>
                     )}
@@ -419,7 +419,7 @@ export const AdminBannersPage: React.FC = () => {
                       disabled={idx === 0}
                       onClick={() => void handleMoveOrder(idx, -1)}
                       aria-label="Move slide up"
-                      className="p-1.5 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C] rounded-lg disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 rounded-lg disabled:opacity-30 cursor-pointer"
                     >
                       <ArrowUp className="h-4 w-4" />
                     </button>
@@ -428,7 +428,7 @@ export const AdminBannersPage: React.FC = () => {
                       disabled={idx === banners.length - 1}
                       onClick={() => void handleMoveOrder(idx, 1)}
                       aria-label="Move slide down"
-                      className="p-1.5 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C] rounded-lg disabled:opacity-30 cursor-pointer"
+                      className="p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 rounded-lg disabled:opacity-30 cursor-pointer"
                     >
                       <ArrowDown className="h-4 w-4" />
                     </button>
@@ -436,7 +436,7 @@ export const AdminBannersPage: React.FC = () => {
                       type="button"
                       onClick={() => openModal(b)}
                       aria-label={at('banners.edit')}
-                      className="p-1.5 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C] rounded-lg cursor-pointer"
+                      className="p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 rounded-lg cursor-pointer"
                     >
                       <Edit2 className="h-4 w-4" />
                     </button>
@@ -444,7 +444,7 @@ export const AdminBannersPage: React.FC = () => {
                       type="button"
                       onClick={() => setDeleteCandidate(b)}
                       aria-label={at('banners.deleteTitle')}
-                      className="p-1.5 text-[#5B6577] hover:bg-red-50 hover:text-red-600 rounded-lg cursor-pointer"
+                      className="p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-rose-500/15 hover:text-red-600 dark:hover:text-rose-400 rounded-lg cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -457,19 +457,19 @@ export const AdminBannersPage: React.FC = () => {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleSaveBanner}
-            className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-2xl rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto admin-scrollbar"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                 {editingBanner ? at('banners.edit') : at('banners.add')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -477,7 +477,7 @@ export const AdminBannersPage: React.FC = () => {
 
             {/* Live Slim-Fit Slideshow Cover Preview */}
             <div>
-              <span className="block text-xs font-semibold text-[#0F1A2C] mb-1.5">
+              <span className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1.5">
                 {at('banners.livePreview')}
               </span>
               <div className="relative aspect-[16/5] w-full overflow-hidden rounded-2xl border border-[#17263E]/15 bg-[#17263E]">
@@ -545,9 +545,9 @@ export const AdminBannersPage: React.FC = () => {
 
             {/* Image Uploader + Direct URL Option */}
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-[#0F1A2C]">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 Banner Image *{' '}
-                <span className="font-normal text-[#5B6577]">
+                <span className="font-normal text-[#5B6577] dark:text-slate-400">
                   ({at('banners.recommendedSize')})
                 </span>
               </label>
@@ -558,7 +558,7 @@ export const AdminBannersPage: React.FC = () => {
                 maxImages={1}
               />
               <div>
-                <label className="block text-[11px] font-medium text-[#5B6577] mb-1">
+                <label className="block text-[11px] font-medium text-[#5B6577] dark:text-slate-400 mb-1">
                   {at('banners.orPasteUrl')}
                 </label>
                 <Input
@@ -574,13 +574,13 @@ export const AdminBannersPage: React.FC = () => {
             {/* Link Destination & Product Selector */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('banners.linkProduct')}
                 </label>
                 <select
                   value={productId}
                   onChange={(e) => handleProductChange(e.target.value)}
-                  className="h-10 w-full rounded-[10px] border border-[#17263E]/20 bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                  className="h-10 w-full rounded-[10px] border border-[#17263E]/20 dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="">{at('banners.noProductLinked')}</option>
                   {products.map((prod) => (
@@ -592,7 +592,7 @@ export const AdminBannersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   Click Link URL (Optional)
                 </label>
                 <Input
@@ -607,7 +607,7 @@ export const AdminBannersPage: React.FC = () => {
 
             {/* Display Style Selector */}
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1.5">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1.5">
                 {at('banners.modeLabel')}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -616,8 +616,8 @@ export const AdminBannersPage: React.FC = () => {
                   onClick={() => setDisplayMode('cover-only')}
                   className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                     displayMode === 'cover-only'
-                      ? 'border-[#F47125] bg-[#FFF4EC] text-[#D95F18]'
-                      : 'border-[#E1E4EA] bg-white text-[#0F1A2C] hover:border-[#17263E]/30'
+                      ? 'border-[#F47125] bg-[#FFF4EC] dark:bg-[#F47125]/15 text-[#D95F18] dark:text-[#FF8A47]'
+                      : 'border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
                   }`}
                 >
                   {at('banners.modeImageOnly')}
@@ -627,8 +627,8 @@ export const AdminBannersPage: React.FC = () => {
                   onClick={() => setDisplayMode('with-overlay')}
                   className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                     displayMode === 'with-overlay'
-                      ? 'border-[#F47125] bg-[#FFF4EC] text-[#D95F18]'
-                      : 'border-[#E1E4EA] bg-white text-[#0F1A2C] hover:border-[#17263E]/30'
+                      ? 'border-[#F47125] bg-[#FFF4EC] dark:bg-[#F47125]/15 text-[#D95F18] dark:text-[#FF8A47]'
+                      : 'border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
                   }`}
                 >
                   {at('banners.modeWithOverlay')}
@@ -638,10 +638,10 @@ export const AdminBannersPage: React.FC = () => {
 
             {/* Optional Text Overlay Fields */}
             {displayMode === 'with-overlay' && (
-              <div className="space-y-3 rounded-xl border border-[#E1E4EA] bg-[#FAF8F5] p-3.5">
+              <div className="space-y-3 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#FAF8F5] dark:bg-[#0E1729] p-3.5">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Badge / Label (English)
                     </label>
                     <Input
@@ -649,11 +649,11 @@ export const AdminBannersPage: React.FC = () => {
                       value={labelEn}
                       onChange={(e) => setLabelEn(e.target.value)}
                       placeholder="e.g. Best Value"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Badge / Label (Bangla)
                     </label>
                     <Input
@@ -661,14 +661,14 @@ export const AdminBannersPage: React.FC = () => {
                       value={labelBn}
                       onChange={(e) => setLabelBn(e.target.value)}
                       placeholder="সেরা অফার"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Title (English)
                     </label>
                     <Input
@@ -676,11 +676,11 @@ export const AdminBannersPage: React.FC = () => {
                       value={titleEn}
                       onChange={(e) => setTitleEn(e.target.value)}
                       placeholder="e.g. Trusted for Generations"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Title (Bangla)
                     </label>
                     <Input
@@ -688,14 +688,14 @@ export const AdminBannersPage: React.FC = () => {
                       value={titleBn}
                       onChange={(e) => setTitleBn(e.target.value)}
                       placeholder="বিশ্বস্ত মানের পণ্য"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Subtitle (English)
                     </label>
                     <Input
@@ -703,11 +703,11 @@ export const AdminBannersPage: React.FC = () => {
                       value={subtitleEn}
                       onChange={(e) => setSubtitleEn(e.target.value)}
                       placeholder="One-line highlight"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Subtitle (Bangla)
                     </label>
                     <Input
@@ -715,14 +715,14 @@ export const AdminBannersPage: React.FC = () => {
                       value={subtitleBn}
                       onChange={(e) => setSubtitleBn(e.target.value)}
                       placeholder="এক লাইনের বিবরণ"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Button Text (English)
                     </label>
                     <Input
@@ -730,11 +730,11 @@ export const AdminBannersPage: React.FC = () => {
                       value={buttonTextEn}
                       onChange={(e) => setButtonTextEn(e.target.value)}
                       placeholder="Shop Now"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                       Button Text (Bangla)
                     </label>
                     <Input
@@ -742,7 +742,7 @@ export const AdminBannersPage: React.FC = () => {
                       value={buttonTextBn}
                       onChange={(e) => setButtonTextBn(e.target.value)}
                       placeholder="এখনই কিনুন"
-                      className="text-xs bg-white"
+                      className="text-xs"
                     />
                   </div>
                 </div>
@@ -751,7 +751,7 @@ export const AdminBannersPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                   {at('categories.sortOrder')}
                 </label>
                 <Input
@@ -763,7 +763,7 @@ export const AdminBannersPage: React.FC = () => {
               </div>
 
               <div className="flex items-center pt-5">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C]">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={isActive}
@@ -775,7 +775,7 @@ export const AdminBannersPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button
                 type="button"
                 variant="outline"

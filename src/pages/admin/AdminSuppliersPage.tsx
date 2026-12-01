@@ -192,10 +192,10 @@ export const AdminSuppliersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('suppliers.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('suppliers.subtitle')}
           </p>
         </div>
@@ -216,7 +216,7 @@ export const AdminSuppliersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : suppliers.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-sm text-[#5B6577]">
+          <div className="col-span-full rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('suppliers.noneFound')}
           </div>
         ) : (
@@ -225,68 +225,68 @@ export const AdminSuppliersPage: React.FC = () => {
             return (
               <div
                 key={s.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4"
+                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
               >
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-bold text-[#0F1A2C] text-base">{s.name}</h3>
-                      <span className="text-[10px] text-[#5B6577] bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full font-bold mt-1 inline-block">
+                      <h3 className="font-bold text-[#0F1A2C] dark:text-slate-100 text-base">{s.name}</h3>
+                      <span className="text-[10px] bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-full font-bold mt-1 inline-block">
                         {at('suppliers.linkedCount', { count })}
                       </span>
                     </div>
                     <span
                       className={`h-2.5 w-2.5 rounded-full ${
-                        s.is_active ? 'bg-emerald-500' : 'bg-gray-300'
+                        s.is_active ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-600'
                       }`}
                       title={s.is_active ? 'Active' : 'Inactive'}
                     />
                   </div>
 
                   {/* Contact details */}
-                  <div className="mt-4 space-y-1.5 text-xs text-[#5B6577]">
+                  <div className="mt-4 space-y-1.5 text-xs text-[#5B6577] dark:text-slate-400">
                     {s.phone && (
                       <div className="flex items-center gap-2">
-                        <Phone className="h-3.5 w-3.5 text-gray-400" />
+                        <Phone className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
                         <span className="font-mono">{s.phone}</span>
                       </div>
                     )}
                     {s.whatsapp && (
                       <div className="flex items-center gap-2">
                         <MessageCircle className="h-3.5 w-3.5 text-emerald-500" />
-                        <span className="font-mono text-emerald-700">{s.whatsapp}</span>
+                        <span className="font-mono text-emerald-700 dark:text-emerald-300">{s.whatsapp}</span>
                       </div>
                     )}
                     {s.email && (
                       <div className="flex items-center gap-2">
-                        <Mail className="h-3.5 w-3.5 text-gray-400" />
+                        <Mail className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500" />
                         <span>{s.email}</span>
                       </div>
                     )}
                     {s.address && (
                       <div className="flex items-center gap-2">
-                        <MapPin className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                        <MapPin className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500 shrink-0" />
                         <span className="truncate">{s.address}</span>
                       </div>
                     )}
                   </div>
 
                   {s.notes && (
-                    <p className="mt-3 rounded-lg bg-gray-50 p-2 text-[11px] text-[#5B6577]">
+                    <p className="mt-3 rounded-lg bg-gray-50 dark:bg-[#0E1729] p-2 text-[11px] text-[#5B6577] dark:text-slate-400">
                       {s.notes}
                     </p>
                   )}
                 </div>
 
                 {/* Action buttons */}
-                <div className="flex items-center justify-between border-t border-[#F1F3F5] pt-3">
+                <div className="flex items-center justify-between border-t border-[#F1F3F5] dark:border-[#1E2E4A] pt-3">
                   <div className="flex items-center gap-1.5">
                     {s.whatsapp && (
                       <a
                         href={`https://wa.me/88${s.whatsapp.replace(/^0/, '')}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+                        className="rounded-lg bg-emerald-50 dark:bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/30"
                       >
                         WhatsApp
                       </a>
@@ -294,7 +294,7 @@ export const AdminSuppliersPage: React.FC = () => {
                     {s.phone && (
                       <a
                         href={`tel:${s.phone}`}
-                        className="rounded-lg bg-gray-100 px-2.5 py-1 text-xs font-bold text-[#0F1A2C] hover:bg-gray-200"
+                        className="rounded-lg bg-gray-100 dark:bg-[#182640] px-2.5 py-1 text-xs font-bold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-[#1E2E4A]"
                       >
                         {at('suppliers.call')}
                       </a>
@@ -304,13 +304,13 @@ export const AdminSuppliersPage: React.FC = () => {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => openModal(s)}
-                      className="rounded p-1 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]"
+                      className="rounded p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                     >
                       <Edit2 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => setDeleteCandidate(s)}
-                      className="rounded p-1 text-[#5B6577] hover:bg-red-50 hover:text-red-600"
+                      className="rounded p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-rose-500/15 hover:text-red-600 dark:hover:text-rose-400 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -324,26 +324,26 @@ export const AdminSuppliersPage: React.FC = () => {
 
       {/* Add / Edit Supplier Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
           <form
             onSubmit={handleSaveSupplier}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                 {editingSupplier ? at('suppliers.edit') : at('suppliers.add')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-gray-400 hover:text-gray-600 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('suppliers.nameLabel')}
               </label>
               <Input
@@ -358,7 +358,7 @@ export const AdminSuppliersPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('suppliers.phone')}</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('suppliers.phone')}</label>
                 <Input
                   type="text"
                   value={phone}
@@ -369,7 +369,7 @@ export const AdminSuppliersPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">WhatsApp</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">WhatsApp</label>
                 <Input
                   type="text"
                   value={whatsapp}
@@ -381,7 +381,7 @@ export const AdminSuppliersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('suppliers.email')}</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('suppliers.email')}</label>
               <Input
                 type="email"
                 value={email}
@@ -392,7 +392,7 @@ export const AdminSuppliersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('suppliers.website')}
               </label>
               <Input
@@ -405,7 +405,7 @@ export const AdminSuppliersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('suppliers.address')}</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('suppliers.address')}</label>
               <Input
                 type="text"
                 value={address}
@@ -416,7 +416,7 @@ export const AdminSuppliersPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
                 {at('suppliers.notes')}
               </label>
               <textarea
@@ -424,11 +424,11 @@ export const AdminSuppliersPage: React.FC = () => {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Payment terms, delivery cutoff time..."
-                className="w-full rounded-xl border border-[#E1E4EA] p-2 text-xs"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>

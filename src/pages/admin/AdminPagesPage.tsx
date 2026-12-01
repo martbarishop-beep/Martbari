@@ -118,8 +118,8 @@ export const AdminPagesPage: React.FC = () => {
     <div className="space-y-6 pb-16">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('pages.title')}</h1>
-          <p className="text-sm text-[#5B6577]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('pages.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('pages.subtitle')}
           </p>
         </div>
@@ -135,15 +135,15 @@ export const AdminPagesPage: React.FC = () => {
       </div>
 
       {/* Page Tabs */}
-      <div className="flex gap-2 overflow-x-auto border-b border-[#E1E4EA] pb-1">
+      <div className="flex gap-2 overflow-x-auto admin-scrollbar border-b border-[#E1E4EA] dark:border-[#23334F] pb-2">
         {DEFAULT_PAGES.map((page) => (
           <button
             key={page.slug}
             onClick={() => setActiveSlug(page.slug)}
-            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+            className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeSlug === page.slug
-                ? 'bg-[#17263E] text-white shadow-xs'
-                : 'text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]'
+                ? 'bg-[#17263E] dark:bg-[#F47125] text-white shadow-xs'
+                : 'text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100'
             }`}
           >
             {at(page.labelKey)}
@@ -157,7 +157,7 @@ export const AdminPagesPage: React.FC = () => {
         </div>
       ) : (
         <form onSubmit={handleSave} className="space-y-6">
-          <div className="rounded-2xl border border-[#E1E4EA] bg-white p-6 shadow-xs space-y-4">
+          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
             <BilingualField
               label={at('pages.pageTitle')}
               required
@@ -170,14 +170,14 @@ export const AdminPagesPage: React.FC = () => {
             />
 
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label className="text-xs font-semibold text-[#0F1A2C]">{at('pages.pageBody')}</label>
-                <div className="inline-flex rounded-lg border border-[#E1E4EA] p-0.5 bg-gray-50 text-[11px] font-bold">
+              <div className="mb-2 flex items-center justify-between gap-2 flex-wrap">
+                <label className="text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">{at('pages.pageBody')}</label>
+                <div className="inline-flex rounded-lg border border-[#E1E4EA] dark:border-[#23334F] p-0.5 bg-gray-50 dark:bg-[#0E1729] text-[11px] font-bold">
                   <button
                     type="button"
                     onClick={() => setContentLangTab('bn')}
-                    className={`rounded px-3 py-1 transition-colors ${
-                      contentLangTab === 'bn' ? 'bg-[#17263E] text-white' : 'text-[#5B6577]'
+                    className={`rounded px-3 py-1 transition-colors cursor-pointer ${
+                      contentLangTab === 'bn' ? 'bg-[#17263E] dark:bg-[#F47125] text-white' : 'text-[#5B6577] dark:text-slate-400'
                     }`}
                   >
                     Bangla (বাংলা)
@@ -185,8 +185,8 @@ export const AdminPagesPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setContentLangTab('en')}
-                    className={`rounded px-3 py-1 transition-colors ${
-                      contentLangTab === 'en' ? 'bg-[#17263E] text-white' : 'text-[#5B6577]'
+                    className={`rounded px-3 py-1 transition-colors cursor-pointer ${
+                      contentLangTab === 'en' ? 'bg-[#17263E] dark:bg-[#F47125] text-white' : 'text-[#5B6577] dark:text-slate-400'
                     }`}
                   >
                     English

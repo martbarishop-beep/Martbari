@@ -18,11 +18,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-[#F47125] text-white hover:bg-[#D95F18] active:bg-[#C25313] shadow-sm border border-transparent',
   secondary:
-    'bg-[#17263E] text-white hover:bg-[#1F3252] active:bg-[#121D30] shadow-sm border border-transparent',
+    'bg-[#17263E] text-white hover:bg-[#1F3252] active:bg-[#121D30] dark:bg-[#233554] dark:hover:bg-[#2C4268] shadow-sm border border-transparent',
   outline:
-    'bg-white text-[#0F1A2C] border border-[#17263E]/15 hover:border-[#17263E]/35 hover:bg-[#F5F7FA]',
+    'bg-white text-[#0F1A2C] border border-[#17263E]/15 hover:border-[#17263E]/35 hover:bg-[#F5F7FA] dark:bg-[#131E33] dark:text-slate-100 dark:border-[#23334F] dark:hover:border-slate-500/60 dark:hover:bg-[#182640]',
   ghost:
-    'bg-transparent text-[#0F1A2C] hover:bg-[#F5F7FA] border border-transparent',
+    'bg-transparent text-[#0F1A2C] hover:bg-[#F5F7FA] dark:text-slate-200 dark:hover:bg-[#182640] border border-transparent',
   danger:
     'bg-[#DC2626] text-white hover:bg-[#B91C1C] active:bg-[#991B1B] shadow-sm border border-transparent',
 };

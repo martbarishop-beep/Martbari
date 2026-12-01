@@ -40,7 +40,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
         aria-label={t('common.previous')}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border border-[#17263E]/15 bg-white px-3 text-sm font-medium text-[#0F1A2C] transition-colors hover:bg-[#F5F7FA] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border border-[#17263E]/15 bg-white px-3 text-sm font-medium text-[#0F1A2C] transition-colors hover:bg-[#F5F7FA] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:bg-[#182640] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -57,7 +57,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border px-3 text-sm font-semibold tabular-nums transition-colors cursor-pointer',
               active
                 ? 'border-[#F47125] bg-[#F47125] text-white'
-                : 'border-[#17263E]/15 bg-white text-[#0F1A2C] hover:bg-[#F5F7FA]',
+                : 'border-[#17263E]/15 bg-white text-[#0F1A2C] hover:bg-[#F5F7FA] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:bg-[#182640]',
             )}
           >
             {formatNumber(page, lang)}
@@ -70,7 +70,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
         aria-label={t('common.next')}
-        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border border-[#17263E]/15 bg-white px-3 text-sm font-medium text-[#0F1A2C] transition-colors hover:bg-[#F5F7FA] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[12px] border border-[#17263E]/15 bg-white px-3 text-sm font-medium text-[#0F1A2C] transition-colors hover:bg-[#F5F7FA] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:bg-[#182640] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
       >
         <ChevronRight className="h-4 w-4" />
       </button>

@@ -636,8 +636,8 @@ export const AdminProductsPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('products.title')}</h1>
-          <p className="text-sm text-[#5B6577]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('products.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('products.subtitle')}
           </p>
         </div>
@@ -647,7 +647,7 @@ export const AdminProductsPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            className="gap-1.5"
+            className="gap-1.5 min-h-[40px] sm:min-h-0"
           >
             <Download className="h-4 w-4" />
             {at('common.exportCsv')}
@@ -657,7 +657,7 @@ export const AdminProductsPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => setIsImportModalOpen(true)}
-            className="gap-1.5"
+            className="gap-1.5 min-h-[40px] sm:min-h-0"
           >
             <Upload className="h-4 w-4" />
             {at('common.importCsv')}
@@ -666,7 +666,7 @@ export const AdminProductsPage: React.FC = () => {
           <Button
             size="sm"
             onClick={() => navigate('/admin/products/new')}
-            className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
+            className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
           >
             <Plus className="h-4 w-4" />
             {at('products.addProduct')}
@@ -675,11 +675,11 @@ export const AdminProductsPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {/* Search box */}
           <div className="lg:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577]" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
             <Input
               type="text"
               placeholder={at('products.searchPlaceholder')}
@@ -694,7 +694,7 @@ export const AdminProductsPage: React.FC = () => {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="">{at('products.allCategories')}</option>
               {categories.map((c) => (
@@ -710,7 +710,7 @@ export const AdminProductsPage: React.FC = () => {
             <select
               value={brandFilter}
               onChange={(e) => setBrandFilter(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="">{at('products.allBrands')}</option>
               {brands.map((b) => (
@@ -726,7 +726,7 @@ export const AdminProductsPage: React.FC = () => {
             <select
               value={stockFilter}
               onChange={(e) => setStockFilter(e.target.value as typeof stockFilter)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="all">{at('products.allStock')}</option>
               <option value="in_stock">{at('products.inStock')}</option>
@@ -737,9 +737,9 @@ export const AdminProductsPage: React.FC = () => {
         </div>
 
         {/* Second row of pills & counts */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#F1F3F5] text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#F1F3F5] dark:border-[#1E2E4A] text-xs">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-[#5B6577]">{at('common.status')}:</span>
+            <span className="font-semibold text-[#5B6577] dark:text-slate-400">{at('common.status')}:</span>
             {(
               [
                 { id: 'all', label: at('common.all') },
@@ -750,10 +750,10 @@ export const AdminProductsPage: React.FC = () => {
               <button
                 key={s.id}
                 onClick={() => setStatusFilter(s.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === s.id
-                    ? 'bg-[#17263E] text-white'
-                    : 'bg-gray-100 text-[#5B6577] hover:bg-gray-200'
+                    ? 'bg-[#17263E] dark:bg-[#F47125] text-white'
+                    : 'bg-gray-100 dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-[#182640]'
                 }`}
               >
                 {s.label}
@@ -761,7 +761,7 @@ export const AdminProductsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#5B6577]">
+          <div className="flex items-center gap-3 text-xs text-[#5B6577] dark:text-slate-400">
             {(searchQuery || categoryFilter || brandFilter || stockFilter !== 'all' || statusFilter !== 'all') && (
               <button
                 type="button"
@@ -772,7 +772,7 @@ export const AdminProductsPage: React.FC = () => {
                   setStockFilter('all');
                   setStatusFilter('all');
                 }}
-                className="font-semibold text-[#F47125] hover:underline cursor-pointer"
+                className="font-semibold text-[#F47125] dark:text-[#FF8A47] hover:underline cursor-pointer"
               >
                 {at('products.clearFilters')}
               </button>
@@ -784,32 +784,32 @@ export const AdminProductsPage: React.FC = () => {
 
       {/* Bulk Action Bar (When rows selected) */}
       {selectedIds.size > 0 && (
-        <div className="flex items-center justify-between rounded-xl bg-[#17263E] px-4 py-2.5 text-xs text-white shadow-md animate-in fade-in">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#17263E] dark:bg-[#1A2945] dark:border dark:border-[#2D4263] px-4 py-2.5 text-xs text-white shadow-md animate-in fade-in">
           <span className="font-semibold">
             {at('products.selectedCount', { count: selectedIds.size })}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => void handleBulkStatusChange(true)}
-              className="rounded-lg bg-emerald-600 px-3 py-1 font-semibold hover:bg-emerald-700"
+              className="rounded-lg bg-emerald-600 px-3 py-1 font-semibold hover:bg-emerald-700 cursor-pointer"
             >
               {at('common.activate')}
             </button>
             <button
               onClick={() => void handleBulkStatusChange(false)}
-              className="rounded-lg bg-gray-600 px-3 py-1 font-semibold hover:bg-gray-700"
+              className="rounded-lg bg-gray-600 px-3 py-1 font-semibold hover:bg-gray-700 cursor-pointer"
             >
               {at('common.deactivate')}
             </button>
             <button
               onClick={handleExportCsv}
-              className="rounded-lg bg-white/20 px-3 py-1 font-semibold hover:bg-white/30"
+              className="rounded-lg bg-white/20 px-3 py-1 font-semibold hover:bg-white/30 cursor-pointer"
             >
               {at('common.exportSelected')}
             </button>
             <button
               onClick={() => setSelectedIds(new Set())}
-              className="ml-2 text-white/70 hover:text-white"
+              className="ml-2 text-white/70 hover:text-white cursor-pointer"
             >
               {at('common.clear')}
             </button>
@@ -818,16 +818,16 @@ export const AdminProductsPage: React.FC = () => {
       )}
 
       {/* Products Data Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-sm text-[#5B6577] px-4">
-            <AlertCircle className="h-10 w-10 text-gray-300 mb-2" />
-            <p className="font-semibold text-[#0F1A2C]">{at('products.noneFound')}</p>
-            <p className="text-xs text-[#5B6577] mt-1 max-w-sm">
+          <div className="flex flex-col items-center justify-center py-16 text-center text-sm text-[#5B6577] dark:text-slate-400 px-4">
+            <AlertCircle className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
+            <p className="font-semibold text-[#0F1A2C] dark:text-slate-100">{at('products.noneFound')}</p>
+            <p className="text-xs text-[#5B6577] dark:text-slate-400 mt-1 max-w-sm">
               {at('products.noneFoundSub')}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -857,9 +857,9 @@ export const AdminProductsPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-3 w-8">
                     <input
@@ -890,7 +890,7 @@ export const AdminProductsPage: React.FC = () => {
                   <th className="py-3 px-3 text-right font-semibold">{at('common.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredProducts.map((p) => {
                   const isEditing = editingRowId === p.id;
                   const primaryImg = productImages[p.id];
@@ -902,8 +902,8 @@ export const AdminProductsPage: React.FC = () => {
                   return (
                     <tr
                       key={p.id}
-                      className={`hover:bg-[#F8FAFC] transition-colors ${
-                        selectedIds.has(p.id) ? 'bg-orange-50/40' : ''
+                      className={`hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors ${
+                        selectedIds.has(p.id) ? 'bg-orange-50/40 dark:bg-[#F47125]/10' : ''
                       }`}
                     >
                       {/* Checkbox */}
@@ -917,14 +917,14 @@ export const AdminProductsPage: React.FC = () => {
                             else newSet.delete(p.id);
                             setSelectedIds(newSet);
                           }}
-                          className="rounded border-[#E1E4EA]"
+                          className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                         />
                       </td>
 
                       {/* Product Thumbnail & Names */}
                       <td className="py-3 px-3 max-w-[220px]">
                         <div className="flex items-center gap-3">
-                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#E1E4EA] bg-gray-50 flex items-center justify-center">
+                          <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] flex items-center justify-center">
                             {primaryImg ? (
                               <img
                                 src={primaryImg}
@@ -932,22 +932,22 @@ export const AdminProductsPage: React.FC = () => {
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <span className="text-[10px] text-gray-400 font-bold">NO IMG</span>
+                              <span className="text-[10px] text-gray-400 dark:text-slate-500 font-bold">NO IMG</span>
                             )}
                           </div>
                           <div className="min-w-0">
                             <Link
                               to={`/admin/products/${p.id}`}
-                              className="block truncate font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                              className="block truncate font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                               title={p.name_en}
                             >
                               {p.name_en}
                             </Link>
-                            <p className="truncate text-[11px] text-[#5B6577]" title={p.name_bn}>
+                            <p className="truncate text-[11px] text-[#5B6577] dark:text-slate-400" title={p.name_bn}>
                               {p.name_bn}
                             </p>
                             {p.is_featured && (
-                              <span className="inline-block mt-0.5 rounded-sm bg-purple-50 px-1.5 py-0.2 text-[10px] font-semibold text-purple-600">
+                              <span className="inline-block mt-0.5 rounded-sm bg-purple-50 dark:bg-purple-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-purple-600 dark:text-purple-300">
                                 Featured
                               </span>
                             )}
@@ -956,16 +956,16 @@ export const AdminProductsPage: React.FC = () => {
                       </td>
 
                       {/* SKU */}
-                      <td className="py-3 px-3 font-mono text-[11px] font-semibold text-[#0F1A2C]">
+                      <td className="py-3 px-3 font-mono text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                         {p.sku}
                       </td>
 
                       {/* Category & Brand */}
                       <td className="py-3 px-3">
-                        <div className="text-[#0F1A2C] font-medium">
+                        <div className="text-[#0F1A2C] dark:text-slate-200 font-medium">
                           {categoryMap.get(p.category_id || '') || '—'}
                         </div>
-                        <div className="text-[11px] text-[#5B6577]">
+                        <div className="text-[11px] text-[#5B6577] dark:text-slate-400">
                           {brandMap.get(p.brand_id || '') || '—'}
                         </div>
                       </td>
@@ -979,7 +979,7 @@ export const AdminProductsPage: React.FC = () => {
                               value={editPrice}
                               onChange={(e) => setEditPrice(Number(e.target.value))}
                               placeholder="Price"
-                              className="w-full rounded border border-[#E1E4EA] px-1.5 py-1 text-xs"
+                              className="w-full rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs text-[#0F1A2C] dark:text-slate-100"
                             />
                             <input
                               type="number"
@@ -988,16 +988,16 @@ export const AdminProductsPage: React.FC = () => {
                                 setEditSalePrice(e.target.value ? Number(e.target.value) : null)
                               }
                               placeholder="Sale (opt)"
-                              className="w-full rounded border border-[#E1E4EA] px-1.5 py-1 text-xs text-[#F47125]"
+                              className="w-full rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs text-[#F47125] dark:text-[#FF8A47]"
                             />
                           </div>
                         ) : (
                           <div>
-                            <div className="font-bold text-[#0F1A2C]">
+                            <div className="font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                               ৳{p.price.toLocaleString()}
                             </div>
                             {p.sale_price && (
-                              <div className="text-[11px] font-semibold text-[#F47125]">
+                              <div className="text-[11px] font-semibold text-[#F47125] dark:text-[#FF8A47] tabular-nums">
                                 ৳{p.sale_price.toLocaleString()} sale
                               </div>
                             )}
@@ -1006,19 +1006,19 @@ export const AdminProductsPage: React.FC = () => {
                       </td>
 
                       {/* Cost Price */}
-                      <td className="py-3 px-3 font-medium text-[#5B6577]">
+                      <td className="py-3 px-3 font-medium text-[#5B6577] dark:text-slate-400 tabular-nums">
                         ৳{(p.cost_price || 0).toLocaleString()}
                       </td>
 
                       {/* Margin % */}
                       <td className="py-3 px-3">
                         <span
-                          className={`font-bold ${
+                          className={`font-bold tabular-nums ${
                             Number(marginPercent) >= 25
-                              ? 'text-emerald-600'
+                              ? 'text-emerald-600 dark:text-emerald-400'
                               : Number(marginPercent) > 0
-                              ? 'text-amber-600'
-                              : 'text-red-600'
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-red-600 dark:text-red-400'
                           }`}
                         >
                           {marginPercent}%
@@ -1032,16 +1032,16 @@ export const AdminProductsPage: React.FC = () => {
                             type="number"
                             value={editStock}
                             onChange={(e) => setEditStock(Number(e.target.value))}
-                            className="w-16 rounded border border-[#E1E4EA] px-1.5 py-1 text-xs"
+                            className="w-16 rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs text-[#0F1A2C] dark:text-slate-100"
                           />
                         ) : (
                           <span
-                            className={`font-bold px-2 py-0.5 rounded ${
+                            className={`font-bold px-2 py-0.5 rounded tabular-nums ${
                               p.stock === 0
-                                ? 'bg-red-50 text-red-600'
+                                ? 'bg-red-50 dark:bg-red-500/20 text-red-600 dark:text-red-300'
                                 : p.stock <= p.low_stock_threshold
-                                ? 'bg-amber-50 text-amber-600'
-                                : 'text-[#0F1A2C]'
+                                ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-300'
+                                : 'text-[#0F1A2C] dark:text-slate-100'
                             }`}
                           >
                             {p.stock}
@@ -1050,12 +1050,12 @@ export const AdminProductsPage: React.FC = () => {
                       </td>
 
                       {/* Supplier */}
-                      <td className="py-3 px-3 text-[#5B6577]">
+                      <td className="py-3 px-3 text-[#5B6577] dark:text-slate-400">
                         <div className="max-w-[100px] truncate">
                           {supplierMap.get(p.supplier_id || '') || '—'}
                         </div>
                         {p.supplier_sku && (
-                          <div className="text-[10px] text-gray-400 font-mono">
+                          <div className="text-[10px] text-gray-400 dark:text-slate-500 font-mono">
                             {p.supplier_sku}
                           </div>
                         )}
@@ -1067,7 +1067,7 @@ export const AdminProductsPage: React.FC = () => {
                           <button
                             onClick={() => void handleToggleActive(p)}
                             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                              p.is_active ? 'bg-emerald-500' : 'bg-gray-300'
+                              p.is_active ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-600'
                             }`}
                             title={p.is_active ? 'Active on store' : 'Hidden from store'}
                           >
@@ -1087,14 +1087,14 @@ export const AdminProductsPage: React.FC = () => {
                             <button
                               onClick={() => void saveInlineEdit(p.id)}
                               disabled={isSavingInline}
-                              className="rounded bg-emerald-600 p-1 text-white hover:bg-emerald-700"
+                              className="rounded bg-emerald-600 p-1 text-white hover:bg-emerald-700 cursor-pointer"
                               title="Save inline edits"
                             >
                               <Check className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => setEditingRowId(null)}
-                              className="rounded bg-gray-200 p-1 text-[#0F1A2C] hover:bg-gray-300"
+                              className="rounded bg-gray-200 dark:bg-[#1E2E4A] p-1 text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-300 dark:hover:bg-[#283B5E] cursor-pointer"
                               title="Cancel"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -1104,28 +1104,28 @@ export const AdminProductsPage: React.FC = () => {
                           <div className="flex items-center justify-end gap-1">
                             <button
                               onClick={() => startInlineEdit(p)}
-                              className="rounded p-1 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]"
+                              className="rounded p-1 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                               title="Quick price/stock edit"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </button>
                             <button
                               onClick={() => void handleDuplicateProduct(p)}
-                              className="rounded p-1 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]"
+                              className="rounded p-1 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                               title="Duplicate as new draft"
                             >
                               <Copy className="h-3.5 w-3.5" />
                             </button>
                             <Link
                               to={`/admin/products/${p.id}`}
-                              className="rounded p-1 text-[#5B6577] hover:bg-gray-100 hover:text-[#F47125]"
+                              className="rounded p-1 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#F47125]"
                               title="Full edit"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
                             <button
                               onClick={() => setDeleteProductCandidate(p)}
-                              className="rounded p-1 text-[#5B6577] hover:bg-red-50 hover:text-red-600"
+                              className="rounded p-1 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                               title="Delete or deactivate"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -1158,26 +1158,26 @@ export const AdminProductsPage: React.FC = () => {
       {/* CSV Import Modal */}
       {isImportModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
+          <div className="w-full max-w-lg rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
               <div className="flex items-center gap-2">
                 <FileSpreadsheet className="h-5 w-5 text-[#F47125]" />
-                <h3 className="text-base font-bold text-[#0F1A2C]">{at('products.importTitle')}</h3>
+                <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{at('products.importTitle')}</h3>
               </div>
               <button
                 onClick={() => setIsImportModalOpen(false)}
-                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                className="rounded-lg p-1 text-gray-400 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-[#5B6577]">
+            <div className="space-y-3 text-xs text-[#5B6577] dark:text-slate-300">
               <p>
                 Bulk upload products using a comma-separated (.csv) file. Existing products matching
                 an exact SKU will be updated; new SKUs will be added.
               </p>
-              <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3 text-blue-900">
+              <div className="rounded-xl border border-blue-100 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/30 p-3 text-blue-900 dark:text-blue-200">
                 <span className="font-bold">Required columns:</span> sku, name_en, price (or selling_price).
                 <br />
                 <span className="font-bold">Optional:</span> name_bn, sale_price, cost_price, stock, supplier, supplier_sku, is_active.
@@ -1186,29 +1186,29 @@ export const AdminProductsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDownloadTemplate}
-                  className="font-bold text-[#F47125] hover:underline"
+                  className="font-bold text-[#F47125] dark:text-[#FF8A47] hover:underline cursor-pointer"
                 >
                   {at('products.downloadTemplate')}
                 </button>
               </div>
             </div>
 
-            <div className="rounded-xl border-2 border-dashed border-[#E1E4EA] p-6 text-center">
+            <div className="rounded-xl border-2 border-dashed border-[#E1E4EA] dark:border-[#23334F] p-6 text-center">
               <input
                 type="file"
                 accept=".csv"
                 onChange={(e) => setImportFile(e.target.files?.[0] || null)}
-                className="block w-full text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#17263E] file:text-white hover:file:bg-[#233857] cursor-pointer"
+                className="block w-full text-xs text-gray-500 dark:text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#17263E] dark:file:bg-[#F47125] file:text-white hover:file:bg-[#233857] cursor-pointer"
               />
             </div>
 
             {importResults && (
-              <div className="rounded-xl border border-[#E1E4EA] p-3 text-xs space-y-1">
-                <div className="font-bold text-emerald-600">
+              <div className="rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-3 text-xs space-y-1">
+                <div className="font-bold text-emerald-600 dark:text-emerald-400">
                   ✓ Successfully processed: {importResults.success}
                 </div>
                 {importResults.errors.length > 0 && (
-                  <div className="text-red-600 max-h-24 overflow-y-auto">
+                  <div className="text-red-600 dark:text-red-400 max-h-24 overflow-y-auto admin-scrollbar">
                     {importResults.errors.map((err, i) => (
                       <div key={i}>{err}</div>
                     ))}
@@ -1217,7 +1217,7 @@ export const AdminProductsPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E1E4EA]">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button
                 variant="outline"
                 size="sm"

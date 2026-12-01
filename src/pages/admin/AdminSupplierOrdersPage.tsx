@@ -472,15 +472,15 @@ export const AdminSupplierOrdersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('supplierOrders.title')}
           </h1>
-          <p className="text-sm text-[#5B6577]">{at('supplierOrders.subtitle')}</p>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('supplierOrders.subtitle')}</p>
         </div>
       </div>
 
       {ledgerTableMissing && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200">
           <strong>
             {adminLang === 'bn'
               ? 'Supabase-এ supplier_orders টেবিল এখনো তৈরি হয়নি।'
@@ -493,15 +493,15 @@ export const AdminSupplierOrdersPage: React.FC = () => {
       )}
 
       {/* Tabs + Search */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('ready')}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'ready'
-                ? 'bg-[#17263E] text-white'
-                : 'bg-gray-100 text-[#5B6577] hover:bg-gray-200'
+                ? 'bg-[#17263E] dark:bg-[#F47125] text-white'
+                : 'bg-gray-100 dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-[#182640]'
             }`}
           >
             {at('supplierOrders.tabPending')} ({confirmedOrders.length})
@@ -511,8 +511,8 @@ export const AdminSupplierOrdersPage: React.FC = () => {
             onClick={() => setActiveTab('ledger')}
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'ledger'
-                ? 'bg-[#17263E] text-white'
-                : 'bg-gray-100 text-[#5B6577] hover:bg-gray-200'
+                ? 'bg-[#17263E] dark:bg-[#F47125] text-white'
+                : 'bg-gray-100 dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-[#182640]'
             }`}
           >
             {at('supplierOrders.tabPlaced')} ({supplierOrders.filter((s) => !s.is_void).length})
@@ -521,18 +521,18 @@ export const AdminSupplierOrdersPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-3">
           {activeTab === 'ledger' && (
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] cursor-pointer">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={showVoidedLedger}
                 onChange={(e) => setShowVoidedLedger(e.target.checked)}
-                className="rounded text-[#F47125]"
+                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
               />
               {adminLang === 'bn' ? 'Void দেখাও' : 'Show Voided'}
             </label>
           )}
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577]" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
             <Input
               type="text"
               placeholder={
@@ -549,14 +549,14 @@ export const AdminSupplierOrdersPage: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-[#E1E4EA] bg-white">
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33]">
           <Spinner size="lg" className="text-[#F47125]" />
         </div>
       ) : activeTab === 'ready' ? (
         supplierGroups.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E1E4EA] bg-white py-16 text-center text-sm text-[#5B6577]">
-            <Package className="h-10 w-10 text-gray-300 mb-2" />
-            <p className="font-semibold text-[#0F1A2C]">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-16 text-center text-sm text-[#5B6577] dark:text-slate-400">
+            <Package className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
+            <p className="font-semibold text-[#0F1A2C] dark:text-slate-100">
               {adminLang === 'bn'
                 ? 'সাপ্লায়ারে পাঠানোর মতো কোনো কনফার্মড অর্ডার নেই'
                 : 'No confirmed orders waiting for supplier placement'}
@@ -592,10 +592,10 @@ export const AdminSupplierOrdersPage: React.FC = () => {
               return (
                 <div
                   key={group.groupId}
-                  className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden"
+                  className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden"
                 >
                   {/* Group Header */}
-                  <div className="flex flex-col gap-3 border-b border-[#E1E4EA] bg-[#F8FAFC] p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-3 border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
                       <input
                         type="checkbox"
@@ -614,21 +614,21 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                             return next;
                           });
                         }}
-                        className="rounded border-[#E1E4EA]"
+                        className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                       />
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <Truck className="h-4 w-4 text-[#F47125]" />
-                          <h2 className="text-sm font-bold text-[#0F1A2C]">
+                          <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                             {group.supplier?.name ||
                               (adminLang === 'bn' ? 'সাপ্লায়ার নির্ধারিত নয়' : 'Unassigned Supplier')}
                           </h2>
-                          <span className="rounded-full bg-[#17263E]/10 px-2 py-0.5 text-[10px] font-bold text-[#17263E]">
+                          <span className="rounded-full bg-[#17263E]/10 dark:bg-white/10 px-2 py-0.5 text-[10px] font-bold text-[#17263E] dark:text-slate-200">
                             {group.entries.length} {adminLang === 'bn' ? 'টি অর্ডার' : 'orders'}
                           </span>
                         </div>
                         {group.supplier?.phone && (
-                          <p className="text-[11px] font-mono text-[#5B6577]">
+                          <p className="text-[11px] font-mono text-[#5B6577] dark:text-slate-400">
                             {group.supplier.phone}
                             {group.supplier.address ? ` • ${group.supplier.address}` : ''}
                           </p>
@@ -637,11 +637,11 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="rounded-lg bg-white border border-[#E1E4EA] px-3 py-1.5 text-xs">
-                        <span className="text-[#5B6577]">
+                      <div className="rounded-lg bg-white dark:bg-[#131E33] border border-[#E1E4EA] dark:border-[#23334F] px-3 py-1.5 text-xs">
+                        <span className="text-[#5B6577] dark:text-slate-400">
                           {adminLang === 'bn' ? 'মোট ক্রয়মূল্য:' : 'Batch Total:'}{' '}
                         </span>
-                        <strong className="text-[#0F1A2C] tabular-nums">
+                        <strong className="text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                           {formatAdminPrice(groupTotalAmount)}
                         </strong>
                       </div>
@@ -699,9 +699,9 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                   </div>
 
                   {/* Entries Table */}
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto admin-scrollbar">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#F1F3F5] text-[#5B6577]">
+                      <thead className="border-b border-[#F1F3F5] dark:border-[#1E2E4A] text-[#5B6577] dark:text-slate-400">
                         <tr>
                           <th className="py-2.5 px-4 w-8"></th>
                           <th className="py-2.5 px-4 font-semibold">{at('orders.col.order')}</th>
@@ -717,12 +717,12 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F1F3F5]">
+                      <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                         {group.entries.map((entry) => (
                           <tr
                             key={entry.key}
                             className={
-                              selectedKeys.has(entry.key) ? 'bg-orange-50/40' : 'hover:bg-[#F8FAFC]'
+                              selectedKeys.has(entry.key) ? 'bg-orange-50/40 dark:bg-[#F47125]/10' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
                             }
                           >
                             <td className="py-3 px-4">
@@ -737,38 +737,38 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                     return next;
                                   });
                                 }}
-                                className="rounded border-[#E1E4EA]"
+                                className="rounded border-[#E1E4EA] dark:border-[#23334F]"
                               />
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <Link
                                 to={`/admin/orders/${entry.order.id}`}
-                                className="font-mono font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                                className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                               >
                                 {entry.order.order_number}
                               </Link>
-                              <div className="text-[10px] text-[#5B6577]">
+                              <div className="text-[10px] text-[#5B6577] dark:text-slate-400">
                                 {formatAdminDate(entry.order.created_at, true)}
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               {entry.items.map((it) => (
-                                <div key={it.id} className="text-[#0F1A2C]">
+                                <div key={it.id} className="text-[#0F1A2C] dark:text-slate-200">
                                   <span className="font-semibold">{it.product_name}</span>{' '}
-                                  <span className="font-mono text-[#F47125] font-bold">
+                                  <span className="font-mono text-[#F47125] dark:text-[#FF8A47] font-bold">
                                     × {it.quantity}
                                   </span>
                                 </div>
                               ))}
                             </td>
                             <td className="py-3 px-4 max-w-[200px]">
-                              <div className="font-semibold text-[#0F1A2C]">
+                              <div className="font-semibold text-[#0F1A2C] dark:text-slate-100">
                                 {entry.order.customer_name}
                               </div>
-                              <div className="text-[11px] font-mono text-[#5B6577]">
+                              <div className="text-[11px] font-mono text-[#5B6577] dark:text-slate-400">
                                 {entry.order.phone}
                               </div>
-                              <div className="truncate text-[10px] text-[#5B6577]" title={entry.order.address}>
+                              <div className="truncate text-[10px] text-[#5B6577] dark:text-slate-400" title={entry.order.address}>
                                 {entry.order.district} • {entry.order.address}
                               </div>
                             </td>
@@ -783,7 +783,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                     [entry.key]: e.target.value,
                                   }))
                                 }
-                                className="w-28 rounded-lg border border-[#E1E4EA] px-2 py-1 text-xs font-mono"
+                                className="w-28 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-xs font-mono text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
                               />
                             </td>
                             <td className="py-3 px-4 text-right">
@@ -797,7 +797,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                     [entry.key]: e.target.value,
                                   }))
                                 }
-                                className="w-24 rounded-lg border border-[#E1E4EA] px-2 py-1 text-right font-mono text-xs font-bold text-[#0F1A2C]"
+                                className="w-24 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-right font-mono text-xs font-bold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                               />
                             </td>
                           </tr>
@@ -812,15 +812,15 @@ export const AdminSupplierOrdersPage: React.FC = () => {
         )
       ) : (
         /* Tab 2: Placed Supplier Orders Ledger */
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
           {filteredLedger.length === 0 ? (
-            <div className="py-12 text-center text-sm text-[#5B6577]">
+            <div className="py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
               {at('common.noRecords')}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto admin-scrollbar">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+                <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                   <tr>
                     <th className="px-4 py-3 font-semibold">{at('orders.col.order')}</th>
                     <th className="px-4 py-3 font-semibold">{at('products.col.supplier')}</th>
@@ -840,7 +840,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                     <th className="px-4 py-3 text-right font-semibold">{at('common.actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F3F5]">
+                <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                   {filteredLedger.map((so) => {
                     const ord = ledgerOrdersMap[so.order_id];
                     const supp = so.supplier_id ? suppliersMap[so.supplier_id] : null;
@@ -853,44 +853,44 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                     return (
                       <tr
                         key={so.id}
-                        className={so.is_void ? 'bg-gray-50 opacity-60' : 'hover:bg-[#F8FAFC]'}
+                        className={so.is_void ? 'bg-gray-50 dark:bg-[#0E1729]/50 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'}
                       >
                         <td className="px-4 py-3 font-mono">
                           <Link
                             to={`/admin/orders/${so.order_id}`}
-                            className="font-bold text-[#0F1A2C] hover:text-[#F47125]"
+                            className="font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
                           >
                             {ord?.order_number || so.order_id.slice(0, 8)}
                           </Link>
                           {so.is_test && (
-                            <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                            <span className="ml-1.5 rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">
                               {at('orders.testBadge')}
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-semibold text-[#0F1A2C]">
+                        <td className="px-4 py-3 font-semibold text-[#0F1A2C] dark:text-slate-200">
                           {supp?.name || '—'}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-[#5B6577]">{formatAdminDate(so.placed_at, true)}</div>
+                          <div className="text-[#5B6577] dark:text-slate-400">{formatAdminDate(so.placed_at, true)}</div>
                           {so.supplier_ref && (
-                            <div className="font-mono text-[10px] text-[#0F1A2C]">
+                            <div className="font-mono text-[10px] text-[#0F1A2C] dark:text-slate-200">
                               Ref: {so.supplier_ref}
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-right font-bold tabular-nums">
+                        <td className="px-4 py-3 text-right font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                           {formatAdminPrice(so.supplier_amount)}
                         </td>
-                        <td className="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums">
+                        <td className="px-4 py-3 text-right font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                           {formatAdminPrice(so.paid_amount)}
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-rose-700 tabular-nums">
+                        <td className="px-4 py-3 text-right font-bold text-rose-700 dark:text-rose-400 tabular-nums">
                           {formatAdminPrice(due)}
                         </td>
                         <td className="px-4 py-3">
                           {so.is_void ? (
-                            <span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            <span className="rounded bg-rose-100 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
                               {at('status.voided')}
                             </span>
                           ) : (
@@ -905,7 +905,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                 setVoidTarget(so);
                                 setVoidReason('');
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/15 px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
                             >
                               <Ban className="h-3 w-3" />
                               {at('supplierOrders.voidBtn')}
@@ -924,21 +924,21 @@ export const AdminSupplierOrdersPage: React.FC = () => {
 
       {/* Void Supplier Order Modal */}
       {voidTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-rose-700">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
+          <div className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-400">
                 {adminLang === 'bn' ? 'সাপ্লায়ার অর্ডার Void করবেন?' : 'Void Supplier Order?'}
               </h3>
               <button
                 type="button"
                 onClick={() => setVoidTarget(null)}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-xs text-[#5B6577]">
+            <p className="text-xs text-[#5B6577] dark:text-slate-400">
               {adminLang === 'bn'
                 ? 'বাতিলের কারণ লিখুন (হিসাবের অডিট রেকর্ড সংরক্ষিত থাকবে):'
                 : 'Enter a reason to soft-void this supplier order record:'}
@@ -948,9 +948,9 @@ export const AdminSupplierOrdersPage: React.FC = () => {
               value={voidReason}
               onChange={(e) => setVoidReason(e.target.value)}
               placeholder={adminLang === 'bn' ? 'বাতিলের কারণ...' : 'Reason...'}
-              className="w-full rounded-xl border border-[#E1E4EA] p-2.5 text-xs"
+              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
             />
-            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#E1E4EA] dark:border-[#23334F] pt-3">
               <Button variant="outline" size="sm" onClick={() => setVoidTarget(null)}>
                 {at('common.cancel')}
               </Button>

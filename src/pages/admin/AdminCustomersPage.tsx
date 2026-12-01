@@ -96,8 +96,8 @@ export const AdminCustomersPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('customers.title')}</h1>
-          <p className="text-sm text-[#5B6577]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('customers.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('customers.subtitle')}
           </p>
         </div>
@@ -115,33 +115,33 @@ export const AdminCustomersPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('customers.total')}
           </span>
-          <div className="mt-2 text-2xl font-black text-[#0F1A2C]">{totalCustomers}</div>
+          <div className="mt-2 text-2xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">{totalCustomers}</div>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('customers.repeat')}
           </span>
-          <div className="mt-2 text-2xl font-black text-emerald-600">{repeatCustomers}</div>
+          <div className="mt-2 text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{repeatCustomers}</div>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577]">
+        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
             {at('customers.blocked')}
           </span>
-          <div className="mt-2 text-2xl font-black text-red-600">{blockedCount}</div>
+          <div className="mt-2 text-2xl font-black text-red-600 dark:text-rose-400 tabular-nums">{blockedCount}</div>
         </div>
       </div>
 
       {/* Search and Filters */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577]" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
             <Input
               type="text"
               placeholder={at('customers.searchPlaceholder')}
@@ -155,7 +155,7 @@ export const AdminCustomersPage: React.FC = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] bg-white px-3 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="all">{at('customers.filterAll')}</option>
               <option value="active">{at('customers.filterActive')}</option>
@@ -166,17 +166,17 @@ export const AdminCustomersPage: React.FC = () => {
       </div>
 
       {/* Customers Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredCustomers.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577]">{at('customers.noneFound')}</div>
+          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('customers.noneFound')}</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] bg-[#F8FAFC] text-[#5B6577]">
+              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('orders.col.customer')}</th>
                   <th className="py-3 px-4 font-semibold">{at('suppliers.phone')}</th>
@@ -187,33 +187,33 @@ export const AdminCustomersPage: React.FC = () => {
                   <th className="py-3 px-4 text-right font-semibold">{at('orders.col.action')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredCustomers.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F8FAFC]">
+                  <tr key={c.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-[#0F1A2C]">{c.name}</div>
-                      {c.email && <div className="text-[11px] text-[#5B6577]">{c.email}</div>}
+                      <div className="font-bold text-[#0F1A2C] dark:text-slate-100">{c.name}</div>
+                      {c.email && <div className="text-[11px] text-[#5B6577] dark:text-slate-400">{c.email}</div>}
                     </td>
-                    <td className="py-3 px-4 font-mono font-medium text-[#0F1A2C]">{c.phone}</td>
-                    <td className="py-3 px-4 text-[#5B6577]">{c.district || '—'}</td>
-                    <td className="py-3 px-4 font-bold text-[#0F1A2C]">
+                    <td className="py-3 px-4 font-mono font-medium text-[#0F1A2C] dark:text-slate-200">{c.phone}</td>
+                    <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">{c.district || '—'}</td>
+                    <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100">
                       {c.total_orders}
                       {c.total_orders > 1 && (
-                        <span className="ml-1.5 rounded-full bg-emerald-50 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700">
+                        <span className="ml-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 px-1.5 py-0.2 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                           {at('customers.repeatTag')}
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#F47125] tabular-nums">
+                    <td className="py-3 px-4 font-bold text-[#F47125] dark:text-[#FF8A47] tabular-nums">
                       {formatAdminPrice(c.total_spent)}
                     </td>
                     <td className="py-3 px-4">
                       {c.is_blocked ? (
-                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                        <span className="rounded-full bg-red-50 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-rose-300">
                           {at('customers.blockedStatus')}
                         </span>
                       ) : (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                        <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                           {at('common.active')}
                         </span>
                       )}
@@ -221,7 +221,7 @@ export const AdminCustomersPage: React.FC = () => {
                     <td className="py-3 px-4 text-right">
                       <Link
                         to={`/admin/customers/${c.id}`}
-                        className="inline-flex items-center gap-1 font-bold text-[#17263E] hover:text-[#F47125]"
+                        className="inline-flex items-center gap-1 font-bold text-[#17263E] dark:text-slate-200 hover:text-[#F47125] dark:hover:text-[#FF8A47]"
                       >
                         {at('customers.profileLink')} <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>

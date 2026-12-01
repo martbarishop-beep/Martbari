@@ -55,13 +55,13 @@ export const Modal: React.FC<ModalProps> = ({
       />
       <div
         className={cn(
-          'relative z-10 w-full rounded-[16px] bg-white shadow-card border border-[#17263E]/10 overflow-hidden',
+          'relative z-10 w-full rounded-[16px] bg-white shadow-card border border-[#17263E]/10 overflow-hidden dark:bg-[#131E33] dark:border-[#23334F] dark:text-slate-100',
           maxWidthClass,
         )}
       >
-        <div className="flex items-center justify-between border-b border-[#17263E]/10 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#17263E]/10 px-5 py-4 dark:border-[#1E2E4A]">
           {title ? (
-            <h2 className="text-lg font-semibold text-[#0F1A2C]">{title}</h2>
+            <h2 className="text-lg font-semibold text-[#0F1A2C] dark:text-slate-100">{title}</h2>
           ) : (
             <span />
           )}
@@ -69,16 +69,16 @@ export const Modal: React.FC<ModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-[#5B6577] hover:bg-[#F5F7FA] hover:text-[#0F1A2C] transition-colors cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] text-[#5B6577] hover:bg-[#F5F7FA] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:bg-[#182640] dark:hover:text-white transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="max-h-[82dvh] overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div className="admin-scrollbar max-h-[82dvh] overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-3 border-t border-[#17263E]/10 bg-[#F5F7FA] px-5 py-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#17263E]/10 bg-[#F5F7FA] px-5 py-4 dark:border-[#1E2E4A] dark:bg-[#0E1729]">
             {footer}
           </div>
         )}

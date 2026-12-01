@@ -8,10 +8,27 @@ import { Spinner } from '../ui/Spinner';
 import { AdminHeader } from './AdminHeader';
 import { AdminSidebar } from './AdminSidebar';
 
+const SIDEBAR_COLLAPSE_KEY = 'martbari_admin_sidebar_collapsed';
+
+function getInitialSidebarCollapsed(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
+    if (saved === 'true') return true;
+    if (saved === 'false') return false;
+    // Tablet intermediate viewport (md to <lg): default to compact icon rail
+    return window.innerWidth >= 768 && window.innerWidth < 1024;
+  } catch {
+    return false;
+  }
+}
+
 // Web Audio API synthesized chime for incoming real-time orders
 function playOrderChime() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
@@ -41,7 +58,30 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(getInitialSidebarCollapsed);
+
+  const handleToggleCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  // Close mobile drawer if viewport expands past mobile breakpoint
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setIsSidebarOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Supabase Realtime listener for incoming orders (only when authenticated with verified staff profile)
   useEffect(() => {
@@ -54,19 +94,26 @@ export const AdminLayout: React.FC = () => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'orders' },
         (payload) => {
-          const newOrder = payload.new as { order_number?: string; customer_name?: string; total?: number };
+          const newOrder = payload.new as {
+            order_number?: string;
+            customer_name?: string;
+            total?: number;
+          };
           playOrderChime();
-          showToast({
-            type: 'warning',
-            title:
-              adminLang === 'bn'
-                ? `নতুন অর্ডার এসেছে: ${newOrder.order_number ?? 'Order'}`
-                : `New Order Received: ${newOrder.order_number ?? 'Order'}`,
-            description:
-              adminLang === 'bn'
-                ? `${newOrder.customer_name ?? 'কাস্টমার'} ৳${newOrder.total ?? 0} টাকার অর্ডার দিয়েছেন`
-                : `${newOrder.customer_name ?? 'Customer'} placed an order of ৳${newOrder.total ?? 0}`,
-          }, 6000);
+          showToast(
+            {
+              type: 'warning',
+              title:
+                adminLang === 'bn'
+                  ? `নতুন অর্ডার এসেছে: ${newOrder.order_number ?? 'Order'}`
+                  : `New Order Received: ${newOrder.order_number ?? 'Order'}`,
+              description:
+                adminLang === 'bn'
+                  ? `${newOrder.customer_name ?? 'কাস্টমার'} ৳${newOrder.total ?? 0} টাকার অর্ডার দিয়েছেন`
+                  : `${newOrder.customer_name ?? 'Customer'} placed an order of ৳${newOrder.total ?? 0}`,
+            },
+            6000,
+          );
         },
       )
       .subscribe();
@@ -79,10 +126,10 @@ export const AdminLayout: React.FC = () => {
   // Handle route authorization guards
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F7FA]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F4F6FA] dark:bg-[#0B1220]">
         <div className="flex flex-col items-center gap-3">
           <Spinner size="lg" className="text-[#F47125]" />
-          <p className="text-xs font-semibold text-[#5B6577]">
+          <p className="text-xs font-semibold text-[#5B6577] dark:text-slate-400">
             {at('common.verifying')}
           </p>
         </div>
@@ -123,7 +170,7 @@ export const AdminLayout: React.FC = () => {
   return (
     <div
       lang={adminLang}
-      className={`flex min-h-screen bg-[#F5F7FA] text-[#0F1A2C] antialiased print:min-h-0 print:bg-white ${
+      className={`admin-shell flex min-h-screen overflow-x-hidden bg-[#F4F6FA] text-[#0F1A2C] dark:bg-[#0B1220] dark:text-slate-100 antialiased transition-colors duration-150 print:min-h-0 print:bg-white print:text-[#0F1A2C] ${
         adminLang === 'bn' ? 'font-bangla' : 'font-english'
       }`}
     >
@@ -131,17 +178,14 @@ export const AdminLayout: React.FC = () => {
       <AdminSidebar
         isOpen={isSidebarOpen}
         isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={handleToggleCollapse}
         onClose={() => setIsSidebarOpen(false)}
       />
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        <AdminHeader
-          isSidebarCollapsed={isSidebarCollapsed}
-          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-        />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto print:p-0 print:max-w-none">
+        <AdminHeader onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 print:p-0 print:max-w-none">
           <Outlet />
         </main>
       </div>

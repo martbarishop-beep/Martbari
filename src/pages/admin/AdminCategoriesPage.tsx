@@ -255,10 +255,10 @@ export const AdminCategoriesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C]">{at('categories.title')}</h1>
-          <p className="text-sm text-[#5B6577]">
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('categories.title')}</h1>
+          <p className="text-sm text-[#5B6577] dark:text-slate-400">
             {at('categories.subtitle')}
           </p>
         </div>
@@ -266,7 +266,7 @@ export const AdminCategoriesPage: React.FC = () => {
         <Button
           size="sm"
           onClick={() => openModal()}
-          className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
+          className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
         >
           <Plus className="h-4 w-4" />
           {at('categories.add')}
@@ -274,15 +274,15 @@ export const AdminCategoriesPage: React.FC = () => {
       </div>
 
       {/* Categories Tree Grid */}
-      <div className="rounded-2xl border border-[#E1E4EA] bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : parentCategories.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577]">{at('categories.noneFound')}</div>
+          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('categories.noneFound')}</div>
         ) : (
-          <div className="divide-y divide-[#E1E4EA]">
+          <div className="divide-y divide-[#E1E4EA] dark:divide-[#1E2E4A]">
             {parentCategories.map((parent) => {
               const subs = subCategoriesByParent[parent.id] || [];
               const pCount = productCounts[parent.id] || 0;
@@ -290,9 +290,9 @@ export const AdminCategoriesPage: React.FC = () => {
               return (
                 <div key={parent.id} className="p-4 sm:p-5">
                   {/* Parent Row */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#E1E4EA] bg-gray-50 flex items-center justify-center">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] flex items-center justify-center">
                         {parent.image_url ? (
                           <img
                             src={parent.image_url}
@@ -303,29 +303,29 @@ export const AdminCategoriesPage: React.FC = () => {
                           <Folder className="h-5 w-5 text-[#F47125]" />
                         )}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-[#0F1A2C]">{tAdminField(parent, 'name')}</h3>
-                          <span className="text-xs text-[#5B6577]">({parent.name_bn === tAdminField(parent, 'name') ? parent.name_en : parent.name_bn})</span>
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-[#5B6577]">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-bold text-[#0F1A2C] dark:text-slate-100">{tAdminField(parent, 'name')}</h3>
+                          <span className="text-xs text-[#5B6577] dark:text-slate-400">({parent.name_bn === tAdminField(parent, 'name') ? parent.name_en : parent.name_bn})</span>
+                          <span className="rounded-full bg-gray-100 dark:bg-[#182640] px-2 py-0.5 text-[10px] font-bold text-[#5B6577] dark:text-slate-300">
                             {at('categories.productCount', { count: pCount })}
                           </span>
                         </div>
-                        <p className="text-xs font-mono text-gray-400">/category/{parent.slug}</p>
+                        <p className="text-xs font-mono text-gray-400 dark:text-slate-500">/category/{parent.slug}</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => openModal(parent)}
-                        className="rounded-lg p-1.5 text-[#5B6577] hover:bg-gray-100 hover:text-[#0F1A2C]"
+                        className="rounded-lg p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                         title="Edit category"
                       >
                         <Edit2 className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => setDeleteCandidate(parent)}
-                        className="rounded-lg p-1.5 text-[#5B6577] hover:bg-red-50 hover:text-red-600"
+                        className="rounded-lg p-1.5 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                         title="Delete category"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -335,31 +335,31 @@ export const AdminCategoriesPage: React.FC = () => {
 
                   {/* Child Subcategories */}
                   {subs.length > 0 && (
-                    <div className="ml-12 mt-3 space-y-2 border-l-2 border-[#E1E4EA] pl-4">
+                    <div className="ml-6 sm:ml-12 mt-3 space-y-2 border-l-2 border-[#E1E4EA] dark:border-[#23334F] pl-4">
                       {subs.map((sub) => {
                         const sCount = productCounts[sub.id] || 0;
                         return (
                           <div
                             key={sub.id}
-                            className="flex items-center justify-between rounded-xl bg-gray-50/70 px-3 py-2 text-xs"
+                            className="flex items-center justify-between rounded-xl bg-gray-50/70 dark:bg-[#0E1729] px-3 py-2 text-xs"
                           >
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-[#0F1A2C]">{tAdminField(sub, 'name')}</span>
-                              <span className="text-gray-400">({sub.name_bn === tAdminField(sub, 'name') ? sub.name_en : sub.name_bn})</span>
-                              <span className="text-[10px] text-[#5B6577] bg-white border border-[#E1E4EA] px-1.5 py-0.2 rounded">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold text-[#0F1A2C] dark:text-slate-100">{tAdminField(sub, 'name')}</span>
+                              <span className="text-gray-400 dark:text-slate-400">({sub.name_bn === tAdminField(sub, 'name') ? sub.name_en : sub.name_bn})</span>
+                              <span className="text-[10px] text-[#5B6577] dark:text-slate-300 bg-white dark:bg-[#131E33] border border-[#E1E4EA] dark:border-[#23334F] px-1.5 py-0.2 rounded">
                                 {at('categories.productCount', { count: sCount })}
                               </span>
                             </div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 shrink-0">
                               <button
                                 onClick={() => openModal(sub)}
-                                className="p-1 text-[#5B6577] hover:text-[#0F1A2C]"
+                                className="p-1 text-[#5B6577] dark:text-slate-400 hover:text-[#0F1A2C] dark:hover:text-slate-100 cursor-pointer"
                               >
                                 <Edit2 className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 onClick={() => setDeleteCandidate(sub)}
-                                className="p-1 text-[#5B6577] hover:text-red-600"
+                                className="p-1 text-[#5B6577] dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -378,19 +378,19 @@ export const AdminCategoriesPage: React.FC = () => {
 
       {/* Add / Edit Category Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]">
           <form
             onSubmit={handleSaveCategory}
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-lg rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto admin-scrollbar"
           >
-            <div className="flex items-center justify-between border-b border-[#E1E4EA] pb-3">
-              <h3 className="text-base font-bold text-[#0F1A2C]">
+            <div className="flex items-center justify-between border-b border-[#E1E4EA] dark:border-[#23334F] pb-3">
+              <h3 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
                 {editingCategory ? at('categories.edit') : at('categories.addNew')}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-gray-400 dark:text-slate-400 hover:text-gray-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -408,7 +408,7 @@ export const AdminCategoriesPage: React.FC = () => {
             />
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Slug</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Slug</label>
               <Input
                 type="text"
                 value={slug}
@@ -419,13 +419,13 @@ export const AdminCategoriesPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">
-                {at('categories.parentLabel')} <span className="text-[#5B6577]">({at('common.optional')})</span>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                {at('categories.parentLabel')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
               </label>
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E4EA] bg-white px-3 py-2 text-xs text-[#0F1A2C] focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('categories.topLevel')}</option>
                 {parentCategories
@@ -439,7 +439,7 @@ export const AdminCategoriesPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">Image</label>
+              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Image</label>
               <ImageUploader
                 bucket="categories"
                 images={imageUrl ? [imageUrl] : []}
@@ -450,7 +450,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] mb-1">{at('categories.sortOrder')}</label>
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('categories.sortOrder')}</label>
                 <Input
                   type="number"
                   value={sortOrder}
@@ -460,7 +460,7 @@ export const AdminCategoriesPage: React.FC = () => {
               </div>
 
               <div className="flex items-center pt-5">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C]">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={isActive}
@@ -472,7 +472,7 @@ export const AdminCategoriesPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>

@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   Archive,
   BarChart3,
+  CreditCard,
   Database,
   FileText,
   FolderTree,
   History,
   Image,
   LayoutDashboard,
-  LogOut,
   Navigation,
   Package,
   PanelLeftClose,
@@ -17,14 +17,12 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Store,
   Tag,
   Truck,
   Users,
   X,
-  CreditCard,
 } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { supabase } from '../../lib/supabase';
@@ -44,10 +42,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   onToggleCollapse,
   onClose,
 }) => {
-  const { role, profile, canAccess, signOut } = useAdminAuth();
+  const { role, canAccess } = useAdminAuth();
   const { at } = useAdminLanguage();
-  const navigate = useNavigate();
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
+  const [tooltip, setTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
   const compact = isCollapsed && !isOpen;
 
   useEffect(() => {
@@ -73,9 +71,24 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     };
   }, []);
 
-  const handleLogout = async () => {
-    await signOut();
-    navigate('/admin/login');
+  useEffect(() => {
+    if (!compact) {
+      setTooltip(null);
+    }
+  }, [compact]);
+
+  const showFloatingTooltip = (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>, label: string) => {
+    if (!compact) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    });
+  };
+
+  const hideFloatingTooltip = () => {
+    setTooltip(null);
   };
 
   const navGroups = [
@@ -129,184 +142,174 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     },
   ];
 
+  const visibleGroups = navGroups
+    .map((group) => ({
+      ...group,
+      visibleItems: group.items.filter((item) => item.show),
+    }))
+    .filter((group) => group.visibleItems.length > 0);
+
   return (
     <>
       {/* Mobile Backdrop */}
       {isOpen && (
         <div
           onClick={onClose}
-          className="print:hidden fixed inset-0 z-40 bg-[#0F1A2C]/60 backdrop-blur-[2px] lg:hidden"
+          aria-hidden="true"
+          className="print:hidden fixed inset-0 z-40 bg-[#0F1A2C]/55 dark:bg-black/65 backdrop-blur-[2px] md:hidden"
         />
       )}
 
-      {/* Sidebar container */}
+      {/* Sidebar container: Logo + Menu + Bottom Collapse Button ONLY */}
       <aside
+        aria-label="Admin navigation"
         className={cn(
-          'print:hidden fixed inset-y-0 left-0 z-50 flex flex-col bg-[#17263E] text-white transition-all duration-200 ease-in-out lg:static lg:translate-x-0 shadow-card',
-          compact ? 'w-64 lg:w-[76px]' : 'w-64',
-          isOpen ? 'translate-x-0' : '-translate-x-full',
+          'print:hidden fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200/85 bg-white text-[#0F1A2C] dark:border-[#1E2E4A] dark:bg-[#0E1729] dark:text-slate-100 transition-[width,transform,background-color,border-color] duration-200 ease-out md:sticky md:top-0 md:h-screen md:translate-x-0 shrink-0',
+          compact ? 'w-72 max-w-[85vw] md:w-[76px]' : 'w-72 max-w-[85vw] md:w-64',
+          isOpen ? 'translate-x-0 shadow-2xl md:shadow-none' : '-translate-x-full md:translate-x-0',
         )}
       >
         {/* Brand header */}
         <div
           className={cn(
-            'flex h-16 items-center border-b border-white/10',
-            compact ? 'justify-between px-4 lg:justify-center lg:px-2' : 'justify-between px-4',
+            'flex h-16 shrink-0 items-center border-b border-slate-200/80 dark:border-[#1E2E4A]',
+            compact ? 'justify-between px-4 md:justify-center md:px-2' : 'justify-between px-4',
           )}
         >
           <Link
             to="/admin"
             onClick={onClose}
-            className="flex items-center min-w-0"
+            className="flex items-center min-w-0 rounded-lg focus-visible:outline-none"
             title="MartBari Admin"
           >
             <AdminBrandLogo
-              tone="dark"
+              tone="auto"
               collapsed={compact}
               badge={at('sidebar.adminBadge')}
               iconSizeClassName="h-9 w-9"
             />
           </Link>
 
-          {onToggleCollapse && !compact && (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
-          )}
-
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close sidebar"
-            className="rounded p-1 text-white/70 hover:bg-white/10 hover:text-white lg:hidden cursor-pointer"
+            aria-label={at('sidebar.closeMenu')}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-white md:hidden cursor-pointer transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {onToggleCollapse && compact && (
-          <div className="hidden lg:flex justify-center border-b border-white/10 py-2">
+        {/* Scrollable Navigation list */}
+        <nav
+          className={cn(
+            'admin-scrollbar flex-1 overflow-y-auto overflow-x-hidden py-4',
+            compact ? 'px-3 md:px-2.5 space-y-3' : 'px-3 space-y-4',
+          )}
+        >
+          {visibleGroups.map((group, groupIdx) => (
+            <div
+              key={group.title}
+              className={cn(
+                groupIdx > 0 && 'border-t border-slate-200/70 dark:border-[#1E2E4A] pt-3.5',
+              )}
+            >
+              {!compact && (
+                <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  {group.title}
+                </p>
+              )}
+              <div className="space-y-1">
+                {group.visibleItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.exact}
+                      onClick={onClose}
+                      onMouseEnter={(e) => showFloatingTooltip(e, item.label)}
+                      onMouseLeave={hideFloatingTooltip}
+                      onFocus={(e) => showFloatingTooltip(e, item.label)}
+                      onBlur={hideFloatingTooltip}
+                      aria-label={compact ? item.label : undefined}
+                      className={({ isActive }) =>
+                        cn(
+                          'group relative flex min-h-[44px] md:min-h-[39px] items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150',
+                          compact && 'md:justify-center md:px-0',
+                          isActive
+                            ? 'bg-[#F47125]/10 text-[#C2410C] font-semibold dark:bg-[#F47125]/15 dark:text-[#FF8A47] before:content-[""] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-full before:bg-[#F47125]'
+                            : 'text-[#475569] hover:bg-slate-100/90 hover:text-[#0F1A2C] dark:text-slate-300 dark:hover:bg-[#16233B] dark:hover:text-white',
+                        )
+                      }
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0" />
+                      {!compact && <span className="truncate flex-1">{item.label}</span>}
+                      {'badge' in item && typeof item.badge === 'number' && !compact && (
+                        <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#F47125] px-1.5 text-[10px] font-bold text-white tabular-nums">
+                          {item.badge}
+                        </span>
+                      )}
+                      {'badge' in item && typeof item.badge === 'number' && compact && (
+                        <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#F47125] ring-2 ring-white dark:ring-[#0E1729]" />
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        {/* Bottom Collapse Toggle Button (Tablet & Desktop) */}
+        {onToggleCollapse && (
+          <div className="hidden md:block shrink-0 border-t border-slate-200/80 dark:border-[#1E2E4A] p-3">
             <button
               type="button"
               onClick={onToggleCollapse}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              onMouseEnter={(e) =>
+                showFloatingTooltip(
+                  e,
+                  compact ? at('sidebar.expand') : at('sidebar.collapse'),
+                )
+              }
+              onMouseLeave={hideFloatingTooltip}
+              onFocus={(e) =>
+                showFloatingTooltip(
+                  e,
+                  compact ? at('sidebar.expand') : at('sidebar.collapse'),
+                )
+              }
+              onBlur={hideFloatingTooltip}
+              aria-label={compact ? at('sidebar.expand') : at('sidebar.collapse')}
+              className={cn(
+                'flex min-h-[40px] w-full items-center gap-3 rounded-xl px-3 text-xs font-semibold text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:bg-[#16233B] dark:hover:text-slate-100 transition-colors cursor-pointer',
+                compact && 'justify-center px-0',
+              )}
             >
-              <PanelLeftOpen className="h-4 w-4" />
+              {compact ? (
+                <PanelLeftOpen className="h-[18px] w-[18px] shrink-0" />
+              ) : (
+                <>
+                  <PanelLeftClose className="h-[18px] w-[18px] shrink-0" />
+                  <span className="truncate">{at('sidebar.collapse')}</span>
+                </>
+              )}
             </button>
           </div>
         )}
-
-        {/* User Card */}
-        <div className={cn('border-b border-white/10', compact ? 'p-3 lg:px-2' : 'p-4')}>
-          <div className={cn('flex items-center gap-3', compact && 'lg:justify-center')}>
-            <div
-              title={profile?.full_name || 'Admin User'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-[#F47125]"
-            >
-              {profile?.full_name?.charAt(0).toUpperCase() || 'A'}
-            </div>
-            {!compact && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-white">
-                  {profile?.full_name || 'Admin User'}
-                </p>
-                <span className="inline-block rounded bg-[#F47125]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F47125]">
-                  {role ?? 'Staff'}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Navigation list */}
-        <div className={cn('flex-1 overflow-y-auto py-4 space-y-6', compact ? 'px-3 lg:px-2' : 'px-3')}>
-          {navGroups.map((group) => {
-            const visibleItems = group.items.filter((item) => item.show);
-            if (visibleItems.length === 0) return null;
-
-            return (
-              <div key={group.title}>
-                {!compact && (
-                  <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-white/45 mb-2">
-                    {group.title}
-                  </p>
-                )}
-                <div className="space-y-1">
-                  {visibleItems.map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <NavLink
-                        key={item.to}
-                        to={item.to}
-                        end={item.exact}
-                        onClick={onClose}
-                        title={compact ? item.label : undefined}
-                        className={({ isActive }) =>
-                          cn(
-                            'relative flex min-h-[38px] items-center gap-3 rounded-[8px] px-3 text-xs font-semibold transition-colors',
-                            compact && 'lg:justify-center lg:px-0',
-                            isActive
-                              ? 'bg-[#F47125] text-white shadow-sm'
-                              : 'text-white/75 hover:bg-white/10 hover:text-white',
-                          )
-                        }
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        {!compact && <span className="truncate flex-1">{item.label}</span>}
-                        {'badge' in item && typeof item.badge === 'number' && !compact && (
-                          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/20 px-1.5 text-[10px] font-bold text-white tabular-nums">
-                            {item.badge}
-                          </span>
-                        )}
-                        {'badge' in item && typeof item.badge === 'number' && compact && (
-                          <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-white" />
-                        )}
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Bottom Footer Actions: View Store & Logout */}
-        <div className="border-t border-white/10 p-3 space-y-1">
-          <Link
-            to="/bn"
-            target="_blank"
-            title={compact ? at('nav.viewStorefront') : undefined}
-            className={cn(
-              'flex min-h-[38px] items-center gap-3 rounded-[8px] px-3 text-xs font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-colors',
-              compact && 'lg:justify-center lg:px-0',
-            )}
-          >
-            <Store className="h-4 w-4 shrink-0 text-[#F47125]" />
-            {!compact && <span>{at('nav.viewStorefront')}</span>}
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            title={compact ? at('nav.signOut') : undefined}
-            className={cn(
-              'flex min-h-[38px] w-full items-center gap-3 rounded-[8px] px-3 text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 transition-colors cursor-pointer',
-              compact && 'lg:justify-center lg:px-0',
-            )}
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            {!compact && <span>{at('nav.signOut')}</span>}
-          </button>
-        </div>
       </aside>
+
+      {/* Fixed-position tooltip for collapsed icon-only sidebar (never clipped by scroll) */}
+      {compact && tooltip && (
+        <div
+          role="tooltip"
+          style={{ top: tooltip.top, left: tooltip.left }}
+          className="pointer-events-none fixed z-[70] -translate-y-1/2 hidden md:block rounded-lg border border-slate-200 bg-[#0F1A2C] px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg dark:border-slate-700 dark:bg-slate-800 whitespace-nowrap"
+        >
+          {tooltip.label}
+        </div>
+      )}
     </>
   );
 };
