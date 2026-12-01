@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
-  ArrowLeft,
   BarChart3,
+  Boxes,
   ChevronDown,
-  ChevronRight,
   CreditCard,
   Database,
   FileText,
@@ -21,7 +20,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Sliders,
   Tag,
   Truck,
   Users,
@@ -60,13 +58,15 @@ interface SidebarGroup {
   items: SidebarItem[];
 }
 
-const SIDEBAR_GROUPS_STORAGE_KEY = 'martbari_admin_sidebar_groups';
+const SIDEBAR_GROUPS_STORAGE_KEY = 'martbari_admin_sidebar_groups_v2';
 
 const DEFAULT_OPEN_GROUPS: Record<string, boolean> = {
+  productSetup: false,
+  supplyStock: false,
   sales: false,
-  catalog: false,
-  procurement: false,
+  deliveryAccounts: false,
   marketing: false,
+  adminTools: false,
 };
 
 function loadSavedOpenGroups(): Record<string, boolean> {
@@ -111,7 +111,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const [flyout, setFlyout] = useState<{
     key: string;
     title: string;
-    groups: SidebarGroup[];
+    group: SidebarGroup;
     top: number;
   } | null>(null);
 
@@ -160,8 +160,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     [at],
   );
 
-  const mainGroups = useMemo<SidebarGroup[]>(
+  // Single unified main menu ordered strictly by workflow
+  const menuGroups = useMemo<SidebarGroup[]>(
     () => [
+      {
+        key: 'productSetup',
+        title: at('sidebar.group.productSetup'),
+        icon: Package,
+        items: [
+          { label: at('nav.categories'), to: '/admin/categories', icon: FolderTree, show: canAccess('catalog') },
+          { label: at('nav.brands'), to: '/admin/brands', icon: Tag, show: canAccess('catalog') },
+          { label: at('nav.products'), to: '/admin/products', icon: Package, show: canAccess('catalog') },
+        ],
+      },
+      {
+        key: 'supplyStock',
+        title: at('sidebar.group.supplyStock'),
+        icon: Boxes,
+        items: [
+          { label: at('nav.suppliers'), to: '/admin/suppliers', icon: Truck, show: canAccess('catalog') },
+          { label: at('nav.supplierOrders'), to: '/admin/supplier-orders', icon: Truck, show: true },
+          { label: at('nav.inventory'), to: '/admin/inventory', icon: Archive, show: canAccess('catalog') },
+        ],
+      },
       {
         key: 'sales',
         title: at('sidebar.group.sales'),
@@ -180,20 +201,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         ],
       },
       {
-        key: 'catalog',
-        title: at('sidebar.group.catalog'),
-        icon: Package,
-        items: [
-          { label: at('nav.products'), to: '/admin/products', icon: Package, show: canAccess('catalog') },
-          { label: at('nav.inventory'), to: '/admin/inventory', icon: Archive, show: canAccess('catalog') },
-        ],
-      },
-      {
-        key: 'procurement',
-        title: at('sidebar.group.procurement'),
+        key: 'deliveryAccounts',
+        title: at('sidebar.group.deliveryAccounts'),
         icon: Wallet,
         items: [
-          { label: at('nav.supplierOrders'), to: '/admin/supplier-orders', icon: Truck, show: true },
+          { label: at('nav.couriers'), to: '/admin/couriers', icon: Navigation, show: canAccess('catalog') },
           { label: at('nav.payments'), to: '/admin/payments', icon: CreditCard, show: canAccess('reports') },
           { label: at('nav.expenses'), to: '/admin/expenses', icon: Receipt, show: canAccess('reports') },
           { label: at('nav.reports'), to: '/admin/reports', icon: BarChart3, show: canAccess('reports') },
@@ -208,107 +220,58 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           { label: at('nav.pages'), to: '/admin/pages', icon: FileText, show: canAccess('catalog') },
         ],
       },
-    ],
-    [at, canAccess, pendingOrdersCount],
-  );
-
-  const settingsGroups = useMemo<SidebarGroup[]>(
-    () => [
       {
-        key: 'storeConfig',
-        title: at('sidebar.group.storeConfig'),
-        icon: Sliders,
-        items: [{ label: at('nav.settings'), to: '/admin/settings', icon: Settings, show: canAccess('settings') }],
-      },
-      {
-        key: 'productSetup',
-        title: at('sidebar.group.productSetup'),
-        icon: FolderTree,
-        items: [
-          { label: at('nav.categories'), to: '/admin/categories', icon: FolderTree, show: canAccess('catalog') },
-          { label: at('nav.brands'), to: '/admin/brands', icon: Tag, show: canAccess('catalog') },
-        ],
-      },
-      {
-        key: 'supplierDelivery',
-        title: at('sidebar.group.supplierDelivery'),
-        icon: Truck,
-        items: [
-          { label: at('nav.suppliers'), to: '/admin/suppliers', icon: Truck, show: canAccess('catalog') },
-          { label: at('nav.couriers'), to: '/admin/couriers', icon: Navigation, show: canAccess('catalog') },
-        ],
-      },
-      {
-        key: 'adminSecurity',
-        title: at('sidebar.group.adminSecurity'),
-        icon: ShieldCheck,
+        key: 'adminTools',
+        title: at('sidebar.group.adminTools'),
+        icon: Wrench,
         items: [
           { label: at('nav.staff'), to: '/admin/staff', icon: Users, show: canAccess('staff') },
           { label: at('nav.activity'), to: '/admin/activity', icon: History, show: role === 'admin' || role === 'manager' },
-        ],
-      },
-      {
-        key: 'dataTools',
-        title: at('sidebar.group.dataTools'),
-        icon: Wrench,
-        items: [
           { label: at('nav.backup'), to: '/admin/backup', icon: Database, show: role === 'admin' || role === 'manager' },
           { label: at('nav.demoData'), to: '/admin/demo-data', icon: Image, show: role === 'admin' || role === 'manager' },
         ],
       },
     ],
-    [at, canAccess, role],
+    [at, canAccess, pendingOrdersCount, role],
   );
 
-  const visibleMainGroups = useMemo(
+  const visibleMenuGroups = useMemo(
     () =>
-      mainGroups
+      menuGroups
         .map((group) => ({ ...group, items: group.items.filter((i) => i.show) }))
         .filter((group) => group.items.length > 0),
-    [mainGroups],
+    [menuGroups],
   );
 
-  const visibleSettingsGroups = useMemo(
-    () =>
-      settingsGroups
-        .map((group) => ({ ...group, items: group.items.filter((i) => i.show) }))
-        .filter((group) => group.items.length > 0),
-    [settingsGroups],
+  const settingsItem = useMemo<SidebarItem>(
+    () => ({
+      label: at('nav.settings'),
+      to: '/admin/settings',
+      icon: Settings,
+      show: canAccess('settings'),
+    }),
+    [at, canAccess],
   );
 
-  const isSettingsRouteActive = useMemo(
-    () =>
-      visibleSettingsGroups.some((group) =>
-        group.items.some((item) => isRouteMatch(location.pathname, item.to, item.exact)),
-      ),
-    [visibleSettingsGroups, location.pathname],
-  );
-
-  const [inSettingsView, setInSettingsView] = useState<boolean>(isSettingsRouteActive);
-
-  // Sync drill-down view & active accordion group automatically when route changes
+  // Automatically open the active route's accordion group while keeping others as saved (default closed)
   useEffect(() => {
-    setInSettingsView(isSettingsRouteActive);
     setFlyout(null);
-
-    if (!isSettingsRouteActive) {
-      const activeGroup = visibleMainGroups.find((group) =>
-        group.items.some((item) => isRouteMatch(location.pathname, item.to, item.exact)),
-      );
-      if (activeGroup) {
-        setOpenGroups((prev) => {
-          if (prev[activeGroup.key]) return prev;
-          const next = { ...prev, [activeGroup.key]: true };
-          try {
-            window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(next));
-          } catch {
-            // Ignore storage errors
-          }
-          return next;
-        });
-      }
+    const activeGroup = visibleMenuGroups.find((group) =>
+      group.items.some((item) => isRouteMatch(location.pathname, item.to, item.exact)),
+    );
+    if (activeGroup) {
+      setOpenGroups((prev) => {
+        if (prev[activeGroup.key]) return prev;
+        const next = { ...prev, [activeGroup.key]: true };
+        try {
+          window.localStorage.setItem(SIDEBAR_GROUPS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
     }
-  }, [location.pathname, isSettingsRouteActive, visibleMainGroups]);
+  }, [location.pathname, visibleMenuGroups]);
 
   const toggleGroup = (key: string) => {
     setOpenGroups((prev) => {
@@ -347,7 +310,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       observer?.disconnect();
       window.removeEventListener('resize', updateScrollShadows);
     };
-  }, [updateScrollShadows, inSettingsView, openGroups, compact, isOpen]);
+  }, [updateScrollShadows, openGroups, compact, isOpen]);
 
   // Auto-scroll active item into view inside the middle nav
   useEffect(() => {
@@ -365,7 +328,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       updateScrollShadows();
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [location.pathname, inSettingsView, compact, isOpen, updateScrollShadows]);
+  }, [location.pathname, compact, isOpen, updateScrollShadows]);
 
   // Clear tooltip & flyouts when exiting compact mode
   useEffect(() => {
@@ -413,23 +376,18 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     setTooltip(null);
   };
 
-  const openCompactFlyout = (
-    e: React.MouseEvent<HTMLElement>,
-    key: string,
-    title: string,
-    groups: SidebarGroup[],
-  ) => {
+  const openCompactFlyout = (e: React.MouseEvent<HTMLElement>, group: SidebarGroup) => {
     setTooltip(null);
-    if (flyout?.key === key) {
+    if (flyout?.key === group.key) {
       setFlyout(null);
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
-    const maxTop = typeof window !== 'undefined' ? Math.max(12, window.innerHeight - 360) : rect.top;
+    const maxTop = typeof window !== 'undefined' ? Math.max(12, window.innerHeight - 320) : rect.top;
     setFlyout({
-      key,
-      title,
-      groups,
+      key: group.key,
+      title: group.title,
+      group,
       top: Math.min(Math.max(12, rect.top), maxTop),
     });
   };
@@ -485,7 +443,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         />
       )}
 
-      {/* Fixed Full-Height Sidebar (3 sections: Top Header, Independent Scrollable Middle, Bottom Settings) */}
+      {/* Fixed Full-Height Sidebar (3 sections: Top Header, Independent Scrollable Middle, Bottom Fixed Store Settings) */}
       <aside
         aria-label="Admin navigation"
         className={cn(
@@ -503,10 +461,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         >
           <Link
             to="/admin"
-            onClick={() => {
-              setInSettingsView(false);
-              onClose();
-            }}
+            onClick={onClose}
             className="flex items-center min-w-0 rounded-lg focus-visible:outline-none"
             title="MartBari Admin"
           >
@@ -553,7 +508,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </div>
         </div>
 
-        {/* 2. MIDDLE SECTION (flex-1 min-h-0): Independent scroll + shadow indicators */}
+        {/* 2. MIDDLE SECTION (flex-1 min-h-0): Single Unified Main Menu with Independent Scroll */}
         <div className="relative flex-1 min-h-0 flex flex-col">
           {/* Top Scroll Shadow */}
           <div
@@ -573,13 +528,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             )}
           >
             {compact ? (
-              /* Compact Desktop Icon-Rail Navigation with Clickable Flyouts */
+              /* Compact Desktop Icon-Rail Navigation with Clickable Group Flyouts */
               <div className="space-y-1.5">
                 {renderNavLink(dashboardItem, true)}
 
                 <div className="my-2 border-t border-slate-200/75 dark:border-[#1E2E4A]" />
 
-                {visibleMainGroups.map((group) => {
+                {visibleMenuGroups.map((group) => {
                   const GroupIcon = group.icon;
                   const hasActive = group.items.some((item) =>
                     isRouteMatch(location.pathname, item.to, item.exact),
@@ -592,7 +547,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                       key={group.key}
                       type="button"
                       data-sidebar-flyout-trigger="true"
-                      onClick={(e) => openCompactFlyout(e, group.key, group.title, [group])}
+                      onClick={(e) => openCompactFlyout(e, group)}
                       onMouseEnter={(e) => showFloatingTooltip(e, group.title)}
                       onMouseLeave={hideFloatingTooltip}
                       onFocus={(e) => showFloatingTooltip(e, group.title)}
@@ -614,52 +569,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   );
                 })}
               </div>
-            ) : inSettingsView ? (
-              /* Drill-Down Settings View */
-              <div key="settings-view" className="animate-sidebar-view space-y-3">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-[#1E2E4A]">
-                  <button
-                    type="button"
-                    onClick={() => setInSettingsView(false)}
-                    className="inline-flex min-h-[40px] md:min-h-[34px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-[#17263E] hover:bg-slate-100 hover:text-[#F47125] dark:text-slate-200 dark:hover:bg-[#16233B] dark:hover:text-[#FF8A47] transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
-                    <span>{at('sidebar.backToMain')}</span>
-                  </button>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#F47125] px-1">
-                    {at('sidebar.settings')}
-                  </span>
-                </div>
-
-                <div className="space-y-3.5">
-                  {visibleSettingsGroups.map((group, idx) => {
-                    const GroupIcon = group.icon;
-                    return (
-                      <div
-                        key={group.key}
-                        className={cn(
-                          idx > 0 && 'border-t border-slate-200/70 dark:border-[#1E2E4A] pt-3',
-                        )}
-                      >
-                        <div className="flex items-center gap-1.5 px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          <GroupIcon className="h-3.5 w-3.5 shrink-0 text-[#F47125]/85" />
-                          <span className="truncate">{group.title}</span>
-                        </div>
-                        <div className="space-y-0.5">
-                          {group.items.map((item) => renderNavLink(item, false))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
             ) : (
-              /* Main Menu View: Top-Level Dashboard + Accordion Groups */
-              <div key="main-view" className="animate-sidebar-view space-y-2.5">
+              /* Expanded / Mobile Unified Main Menu: Top-level Dashboard + 6 Workflow Accordion Groups */
+              <div className="space-y-2.5">
                 <div>{renderNavLink(dashboardItem, false)}</div>
 
-                <div className="border-t border-slate-200/75 dark:border-[#1E2E4A] pt-2.5 space-y-2">
-                  {visibleMainGroups.map((group) => {
+                <div className="border-t border-slate-200/75 dark:border-[#1E2E4A] pt-2.5 space-y-1.5">
+                  {visibleMenuGroups.map((group) => {
                     const GroupIcon = group.icon;
                     const hasActive = group.items.some((item) =>
                       isRouteMatch(location.pathname, item.to, item.exact),
@@ -667,35 +583,32 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     const isGroupOpen = Boolean(openGroups[group.key]);
 
                     return (
-                      <div
-                        key={group.key}
-                        className="rounded-xl border border-transparent"
-                      >
+                      <div key={group.key} className="rounded-xl">
                         <button
                           type="button"
                           onClick={() => toggleGroup(group.key)}
                           aria-expanded={isGroupOpen}
                           className={cn(
-                            'flex min-h-[40px] md:min-h-[34px] w-full items-center justify-between gap-2 rounded-lg px-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer',
+                            'flex min-h-[44px] md:min-h-[36px] w-full items-center justify-between gap-2 rounded-xl px-2.5 text-xs font-bold transition-colors cursor-pointer',
                             hasActive
                               ? 'text-[#C2410C] dark:text-[#FF8A47]'
-                              : 'text-slate-500 hover:bg-slate-100/70 hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:bg-[#16233B]/70 dark:hover:text-slate-200',
+                              : 'text-[#334155] hover:bg-slate-100/80 hover:text-[#0F1A2C] dark:text-slate-300 dark:hover:bg-[#16233B]/70 dark:hover:text-white',
                           )}
                         >
                           <span className="flex items-center gap-2 min-w-0">
-                            <GroupIcon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                            <GroupIcon className="h-[16px] w-[16px] shrink-0 opacity-80" />
                             <span className="truncate">{group.title}</span>
                           </span>
                           <ChevronDown
                             className={cn(
-                              'h-3.5 w-3.5 shrink-0 transition-transform duration-150',
+                              'h-3.5 w-3.5 shrink-0 opacity-75 transition-transform duration-150',
                               isGroupOpen ? 'rotate-180' : 'rotate-0',
                             )}
                           />
                         </button>
 
                         {isGroupOpen && (
-                          <div className="mt-1 space-y-0.5 pl-1">
+                          <div className="mt-0.5 space-y-0.5 pl-2">
                             {group.items.map((item) => renderNavLink(item, false))}
                           </div>
                         )}
@@ -717,56 +630,48 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           />
         </div>
 
-        {/* 3. BOTTOM SECTION (flex-none): ONLY the Settings Trigger Button */}
-        {visibleSettingsGroups.length > 0 && (
-          <div className="flex-none border-t border-slate-200/85 bg-slate-50/90 p-2.5 dark:border-[#1E2E4A] dark:bg-[#0B1220]/70">
-            <button
-              type="button"
-              data-sidebar-flyout-trigger="true"
-              onClick={(e) => {
-                if (compact) {
-                  openCompactFlyout(e, 'settings', at('sidebar.settings'), visibleSettingsGroups);
-                } else {
-                  setInSettingsView((prev) => !prev);
-                }
+        {/* 3. BOTTOM SECTION (flex-none): ONLY Store Settings pinned at the bottom */}
+        {settingsItem.show && (
+          <div className="flex-none border-t border-slate-200/90 bg-slate-50/90 p-2.5 dark:border-[#1E2E4A] dark:bg-[#0B1220]/75">
+            <NavLink
+              to={settingsItem.to}
+              onClick={() => {
+                setFlyout(null);
+                onClose();
               }}
-              onMouseEnter={(e) => (compact ? showFloatingTooltip(e, at('sidebar.settings')) : undefined)}
+              onMouseEnter={(e) => (compact ? showFloatingTooltip(e, settingsItem.label) : undefined)}
               onMouseLeave={compact ? hideFloatingTooltip : undefined}
-              onFocus={(e) => (compact ? showFloatingTooltip(e, at('sidebar.settings')) : undefined)}
+              onFocus={(e) => (compact ? showFloatingTooltip(e, settingsItem.label) : undefined)}
               onBlur={compact ? hideFloatingTooltip : undefined}
-              aria-label={compact ? at('sidebar.settings') : undefined}
-              aria-expanded={compact ? flyout?.key === 'settings' : inSettingsView}
-              className={cn(
-                'flex min-h-[44px] md:min-h-[40px] w-full items-center rounded-xl border text-[13px] font-semibold transition-all cursor-pointer',
-                compact ? 'justify-center px-0' : 'justify-between gap-2.5 px-3',
-                inSettingsView || isSettingsRouteActive || flyout?.key === 'settings'
-                  ? 'border-[#F47125]/40 bg-[#F47125]/12 text-[#C2410C] shadow-xs dark:border-[#F47125]/45 dark:bg-[#F47125]/18 dark:text-[#FF8A47]'
-                  : 'border-slate-200/90 bg-white text-[#17263E] hover:border-[#F47125]/35 hover:bg-slate-100/70 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:border-[#F47125]/40 dark:hover:bg-[#182640]',
-              )}
+              aria-label={compact ? settingsItem.label : undefined}
+              className={({ isActive }) =>
+                cn(
+                  'relative flex min-h-[44px] md:min-h-[40px] w-full items-center rounded-xl border text-[13px] font-semibold transition-all focus-visible:outline-none',
+                  compact ? 'justify-center px-0' : 'gap-2.5 px-3',
+                  isActive
+                    ? 'border-[#F47125]/45 bg-[#F47125]/12 text-[#C2410C] shadow-xs dark:border-[#F47125]/45 dark:bg-[#F47125]/18 dark:text-[#FF8A47] before:content-[""] before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-full before:bg-[#F47125]'
+                    : 'border-slate-200/90 bg-white text-[#17263E] hover:border-[#F47125]/35 hover:bg-slate-100/70 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:border-[#F47125]/40 dark:hover:bg-[#182640]',
+                )
+              }
             >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Settings className="h-[18px] w-[18px] shrink-0" />
-                {!compact && <span className="truncate">{at('sidebar.settings')}</span>}
-              </span>
-              {!compact && <ChevronRight className="h-4 w-4 shrink-0 opacity-75" />}
-            </button>
+              <Settings className="h-[18px] w-[18px] shrink-0" />
+              {!compact && <span className="truncate">{settingsItem.label}</span>}
+            </NavLink>
           </div>
         )}
       </aside>
 
-      {/* Compact Desktop Flyout Panel for Main Groups & Settings */}
+      {/* Compact Desktop Flyout Panel for Accordion Groups */}
       {compact && flyout && (
         <div
           ref={flyoutRef}
           role="dialog"
           aria-label={flyout.title}
           style={{ top: flyout.top, left: 84 }}
-          className="print:hidden admin-scrollbar fixed z-[65] hidden md:block w-60 max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xl dark:border-[#23334F] dark:bg-[#131E33] animate-sidebar-view"
+          className="print:hidden admin-scrollbar fixed z-[65] hidden md:block w-56 max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xl dark:border-[#23334F] dark:bg-[#131E33] animate-sidebar-view"
         >
           <div className="mb-2 flex items-center justify-between border-b border-slate-100 px-2 pb-1.5 dark:border-[#1E2E4A]">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#F47125]">
-              {flyout.title}
-            </span>
+            <span className="text-xs font-bold text-[#F47125] truncate">{flyout.title}</span>
             <button
               type="button"
               onClick={() => setFlyout(null)}
@@ -776,24 +681,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="space-y-2.5">
-            {flyout.groups.map((group, idx) => (
-              <div
-                key={group.key}
-                className={cn(
-                  idx > 0 && 'border-t border-slate-100 dark:border-[#1E2E4A] pt-2',
-                )}
-              >
-                {flyout.groups.length > 1 && (
-                  <p className="px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    {group.title}
-                  </p>
-                )}
-                <div className="space-y-0.5">
-                  {group.items.map((item) => renderNavLink(item, false))}
-                </div>
-              </div>
-            ))}
+          <div className="space-y-0.5">
+            {flyout.group.items.map((item) => renderNavLink(item, false))}
           </div>
         </div>
       )}
