@@ -267,6 +267,21 @@ html.dark[data-admin-theme="dark"] body {
   animation: hero-text-in 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes sidebar-view-enter {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-sidebar-view {
+  animation: sidebar-view-enter 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero-progress-x {
     animation: none;
@@ -276,7 +291,8 @@ html.dark[data-admin-theme="dark"] body {
     animation: none;
     transform: scale(1);
   }
-  .animate-hero-text-in {
+  .animate-hero-text-in,
+  .animate-sidebar-view {
     animation: none;
     opacity: 1;
     transform: none;

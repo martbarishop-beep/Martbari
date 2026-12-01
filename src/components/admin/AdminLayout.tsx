@@ -171,11 +171,11 @@ export const AdminLayout: React.FC = () => {
   return (
     <div
       lang={adminLang}
-      className={`admin-shell flex min-h-screen overflow-x-hidden bg-[#F4F6FA] text-[#0F1A2C] dark:bg-[#0B1220] dark:text-slate-100 antialiased transition-colors duration-150 print:min-h-0 print:bg-white print:text-[#0F1A2C] ${
+      className={`admin-shell flex min-h-screen overflow-x-clip bg-[#F4F6FA] text-[#0F1A2C] dark:bg-[#0B1220] dark:text-slate-100 antialiased transition-colors duration-150 print:min-h-0 print:bg-white print:text-[#0F1A2C] ${
         adminLang === 'bn' ? 'font-bangla' : 'font-english'
       }`}
     >
-      {/* Sidebar */}
+      {/* Fixed Full-Height Sidebar */}
       <AdminSidebar
         isOpen={isSidebarOpen}
         isCollapsed={isSidebarCollapsed}
@@ -183,10 +183,14 @@ export const AdminLayout: React.FC = () => {
         onClose={() => setIsSidebarOpen(false)}
       />
 
-      {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
+      {/* Main Content Area (offset matches fixed sidebar width on md+) */}
+      <div
+        className={`flex flex-1 flex-col min-w-0 min-h-screen transition-[margin] duration-200 ease-out print:ml-0 ${
+          isSidebarCollapsed ? 'md:ml-[76px]' : 'md:ml-64'
+        }`}
+      >
         <AdminHeader onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)} />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 print:p-0 print:max-w-none">
+        <main className="flex-1 p-3 sm:p-4 lg:p-5 max-w-[1440px] w-full mx-auto min-w-0 print:p-0 print:max-w-none">
           <ErrorBoundary compact>
             <Outlet />
           </ErrorBoundary>

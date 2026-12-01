@@ -27,6 +27,16 @@ interface AdminLanguageContextValue {
 
 const AdminLanguageContext = createContext<AdminLanguageContextValue | null>(null);
 
+function formatFallbackKey(key: string): string {
+  const segment = key.split('.').pop() || key;
+  const spaced = segment
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+  if (!spaced) return key;
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 export const AdminLanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [adminLang, setAdminLangState] = useState<AdminLang>(() => getSavedAdminLang());
 
@@ -46,7 +56,7 @@ export const AdminLanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   const at = useCallback(
     (key: string, vars?: Record<string, string | number>) => {
       const entry = ADMIN_TRANSLATIONS[key];
-      let text = entry ? entry[adminLang] || entry.en : key;
+      let text = entry ? entry[adminLang] || entry.en : formatFallbackKey(key);
       if (vars) {
         Object.entries(vars).forEach(([k, v]) => {
           text = text.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(v));

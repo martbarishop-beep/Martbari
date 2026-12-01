@@ -322,7 +322,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
   };
 
   return (
-    <header className="print:hidden sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/85 bg-white/95 px-3 sm:px-6 backdrop-blur-md dark:border-[#1E2E4A] dark:bg-[#0E1729]/95 transition-colors duration-150">
+    <header className="print:hidden sticky top-0 z-30 flex h-14 sm:h-16 w-full items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/85 bg-white/95 px-3 sm:px-5 backdrop-blur-md dark:border-[#1E2E4A] dark:bg-[#0E1729]/95 transition-colors duration-150">
       {/* Expanded Mobile Search Overlay (< sm) */}
       {mobileSearchOpen ? (
         <div ref={searchContainerRef} className="relative flex w-full items-center gap-2 sm:hidden">
