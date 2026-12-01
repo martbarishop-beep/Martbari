@@ -5,14 +5,19 @@ let publicProductsHasIsDemo: boolean | null = null;
 
 export function isMissingColumnError(err: unknown, columnName: string): boolean {
   if (!err || typeof err !== 'object') return false;
-  const e = err as { code?: string; message?: string; details?: string; hint?: string };
+  const e = err as { code?: string; message?: string; details?: string; hint?: string; status?: number };
   const text = `${e.message || ''} ${e.details || ''} ${e.hint || ''}`.toLowerCase();
+  const col = columnName.toLowerCase();
   return (
-    text.includes(columnName.toLowerCase()) &&
-    (e.code === '42703' ||
-      e.code === 'PGRST204' ||
-      text.includes('column') ||
-      text.includes('schema cache'))
+    text.includes(col) ||
+    e.code === '42703' ||
+    e.code === 'PGRST204' ||
+    e.code === 'PGRST200' ||
+    e.code === 'PGRST100' ||
+    text.includes('column') ||
+    text.includes('schema cache') ||
+    text.includes('could not find') ||
+    text.includes('does not exist')
   );
 }
 
@@ -37,24 +42,47 @@ export async function runPublicProductsQuery<T>(
   filterRealOnly = false,
 ): Promise<{ data: T[] | null; count?: number | null; error: unknown }> {
   const tryWithIsDemo = publicProductsHasIsDemo !== false;
-  const res = await runWithColumns(
-    getPublicProductCardSelect(tryWithIsDemo),
-    tryWithIsDemo && filterRealOnly,
-  );
+  try {
+    const res = await runWithColumns(
+      getPublicProductCardSelect(tryWithIsDemo),
+      tryWithIsDemo && filterRealOnly,
+    );
 
-  if (!res.error) {
-    if (tryWithIsDemo) {
-      publicProductsHasIsDemo = true;
+    if (!res.error) {
+      if (tryWithIsDemo) {
+        publicProductsHasIsDemo = true;
+      }
+      return res;
     }
+
+    // If query failed while trying with is_demo, gracefully fallback to PRODUCT_CARD_COLUMNS
+    if (tryWithIsDemo) {
+      try {
+        const fallback = await runWithColumns(PRODUCT_CARD_COLUMNS, false);
+        if (!fallback.error) {
+          publicProductsHasIsDemo = false;
+          return fallback;
+        }
+      } catch {
+        // Fallback threw
+      }
+    }
+
     return res;
+  } catch (err) {
+    if (tryWithIsDemo) {
+      try {
+        const fallback = await runWithColumns(PRODUCT_CARD_COLUMNS, false);
+        if (!fallback.error) {
+          publicProductsHasIsDemo = false;
+          return fallback;
+        }
+      } catch {
+        // Fallback threw
+      }
+    }
+    return { data: null, error: err };
   }
-
-  if (tryWithIsDemo && isMissingColumnError(res.error, 'is_demo')) {
-    publicProductsHasIsDemo = false;
-    return runWithColumns(PRODUCT_CARD_COLUMNS, false);
-  }
-
-  return res;
 }
 
 export async function insertOrUpdateWithOptionalIsDemo<T = unknown>(

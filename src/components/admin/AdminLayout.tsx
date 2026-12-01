@@ -5,6 +5,7 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { supabase } from '../../lib/supabase';
 import { Spinner } from '../ui/Spinner';
+import { ErrorBoundary } from '../ErrorBoundary';
 import { AdminHeader } from './AdminHeader';
 import { AdminSidebar } from './AdminSidebar';
 
@@ -186,7 +187,9 @@ export const AdminLayout: React.FC = () => {
       <div className="flex flex-1 flex-col min-w-0">
         <AdminHeader onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 print:p-0 print:max-w-none">
-          <Outlet />
+          <ErrorBoundary compact>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

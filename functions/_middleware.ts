@@ -82,18 +82,19 @@ const POLICY_META: Record<
 };
 
 async function loadSpaTemplateHtml(context: CfPagesContext): Promise<string | null> {
-  const { request, env, next } = context;
-  const reqUrl = new URL(request.url);
-  if (env.ASSETS) {
-    const assetRes = await env.ASSETS.fetch(new URL('/index.html', reqUrl.origin).toString());
-    if (assetRes.ok) {
-      return await assetRes.text();
+  const { request, env } = context;
+  try {
+    if (env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+      const assetUrl = new URL('/index.html', request.url);
+      const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      if (assetRes.ok) {
+        return await assetRes.text();
+      }
     }
+  } catch (err) {
+    console.warn('[SEO Middleware] Failed to load index.html from env.ASSETS:', err);
   }
-  const fallbackRes = await next();
-  const contentType = fallbackRes.headers.get('content-type') || '';
-  if (!contentType.includes('text/html')) return null;
-  return await fallbackRes.text();
+  return null;
 }
 
 function buildNotFoundResponse(
@@ -148,92 +149,107 @@ function buildBreadcrumbSchema(
 export const onRequest = async (context: CfPagesContext): Promise<Response> => {
   const { request, env, next } = context;
 
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return next();
-  }
-
-  const reqUrl = new URL(request.url);
-  const rawPathname = reqUrl.pathname;
-
-  // 1. Bypass static files, assets, sitemap, robots, and service worker scripts
-  if (
-    rawPathname === '/sitemap.xml' ||
-    rawPathname === '/robots.txt' ||
-    rawPathname === '/manifest.webmanifest' ||
-    rawPathname === '/sw.js' ||
-    rawPathname === '/registerSW.js' ||
-    rawPathname.startsWith('/assets/') ||
-    rawPathname.startsWith('/src/assets/') ||
-    rawPathname.startsWith('/api/') ||
-    STATIC_FILE_EXT_RE.test(rawPathname)
-  ) {
-    return next();
-  }
-
-  // 2. Enforce canonical HTTPS non-www domain on custom production domains
-  if (!isLocalOrPreviewHost(reqUrl.hostname)) {
-    const needsWwwStrip = reqUrl.hostname.toLowerCase().startsWith('www.');
-    const needsHttps = reqUrl.protocol === 'http:';
-    if (needsWwwStrip || needsHttps) {
-      const target = new URL(request.url);
-      if (needsWwwStrip) target.hostname = target.hostname.slice(4);
-      target.protocol = 'https:';
-      return Response.redirect(target.toString(), 301);
+  try {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return next();
     }
-  }
 
-  const origin = resolveSiteOrigin(request, env);
-  const pathname = normalizeRoutePath(rawPathname);
+    const reqUrl = new URL(request.url);
+    const rawPathname = reqUrl.pathname;
 
-  // 3. Noindex transactional, utility, and admin routes
-  if (
-    pathname === '/admin' ||
-    pathname.startsWith('/admin/') ||
-    pathname === '/font-test' ||
-    /^\/(bn|en)\/(cart|checkout|track-order)(\/|$)/.test(pathname) ||
-    /^\/(bn|en)\/order-success\/[^/]+$/.test(pathname)
-  ) {
+    // 1. Bypass static files, assets, sitemap, robots, and service worker scripts
+    if (
+      rawPathname === '/sitemap.xml' ||
+      rawPathname === '/robots.txt' ||
+      rawPathname === '/manifest.webmanifest' ||
+      rawPathname === '/sw.js' ||
+      rawPathname === '/registerSW.js' ||
+      rawPathname.startsWith('/assets/') ||
+      rawPathname.startsWith('/src/assets/') ||
+      rawPathname.startsWith('/api/') ||
+      STATIC_FILE_EXT_RE.test(rawPathname)
+    ) {
+      return next();
+    }
+
+    // 2. Enforce canonical HTTPS non-www domain on custom production domains
+    if (!isLocalOrPreviewHost(reqUrl.hostname)) {
+      const needsWwwStrip = reqUrl.hostname.toLowerCase().startsWith('www.');
+      const needsHttps = reqUrl.protocol === 'http:';
+      if (needsWwwStrip || needsHttps) {
+        const target = new URL(request.url);
+        if (needsWwwStrip) target.hostname = target.hostname.slice(4);
+        target.protocol = 'https:';
+        return Response.redirect(target.toString(), 301);
+      }
+    }
+
+    const origin = resolveSiteOrigin(request, env);
+    const pathname = normalizeRoutePath(rawPathname);
+
+    // 3. Unprefixed storefront routes redirect (e.g. /shop -> /bn/shop)
+    const isRootPath = pathname === '/';
+    const langSegmentMatch = pathname.match(/^\/(bn|en)(\/.*)?$/);
+    if (!isRootPath && !langSegmentMatch && !pathname.startsWith('/admin') && pathname !== '/font-test') {
+      const firstSeg = pathname.split('/')[1]?.toLowerCase() || '';
+      if (UNPREFIXED_STOREFRONT_PREFIXES.has(firstSeg)) {
+        return Response.redirect(`${origin}/bn${pathname}${reqUrl.search}`, 302);
+      }
+    }
+
+    const isBot = isCrawlerRequest(request);
+
+    // 4. Noindex transactional, utility, and admin routes
+    if (
+      pathname === '/admin' ||
+      pathname.startsWith('/admin/') ||
+      pathname === '/font-test' ||
+      /^\/(bn|en)\/(cart|checkout|track-order)(\/|$)/.test(pathname) ||
+      /^\/(bn|en)\/order-success\/[^/]+$/.test(pathname)
+    ) {
+      if (!isBot) {
+        return next();
+      }
+      const templateHtml = await loadSpaTemplateHtml(context);
+      if (!templateHtml) return next();
+      const langMatch = pathname.match(/^\/(bn|en)(?=\/|$)/);
+      const lang: 'bn' | 'en' = langMatch?.[1] === 'en' ? 'en' : 'bn';
+      const noindexHtml = injectSeoIntoHtml(templateHtml, {
+        lang,
+        title: pathname.startsWith('/admin') ? 'MartBari Admin' : 'MartBari',
+        description: 'MartBari transactional & store management portal.',
+        robots: 'noindex, nofollow',
+        origin,
+      });
+      return new Response(noindexHtml, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+
+    // 5. Critical resilience: For standard human browser visitors, pass through directly to Cloudflare Pages static CDN
+    // This serves the SPA index.html with 0ms edge execution, zero DB latency, and 100% protection against edge worker failures.
+    if (!isBot) {
+      return next();
+    }
+
     const templateHtml = await loadSpaTemplateHtml(context);
     if (!templateHtml) return next();
-    const langMatch = pathname.match(/^\/(bn|en)(?=\/|$)/);
-    const lang: 'bn' | 'en' = langMatch?.[1] === 'en' ? 'en' : 'bn';
-    const noindexHtml = injectSeoIntoHtml(templateHtml, {
-      lang,
-      title: pathname.startsWith('/admin') ? 'MartBari Admin' : 'MartBari',
-      description: 'MartBari transactional & store management portal.',
-      robots: 'noindex, nofollow',
-      origin,
-    });
-    return new Response(noindexHtml, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Cache-Control': 'no-store',
-      },
-    });
-  }
 
-  const isBot = isCrawlerRequest(request);
-  const templateHtml = await loadSpaTemplateHtml(context);
-  if (!templateHtml) return next();
-
-  // 4. Identify localized route or redirect unprefixed storefront routes preserving exact path & query
-  const isRootPath = pathname === '/';
-  const langSegmentMatch = pathname.match(/^\/(bn|en)(\/.*)?$/);
-  if (!isRootPath && !langSegmentMatch) {
-    const firstSeg = pathname.split('/')[1]?.toLowerCase() || '';
-    if (UNPREFIXED_STOREFRONT_PREFIXES.has(firstSeg)) {
-      return Response.redirect(`${origin}/bn${pathname}${reqUrl.search}`, 302);
+    // 6. Handle crawler unrecognized paths
+    if (!isRootPath && !langSegmentMatch) {
+      return buildNotFoundResponse(templateHtml, origin, 'bn', isBot);
     }
-    return buildNotFoundResponse(templateHtml, origin, 'bn', isBot);
-  }
 
-  const lang: 'bn' | 'en' = langSegmentMatch?.[1] === 'en' ? 'en' : 'bn';
-  const subPath = isRootPath ? '' : langSegmentMatch?.[2] || '';
-  const hasSupabase = getSupabaseCreds(env) !== null;
-  const settings = await fetchEdgeSettings(env);
-  const storeName = lang === 'bn' ? settings.store_name_bn : settings.store_name_en;
+    const lang: 'bn' | 'en' = langSegmentMatch?.[1] === 'en' ? 'en' : 'bn';
+    const subPath = isRootPath ? '' : langSegmentMatch?.[2] || '';
+    const hasSupabase = getSupabaseCreds(env) !== null;
+    const settings = await fetchEdgeSettings(env);
+    const storeName = lang === 'bn' ? settings.store_name_bn : settings.store_name_en;
 
   // 5. Home Page (/ or /bn or /en)
   if (subPath === '') {
@@ -759,4 +775,8 @@ export const onRequest = async (context: CfPagesContext): Promise<Response> => {
 
   // 10. Any unrecognized sub-route under /bn/* or /en/* returns real HTTP 404 (prevents soft 404s)
   return buildNotFoundResponse(templateHtml, origin, lang, isBot);
+  } catch (err) {
+    console.error('[Cloudflare Edge Middleware Error]:', err);
+    return next();
+  }
 };

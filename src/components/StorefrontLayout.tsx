@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../hooks/useSettings';
 import { resetAllBodyScrollLocks } from '../lib/scrollLock';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { MaintenanceScreen } from './MaintenanceScreen';
@@ -40,15 +41,17 @@ export const StorefrontLayout: React.FC<{ children?: React.ReactNode }> = ({ chi
     <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-[#FAF8F5] text-[#0F1A2C] print:min-h-0 print:overflow-visible print:bg-white">
       <Header />
       <main className="flex-1 min-w-0">
-        <Suspense
-          fallback={
-            <div className="flex min-h-[50dvh] items-center justify-center py-16">
-              <Spinner size="lg" className="text-[#F47125]" />
-            </div>
-          }
-        >
-          {children ?? <Outlet />}
-        </Suspense>
+        <ErrorBoundary compact>
+          <Suspense
+            fallback={
+              <div className="flex min-h-[50dvh] items-center justify-center py-16">
+                <Spinner size="lg" className="text-[#F47125]" />
+              </div>
+            }
+          >
+            {children ?? <Outlet />}
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
       {hasOpenedMiniCart && (
