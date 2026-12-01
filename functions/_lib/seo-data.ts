@@ -43,6 +43,7 @@ export interface EdgeCategory {
   seo_desc_bn: string | null;
   seo_desc_en: string | null;
   sort_order?: number;
+  is_demo?: boolean;
 }
 
 export interface EdgeProduct {
@@ -70,6 +71,7 @@ export interface EdgeProduct {
   seo_desc_bn: string | null;
   seo_desc_en: string | null;
   updated_at: string;
+  is_demo?: boolean;
 }
 
 export interface EdgeProductImage {
@@ -148,14 +150,25 @@ const DEMO_PROD_SKUS = new Set([
   'MB-MA-002',
 ]);
 
-export function isDemoProductEntry(item: { id?: string; slug?: string; sku?: string | null }): boolean {
+export function isDemoProductEntry(item: {
+  id?: string;
+  slug?: string;
+  sku?: string | null;
+  is_demo?: boolean;
+}): boolean {
+  if (typeof item.is_demo === 'boolean') return item.is_demo;
   if (item.id && item.id.startsWith('demo-')) return true;
   if (item.slug && DEMO_PROD_SLUGS.has(item.slug)) return true;
   if (item.sku && (DEMO_PROD_SKUS.has(item.sku) || item.sku.startsWith('DEMO-'))) return true;
   return false;
 }
 
-export function isDemoCategoryEntry(item: { id?: string; slug?: string }): boolean {
+export function isDemoCategoryEntry(item: {
+  id?: string;
+  slug?: string;
+  is_demo?: boolean;
+}): boolean {
+  if (typeof item.is_demo === 'boolean') return item.is_demo;
   if (item.id && /^c\d+$/.test(item.id)) return true;
   return Boolean(item.slug && DEMO_CAT_SLUGS.has(item.slug));
 }
@@ -251,10 +264,15 @@ export async function supabaseSelect<T>(
 }
 
 export async function fetchEdgeSettings(env: CfEnv): Promise<EdgeStoreSettings> {
-  const rows = await supabaseSelect<EdgeStoreSettings>(
-    env,
-    'settings?select=store_name_bn,store_name_en,phone,email,facebook_url,instagram_url,youtube_url,tiktok_url,show_demo_data&id=eq.1&limit=1',
-  );
+  const rows =
+    (await supabaseSelect<EdgeStoreSettings>(
+      env,
+      'settings?select=store_name_bn,store_name_en,phone,email,facebook_url,instagram_url,youtube_url,tiktok_url,show_demo_data&id=eq.1&limit=1',
+    )) ??
+    (await supabaseSelect<EdgeStoreSettings>(
+      env,
+      'settings?select=store_name_bn,store_name_en,phone,email,facebook_url,instagram_url,youtube_url,tiktok_url&id=eq.1&limit=1',
+    ));
   const first = rows?.[0];
   return {
     store_name_bn: first?.store_name_bn || 'মার্টবাড়ি',
@@ -276,12 +294,23 @@ export async function fetchAllPublicProducts(
   const pageSize = 1000;
   const collected: EdgeProduct[] = [];
   let offset = 0;
+  let useIsDemo = true;
 
   while (true) {
-    const rows = await supabaseSelect<EdgeProduct>(
+    const baseCols =
+      'id,name_bn,name_en,slug,short_desc_bn,short_desc_en,price,sale_price,sale_starts_at,sale_ends_at,stock,sku,brand_id,category_id,track_stock,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,updated_at';
+    const cols = useIsDemo ? `${baseCols},is_demo` : baseCols;
+    let rows = await supabaseSelect<EdgeProduct>(
       env,
-      `public_products?select=id,name_bn,name_en,slug,short_desc_bn,short_desc_en,price,sale_price,sale_starts_at,sale_ends_at,stock,sku,brand_id,category_id,track_stock,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,updated_at&order=updated_at.desc&limit=${pageSize}&offset=${offset}`,
+      `public_products?select=${cols}&order=updated_at.desc&limit=${pageSize}&offset=${offset}`,
     );
+    if (rows === null && useIsDemo) {
+      useIsDemo = false;
+      rows = await supabaseSelect<EdgeProduct>(
+        env,
+        `public_products?select=${baseCols}&order=updated_at.desc&limit=${pageSize}&offset=${offset}`,
+      );
+    }
     if (rows === null) {
       return offset === 0 ? null : collected;
     }
@@ -303,10 +332,15 @@ export async function fetchActiveCategories(
   env: CfEnv,
   showDemoData: boolean,
 ): Promise<EdgeCategory[] | null> {
-  const rows = await supabaseSelect<EdgeCategory>(
-    env,
-    'categories?select=id,name_bn,name_en,slug,image_url,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,sort_order&is_active=eq.true&order=sort_order.asc',
-  );
+  const rows =
+    (await supabaseSelect<EdgeCategory>(
+      env,
+      'categories?select=id,name_bn,name_en,slug,image_url,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,sort_order,is_demo&is_active=eq.true&order=sort_order.asc',
+    )) ??
+    (await supabaseSelect<EdgeCategory>(
+      env,
+      'categories?select=id,name_bn,name_en,slug,image_url,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,sort_order&is_active=eq.true&order=sort_order.asc',
+    ));
   if (!rows) return null;
   return rows.filter((c) => showDemoData || !isDemoCategoryEntry(c));
 }
@@ -329,10 +363,18 @@ export async function fetchProductDetailForSeo(
   category: EdgeCategory | null;
   reviews: EdgeReview[];
 } | null> {
-  const rows = await supabaseSelect<EdgeProduct>(
-    env,
-    `public_products?select=id,name_bn,name_en,slug,short_desc_bn,short_desc_en,description_bn,description_en,price,sale_price,sale_starts_at,sale_ends_at,stock,sku,brand_id,category_id,warranty_bn,warranty_en,track_stock,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,updated_at&slug=eq.${encodeURIComponent(slug)}&limit=1`,
-  );
+  const encodedSlug = encodeURIComponent(slug);
+  const detailCols =
+    'id,name_bn,name_en,slug,short_desc_bn,short_desc_en,description_bn,description_en,price,sale_price,sale_starts_at,sale_ends_at,stock,sku,brand_id,category_id,warranty_bn,warranty_en,track_stock,seo_title_bn,seo_title_en,seo_desc_bn,seo_desc_en,updated_at';
+  const rows =
+    (await supabaseSelect<EdgeProduct>(
+      env,
+      `public_products?select=${detailCols},is_demo&slug=eq.${encodedSlug}&limit=1`,
+    )) ??
+    (await supabaseSelect<EdgeProduct>(
+      env,
+      `public_products?select=${detailCols}&slug=eq.${encodedSlug}&limit=1`,
+    ));
   const product = rows?.[0];
   if (!product) return null;
   if (!showDemoData && isDemoProductEntry(product)) return null;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, Tag, Percent, DollarSign, Calendar, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -104,14 +105,19 @@ export const AdminCouponsPage: React.FC = () => {
         is_active: isActive,
       };
 
+      const client = supabase;
       if (editingCoupon) {
-        const { error } = await supabase
+        const { error } = await client
           .from('coupons')
           .update(payload)
           .eq('id', editingCoupon.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('coupons').insert(payload);
+        const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('coupons')
+            .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) }),
+        );
         if (error) throw error;
       }
 

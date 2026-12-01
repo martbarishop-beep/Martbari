@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
+import { invalidateCategoryCache } from '../../lib/categoryCache';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -22,6 +24,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { BilingualField } from '../../components/admin/BilingualField';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { clearHomeCache } from '../HomePage';
 import { Category } from '../../types/database';
 
 export const AdminCategoriesPage: React.FC = () => {
@@ -166,17 +169,24 @@ export const AdminCategoriesPage: React.FC = () => {
         seo_desc_bn: seoDescBn.trim() || null,
       };
 
+      const client = supabase;
       if (editingCategory) {
-        const { error } = await supabase
+        const { error } = await client
           .from('categories')
           .update(payload)
           .eq('id', editingCategory.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('categories').insert(payload);
+        const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('categories')
+            .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) }),
+        );
         if (error) throw error;
       }
 
+      invalidateCategoryCache();
+      clearHomeCache();
       showToast({
         type: 'success',
         title: editingCategory ? 'Category Updated' : 'Category Created',
@@ -216,6 +226,8 @@ export const AdminCategoriesPage: React.FC = () => {
       const { error } = await supabase.from('categories').delete().eq('id', deleteCandidate.id);
       if (error) throw error;
 
+      invalidateCategoryCache();
+      clearHomeCache();
       showToast({ type: 'success', title: 'Category Deleted' });
       setCategories((prev) => prev.filter((c) => c.id !== deleteCandidate.id));
     } catch (err: unknown) {

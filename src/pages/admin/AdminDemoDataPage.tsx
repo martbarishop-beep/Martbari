@@ -19,13 +19,17 @@ import { Modal } from '../../components/ui/Modal';
 import {
   DEMO_BRANDS,
   DEMO_CATEGORIES,
+  DEMO_COUPONS,
   DEMO_PRODUCTS,
-  DEMO_SUPPLIER_NAMES,
+  DEMO_SAMPLE_REVIEWS,
   DEMO_SUPPLIERS,
   isDemoBanner,
   isDemoBrand,
   isDemoCategory,
+  isDemoCoupon,
   isDemoProduct,
+  isDemoReview,
+  isDemoSupplier,
 } from '../../config/demoCatalog';
 import {
   HERO_SLIDE_PRESETS,
@@ -36,8 +40,15 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { logActivity } from '../../lib/auth';
+import { invalidateBrandCache, invalidateCategoryCache } from '../../lib/categoryCache';
+import {
+  detectMissingDemoColumns,
+  insertOrUpdateWithOptionalIsDemo,
+  isMissingColumnError,
+} from '../../lib/demoIsolation';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import { clearHomeCache } from '../HomePage';
 
 interface CountsSummary {
   categories: number;
@@ -59,7 +70,17 @@ interface TestCountsSummary {
   expenses: number;
 }
 
-const SQL_MIGRATION_SNIPPET = `ALTER TABLE public.settings ADD COLUMN IF NOT EXISTS show_demo_data boolean NOT NULL DEFAULT true;`;
+const SQL_MIGRATION_SNIPPET = [
+  'ALTER TABLE public.settings ADD COLUMN IF NOT EXISTS show_demo_data boolean NOT NULL DEFAULT true;',
+  'ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'ALTER TABLE public.brands ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'ALTER TABLE public.suppliers ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'ALTER TABLE public.products ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'ALTER TABLE public.banners ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;',
+  'CREATE OR REPLACE VIEW public.public_products AS SELECT id, name_bn, name_en, slug, short_desc_bn, short_desc_en, description_bn, description_en, specifications, price, sale_price, sale_starts_at, sale_ends_at, stock, low_stock_threshold, sku, barcode, brand_id, category_id, warranty_bn, warranty_en, weight_grams, is_active, is_featured, is_new, track_stock, seo_title_bn, seo_title_en, seo_desc_bn, seo_desc_en, estimated_delivery_days, created_at, updated_at, is_demo FROM public.products WHERE is_active = true;',
+].join('\n');
 
 export const AdminDemoDataPage: React.FC = () => {
   const { role } = useAdminAuth();
@@ -101,18 +122,21 @@ export const AdminDemoDataPage: React.FC = () => {
 
   const loadCounts = useCallback(async () => {
     if (!supabase) return;
-    const [catRes, brandRes, prodRes, imgRes, banRes] = await Promise.all([
-      supabase.from('categories').select('id, slug'),
-      supabase.from('brands').select('id, slug'),
-      supabase.from('products').select('id, slug, sku'),
+    const [catRes, brandRes, prodRes, imgRes, banRes, schemaCheck] = await Promise.all([
+      supabase.from('categories').select('*'),
+      supabase.from('brands').select('*'),
+      supabase.from('products').select('*'),
       supabase.from('product_images').select('id', { count: 'exact', head: true }),
-      supabase.from('banners').select('id, link_url, image_url'),
+      supabase.from('banners').select('*'),
+      detectMissingDemoColumns(supabase),
     ]);
 
     const cats = catRes.data ?? [];
     const brands = brandRes.data ?? [];
     const prods = prodRes.data ?? [];
     const bans = banRes.data ?? [];
+
+    setNeedsSchemaSql(schemaCheck.missingShowDemoData || schemaCheck.missingIsDemo);
 
     setCounts({
       categories: cats.length,
@@ -146,6 +170,12 @@ export const AdminDemoDataPage: React.FC = () => {
     void loadCounts();
   }, [loadCounts]);
 
+  const invalidateStorefrontCaches = () => {
+    clearHomeCache();
+    invalidateCategoryCache();
+    invalidateBrandCache();
+  };
+
   const updateShowDemoFlag = async (nextValue: boolean): Promise<boolean> => {
     if (!supabase) return false;
     const { error } = await supabase
@@ -157,15 +187,16 @@ export const AdminDemoDataPage: React.FC = () => {
       .eq('id', 1);
 
     if (error) {
-      const msg = (error.message || '').toLowerCase();
-      if (msg.includes('show_demo_data') || error.code === '42703' || error.code === 'PGRST204') {
+      if (isMissingColumnError(error, 'show_demo_data')) {
         setNeedsSchemaSql(true);
       }
       throw error;
     }
 
-    setNeedsSchemaSql(false);
+    invalidateStorefrontCaches();
     await refreshSettings();
+    const schemaCheck = await detectMissingDemoColumns(supabase);
+    setNeedsSchemaSql(schemaCheck.missingShowDemoData || schemaCheck.missingIsDemo);
     return true;
   };
 
@@ -199,65 +230,78 @@ export const AdminDemoDataPage: React.FC = () => {
 
   const applyDemoImagesOnly = async (): Promise<number> => {
     if (!supabase) return 0;
+    const client = supabase;
 
-    // 1. Update Category image URLs
+    // 1. Update Category image URLs ONLY for demo categories (never touch real categories)
+    const { data: existingCats } = await client.from('categories').select('*');
+    const catBySlug = new Map((existingCats ?? []).map((c) => [c.slug, c]));
     for (const cat of DEMO_CATEGORIES) {
-      await supabase.from('categories').update({ image_url: cat.image_url }).eq('slug', cat.slug);
-    }
-
-    // 2. Update Brand logo URLs
-    for (const brand of DEMO_BRANDS) {
-      await supabase.from('brands').update({ logo_url: brand.logo_url }).eq('slug', brand.slug);
-    }
-
-    // 3. Update Banners
-    const { data: existingBanners } = await supabase
-      .from('banners')
-      .select('id, link_url, sort_order');
-
-    const existingByLink = new Map<string, string>();
-    (existingBanners ?? []).forEach((b) => {
-      if (b.link_url) existingByLink.set(b.link_url, b.id);
-    });
-
-    for (let i = 0; i < HERO_SLIDE_PRESETS.length; i += 1) {
-      const preset = HERO_SLIDE_PRESETS[i];
-      const matchId = existingByLink.get(preset.linkUrl);
-      if (matchId) {
-        await supabase
-          .from('banners')
-          .update({
-            image_url: preset.imageUrl,
-            title_bn: preset.titleBn,
-            title_en: preset.titleEn,
-            sort_order: i + 1,
-            is_active: true,
-          })
-          .eq('id', matchId);
-      } else {
-        await supabase.from('banners').insert({
-          image_url: preset.imageUrl,
-          title_bn: preset.titleBn,
-          title_en: preset.titleEn,
-          link_url: preset.linkUrl,
-          sort_order: i + 1,
-          is_active: true,
-        });
+      const match = catBySlug.get(cat.slug);
+      if (match && isDemoCategory(match)) {
+        await client.from('categories').update({ image_url: cat.image_url }).eq('id', match.id);
       }
     }
 
-    // 4. Refresh multi-image galleries for matching demo products
-    const { data: prods } = await supabase
-      .from('products')
-      .select('id, slug, sku, name_bn, name_en');
+    // 2. Update Brand logo URLs ONLY for demo brands (never touch real brands)
+    const { data: existingBrands } = await client.from('brands').select('*');
+    const brandBySlug = new Map((existingBrands ?? []).map((b) => [b.slug, b]));
+    for (const brand of DEMO_BRANDS) {
+      const match = brandBySlug.get(brand.slug);
+      if (match && isDemoBrand(match)) {
+        await client.from('brands').update({ logo_url: brand.logo_url }).eq('id', match.id);
+      }
+    }
+
+    // 3. Update or insert demo Banners (never overwrite real banners)
+    const { data: existingBanners } = await client.from('banners').select('*');
+    const existingByLink = new Map(
+      (existingBanners ?? []).filter((b) => Boolean(b.link_url)).map((b) => [b.link_url as string, b]),
+    );
+
+    for (let i = 0; i < HERO_SLIDE_PRESETS.length; i += 1) {
+      const preset = HERO_SLIDE_PRESETS[i];
+      const match = existingByLink.get(preset.linkUrl);
+      if (match) {
+        if (!isDemoBanner(match)) continue;
+        await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('banners')
+            .update({
+              image_url: preset.imageUrl,
+              title_bn: preset.titleBn,
+              title_en: preset.titleEn,
+              sort_order: i + 1,
+              is_active: true,
+              ...(includeIsDemo ? { is_demo: true } : {}),
+            })
+            .eq('id', match.id),
+        );
+      } else {
+        await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client.from('banners').insert({
+            image_url: preset.imageUrl,
+            title_bn: preset.titleBn,
+            title_en: preset.titleEn,
+            link_url: preset.linkUrl,
+            sort_order: i + 1,
+            is_active: true,
+            ...(includeIsDemo ? { is_demo: true } : {}),
+          }),
+        );
+      }
+    }
+
+    // 4. Refresh multi-image galleries ONLY for demo products (never overwrite real product images)
+    const { data: prods } = await client.from('products').select('*');
 
     let updatedCount = 0;
     for (const prod of prods ?? []) {
+      if (!isDemoProduct(prod)) continue;
       const demoGallery = PRODUCT_DEMO_IMAGES_BY_SLUG[prod.slug];
       if (!demoGallery || demoGallery.length === 0) continue;
 
-      await supabase.from('product_images').delete().eq('product_id', prod.id);
-      await supabase.from('product_images').insert(
+      await client.from('product_images').delete().eq('product_id', prod.id);
+      await client.from('product_images').insert(
         demoGallery.map((url, idx) => ({
           product_id: prod.id,
           image_url: url,
@@ -269,6 +313,7 @@ export const AdminDemoDataPage: React.FC = () => {
       updatedCount += 1;
     }
 
+    invalidateStorefrontCaches();
     return updatedCount;
   };
 
@@ -299,48 +344,158 @@ export const AdminDemoDataPage: React.FC = () => {
 
   const handleLoadFullDemoCatalog = async () => {
     if (!supabase) return;
+    const client = supabase;
     setBusyMode('all');
     setLastResult(null);
 
     try {
-      // 1. Upsert Categories
-      await supabase.from('categories').upsert(DEMO_CATEGORIES, { onConflict: 'slug' });
-      const { data: catRows } = await supabase.from('categories').select('id, slug');
-      const catIdBySlug = new Map<string, string>(
-        (catRows ?? []).map((c) => [c.slug, c.id]),
+      // 1. Upsert Categories (skip any slug owned by a real category)
+      const { data: existingCats } = await client.from('categories').select('*');
+      const realCatSlugs = new Set(
+        (existingCats ?? []).filter((c) => !isDemoCategory(c)).map((c) => c.slug),
       );
+      const safeCategories = DEMO_CATEGORIES.filter((c) => !realCatSlugs.has(c.slug));
+      if (safeCategories.length > 0) {
+        const { error: catErr } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('categories')
+            .upsert(
+              safeCategories.map((c) => ({ ...c, ...(includeIsDemo ? { is_demo: true } : {}) })),
+              { onConflict: 'slug' },
+            ),
+        );
+        if (catErr) throw catErr;
+      }
+      const { data: catRows } = await client.from('categories').select('id, slug');
+      const catIdBySlug = new Map<string, string>((catRows ?? []).map((c) => [c.slug, c.id]));
 
-      // 2. Upsert Brands
-      await supabase.from('brands').upsert(DEMO_BRANDS, { onConflict: 'slug' });
-      const { data: brandRows } = await supabase.from('brands').select('id, slug');
+      // 2. Upsert Brands (skip any slug owned by a real brand)
+      const { data: existingBrands } = await client.from('brands').select('*');
+      const realBrandSlugs = new Set(
+        (existingBrands ?? []).filter((b) => !isDemoBrand(b)).map((b) => b.slug),
+      );
+      const safeBrands = DEMO_BRANDS.filter((b) => !realBrandSlugs.has(b.slug));
+      if (safeBrands.length > 0) {
+        const { error: brandErr } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('brands')
+            .upsert(
+              safeBrands.map((b) => ({ ...b, ...(includeIsDemo ? { is_demo: true } : {}) })),
+              { onConflict: 'slug' },
+            ),
+        );
+        if (brandErr) throw brandErr;
+      }
+      const { data: brandRows } = await client.from('brands').select('id, slug');
       const brandIdBySlug = new Map<string, string>(
         (brandRows ?? []).map((b) => [b.slug, b.id]),
       );
 
-      // 3. Ensure Demo Suppliers exist
-      const { data: existingSupRows } = await supabase.from('suppliers').select('id, name');
+      // 3. Ensure Demo Suppliers exist (do not touch real suppliers)
+      const { data: existingSupRows } = await client.from('suppliers').select('*');
       const existingSupNames = new Set((existingSupRows ?? []).map((s) => s.name));
       const missingSups = DEMO_SUPPLIERS.filter((s) => !existingSupNames.has(s.name));
       if (missingSups.length > 0) {
-        await supabase.from('suppliers').insert(missingSups);
+        const { error: supErr } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('suppliers')
+            .insert(missingSups.map((s) => ({ ...s, ...(includeIsDemo ? { is_demo: true } : {}) }))),
+        );
+        if (supErr) throw supErr;
       }
-      const { data: supRows } = await supabase.from('suppliers').select('id, name');
+      const { data: supRows } = await client.from('suppliers').select('id, name');
       const dhakaSupId = supRows?.find((s) => s.name === 'Dhaka Gadget Wholesale')?.id ?? null;
       const ctgSupId = supRows?.find((s) => s.name === 'Chattogram Home Tech Hub')?.id ?? null;
 
-      // 4. Upsert Products
-      const productPayload = DEMO_PRODUCTS.map(({ brandSlug, catSlug, ...rest }) => ({
-        ...rest,
-        brand_id: brandIdBySlug.get(brandSlug) ?? null,
-        category_id: catIdBySlug.get(catSlug) ?? null,
-        supplier_id: catSlug === 'home-appliances' || catSlug === 'lighting' ? ctgSupId : dhakaSupId,
-      }));
-      await supabase.from('products').upsert(productPayload, { onConflict: 'slug' });
+      // 4. Upsert Products (never overwrite any real product matching slug or SKU)
+      const { data: existingProds } = await client.from('products').select('*');
+      const realProdSlugs = new Set(
+        (existingProds ?? []).filter((p) => !isDemoProduct(p)).map((p) => p.slug),
+      );
+      const realProdSkus = new Set(
+        (existingProds ?? []).filter((p) => !isDemoProduct(p)).map((p) => p.sku),
+      );
+      const safeDemoProducts = DEMO_PRODUCTS.filter(
+        (p) => !realProdSlugs.has(p.slug) && !realProdSkus.has(p.sku),
+      );
 
-      // 5. Refresh images & banners
+      if (safeDemoProducts.length > 0) {
+        const { error: prodErr } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('products')
+            .upsert(
+              safeDemoProducts.map(({ brandSlug, catSlug, ...rest }) => ({
+                ...rest,
+                brand_id: brandIdBySlug.get(brandSlug) ?? null,
+                category_id: catIdBySlug.get(catSlug) ?? null,
+                supplier_id:
+                  catSlug === 'home-appliances' || catSlug === 'lighting' ? ctgSupId : dhakaSupId,
+                ...(includeIsDemo ? { is_demo: true } : {}),
+              })),
+              { onConflict: 'slug' },
+            ),
+        );
+        if (prodErr) throw prodErr;
+      }
+
+      // 5. Upsert Demo Coupons (never overwrite real coupons with matching code)
+      const { data: existingCoupons } = await client.from('coupons').select('*');
+      const realCouponCodes = new Set(
+        (existingCoupons ?? [])
+          .filter((c) => !isDemoCoupon(c))
+          .map((c) => c.code.trim().toUpperCase()),
+      );
+      const safeDemoCoupons = DEMO_COUPONS.filter((c) => !realCouponCodes.has(c.code));
+      if (safeDemoCoupons.length > 0) {
+        await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('coupons')
+            .upsert(
+              safeDemoCoupons.map((c) => ({ ...c, ...(includeIsDemo ? { is_demo: true } : {}) })),
+              { onConflict: 'code' },
+            ),
+        );
+      }
+
+      // 6. Refresh demo images & banners
       await applyDemoImagesOnly();
 
-      // 6. Enable show_demo_data if super admin
+      // 7. Seed sample reviews on demo products (skip if already present)
+      const { data: latestProds } = await client.from('products').select('*');
+      const demoProdBySlug = new Map(
+        (latestProds ?? []).filter((p) => isDemoProduct(p)).map((p) => [p.slug, p.id]),
+      );
+      const { data: existingReviews } = await client
+        .from('reviews')
+        .select('product_id, customer_name');
+      const existingRevKey = new Set(
+        (existingReviews ?? []).map((r) => `${r.product_id}::${r.customer_name}`),
+      );
+      const reviewsToInsert = DEMO_SAMPLE_REVIEWS.map((rev) => {
+        const productId = demoProdBySlug.get(rev.productSlug);
+        if (!productId || existingRevKey.has(`${productId}::${rev.customer_name}`)) {
+          return null;
+        }
+        return {
+          product_id: productId,
+          customer_name: rev.customer_name,
+          rating: rev.rating,
+          comment: rev.comment,
+          is_approved: true,
+        };
+      }).filter((item): item is NonNullable<typeof item> => item !== null);
+
+      if (reviewsToInsert.length > 0) {
+        await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('reviews')
+            .insert(
+              reviewsToInsert.map((r) => ({ ...r, ...(includeIsDemo ? { is_demo: true } : {}) })),
+            ),
+        );
+      }
+
+      // 8. Enable show_demo_data if super admin
       if (isSuperAdmin) {
         try {
           await updateShowDemoFlag(true);
@@ -349,17 +504,18 @@ export const AdminDemoDataPage: React.FC = () => {
         }
       }
 
+      invalidateStorefrontCaches();
       await loadCounts();
       await logActivity('LOAD_DEMO_CATALOG', 'products', null, {
-        categories: DEMO_CATEGORIES.length,
-        brands: DEMO_BRANDS.length,
-        products: DEMO_PRODUCTS.length,
+        categories: safeCategories.length,
+        brands: safeBrands.length,
+        products: safeDemoProducts.length,
       });
 
       const msg =
         adminLang === 'bn'
-          ? `${DEMO_CATEGORIES.length}টি ক্যাটাগরি, ${DEMO_BRANDS.length}টি ব্র্যান্ড, ${DEMO_PRODUCTS.length}টি পণ্য ও ${HERO_SLIDE_PRESETS.length}টি হিরো ব্যানার লোড হয়েছে।`
-          : `Synced ${DEMO_CATEGORIES.length} categories, ${DEMO_BRANDS.length} brands, ${DEMO_PRODUCTS.length} products, and ${HERO_SLIDE_PRESETS.length} hero banners.`;
+          ? `${safeCategories.length}টি ক্যাটাগরি, ${safeBrands.length}টি ব্র্যান্ড, ${safeDemoProducts.length}টি ডেমো পণ্য ও ${HERO_SLIDE_PRESETS.length}টি হিরো ব্যানার লোড হয়েছে (আসল ডেটা অক্ষত রাখা হয়েছে)।`
+          : `Synced ${safeCategories.length} demo categories, ${safeBrands.length} demo brands, ${safeDemoProducts.length} demo products, and ${HERO_SLIDE_PRESETS.length} hero banners (real data untouched).`;
       setLastResult(msg);
       showToast({ type: 'success', title: at('demoData.successTitle'), description: msg });
     } catch (err: unknown) {
@@ -375,45 +531,53 @@ export const AdminDemoDataPage: React.FC = () => {
 
   const handleRemoveAllDemoData = async () => {
     if (!supabase) return;
+    const client = supabase;
     setShowRemoveModal(false);
     setBusyMode('remove');
     setLastResult(null);
 
     try {
-      // 1. Identify all seeded demo products
-      const { data: allProds, error: prodFetchErr } = await supabase
-        .from('products')
-        .select('id, slug, sku');
+      // 1. Identify ONLY demo-flagged products (never touch real products)
+      const { data: allProds, error: prodFetchErr } = await client.from('products').select('*');
       if (prodFetchErr) throw prodFetchErr;
 
       const demoProds = (allProds ?? []).filter((p) => isDemoProduct(p));
       const demoProdIds = demoProds.map((p) => p.id);
+      const demoProdIdSet = new Set(demoProdIds);
 
-      // 2. Delete dependent rows & demo products safely
+      // 2. Delete demo reviews (and any reviews tied to deleted demo products), leaving real reviews intact
+      const { data: allReviews } = await client.from('reviews').select('*');
+      const demoReviewIds = (allReviews ?? [])
+        .filter((r) => isDemoReview(r) || demoProdIdSet.has(r.product_id))
+        .map((r) => r.id);
+      if (demoReviewIds.length > 0) {
+        await client.from('reviews').delete().in('id', demoReviewIds);
+      }
+
+      // 3. Delete dependent rows & demo products safely
       if (demoProdIds.length > 0) {
-        await supabase.from('reviews').delete().in('product_id', demoProdIds);
-        await supabase.from('product_images').delete().in('product_id', demoProdIds);
-        await supabase.from('product_variants').delete().in('product_id', demoProdIds);
-        const { error: delProdErr } = await supabase
-          .from('products')
-          .delete()
-          .in('id', demoProdIds);
+        await client.from('product_images').delete().in('product_id', demoProdIds);
+        await client.from('product_variants').delete().in('product_id', demoProdIds);
+        const { error: delProdErr } = await client.from('products').delete().in('id', demoProdIds);
         if (delProdErr) throw delProdErr;
       }
 
-      // 3. Delete demo hero banners
-      const { data: allBanners } = await supabase
-        .from('banners')
-        .select('id, link_url, image_url');
-      const demoBannerIds = (allBanners ?? [])
-        .filter((b) => isDemoBanner(b))
-        .map((b) => b.id);
+      // 4. Delete ONLY demo banners
+      const { data: allBanners } = await client.from('banners').select('*');
+      const demoBannerIds = (allBanners ?? []).filter((b) => isDemoBanner(b)).map((b) => b.id);
       if (demoBannerIds.length > 0) {
-        await supabase.from('banners').delete().in('id', demoBannerIds);
+        await client.from('banners').delete().in('id', demoBannerIds);
       }
 
-      // 4. Inspect remaining real products so we never delete categories/brands/suppliers attached to real items
-      const { data: remainingProds } = await supabase
+      // 5. Delete ONLY demo coupons
+      const { data: allCoupons } = await client.from('coupons').select('*');
+      const demoCouponIds = (allCoupons ?? []).filter((c) => isDemoCoupon(c)).map((c) => c.id);
+      if (demoCouponIds.length > 0) {
+        await client.from('coupons').delete().in('id', demoCouponIds);
+      }
+
+      // 6. Inspect remaining real products so we never delete categories/brands/suppliers attached to real items
+      const { data: remainingProds } = await client
         .from('products')
         .select('category_id, brand_id, supplier_id');
       const usedCategoryIds = new Set(
@@ -427,34 +591,33 @@ export const AdminDemoDataPage: React.FC = () => {
       );
 
       // Delete unused demo categories
-      const { data: allCats } = await supabase.from('categories').select('id, slug');
+      const { data: allCats } = await client.from('categories').select('*');
       const demoCatIdsToDelete = (allCats ?? [])
         .filter((c) => isDemoCategory(c) && !usedCategoryIds.has(c.id))
         .map((c) => c.id);
       if (demoCatIdsToDelete.length > 0) {
-        await supabase.from('categories').delete().in('id', demoCatIdsToDelete);
+        await client.from('categories').delete().in('id', demoCatIdsToDelete);
       }
 
       // Delete unused demo brands
-      const { data: allBrands } = await supabase.from('brands').select('id, slug');
+      const { data: allBrands } = await client.from('brands').select('*');
       const demoBrandIdsToDelete = (allBrands ?? [])
         .filter((b) => isDemoBrand(b) && !usedBrandIds.has(b.id))
         .map((b) => b.id);
       if (demoBrandIdsToDelete.length > 0) {
-        await supabase.from('brands').delete().in('id', demoBrandIdsToDelete);
+        await client.from('brands').delete().in('id', demoBrandIdsToDelete);
       }
 
       // Delete unused demo suppliers
-      const demoSupNameSet = new Set(DEMO_SUPPLIER_NAMES);
-      const { data: allSups } = await supabase.from('suppliers').select('id, name');
+      const { data: allSups } = await client.from('suppliers').select('*');
       const demoSupIdsToDelete = (allSups ?? [])
-        .filter((s) => demoSupNameSet.has(s.name) && !usedSupplierIds.has(s.id))
+        .filter((s) => isDemoSupplier(s) && !usedSupplierIds.has(s.id))
         .map((s) => s.id);
       if (demoSupIdsToDelete.length > 0) {
-        await supabase.from('suppliers').delete().in('id', demoSupIdsToDelete);
+        await client.from('suppliers').delete().in('id', demoSupIdsToDelete);
       }
 
-      // 5. Switch Demo Display OFF in settings (if super admin)
+      // 7. Switch Demo Display OFF in settings (if super admin)
       if (isSuperAdmin) {
         try {
           await updateShowDemoFlag(false);
@@ -463,18 +626,21 @@ export const AdminDemoDataPage: React.FC = () => {
         }
       }
 
+      invalidateStorefrontCaches();
       await loadCounts();
       await logActivity('REMOVE_DEMO_DATA', 'products', null, {
         removed_products: demoProdIds.length,
         removed_banners: demoBannerIds.length,
+        removed_coupons: demoCouponIds.length,
+        removed_reviews: demoReviewIds.length,
         removed_categories: demoCatIdsToDelete.length,
         removed_brands: demoBrandIdsToDelete.length,
       });
 
       const msg =
         adminLang === 'bn'
-          ? `${demoProdIds.length}টি ডেমো পণ্য, ${demoBannerIds.length}টি ব্যানার এবং ${demoCatIdsToDelete.length}টি অব্যবহৃত ডেমো ক্যাটাগরি মুছে ফেলা হয়েছে।`
-          : `Removed ${demoProdIds.length} demo products, ${demoBannerIds.length} demo banners, and ${demoCatIdsToDelete.length} unused demo categories.`;
+          ? `${demoProdIds.length}টি ডেমো পণ্য, ${demoBannerIds.length}টি ব্যানার, ${demoCouponIds.length}টি ডেমো কুপন ও ${demoCatIdsToDelete.length}টি অব্যবহৃত ডেমো ক্যাটাগরি মুছে ফেলা হয়েছে। আসল ডেটা অক্ষত আছে।`
+          : `Removed ${demoProdIds.length} demo products, ${demoBannerIds.length} demo banners, ${demoCouponIds.length} demo coupons, and ${demoCatIdsToDelete.length} unused demo categories. Real data remained untouched.`;
       setLastResult(msg);
       showToast({
         type: 'success',

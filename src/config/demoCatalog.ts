@@ -494,36 +494,149 @@ export const DEMO_BANNER_LINKS = Array.from(
   new Set([...HERO_SLIDE_PRESETS.map((b) => b.linkUrl), '/category/lighting']),
 );
 
+export const DEMO_COUPONS = [
+  {
+    code: 'WELCOME10',
+    type: 'percent' as const,
+    value: 10,
+    min_order_amount: 500,
+    max_discount: 500,
+    usage_limit: 1000,
+    is_active: true,
+  },
+  {
+    code: 'FREESHIP',
+    type: 'fixed' as const,
+    value: 130,
+    min_order_amount: 1000,
+    max_discount: 130,
+    usage_limit: 1000,
+    is_active: true,
+  },
+];
+
+export const DEMO_COUPON_CODES = DEMO_COUPONS.map((c) => c.code);
+
+export const DEMO_SAMPLE_REVIEWS = [
+  {
+    productSlug: 'apextime-pro-amoled-watch',
+    customer_name: 'Tanvir Ahmed',
+    rating: 5,
+    comment:
+      'Bright AMOLED screen and Bluetooth calling works clearly in Dhaka traffic. Battery lasted 6 days easily.',
+  },
+  {
+    productSlug: 'apextime-pro-amoled-watch',
+    customer_name: 'Nusrat Jahan',
+    rating: 5,
+    comment: 'অসাধারণ কোয়ালিটি! হাতে পরতে খুব হালকা এবং নোটিফিকেশন খুব দ্রুত আসে।',
+  },
+  {
+    productSlug: 'soundwave-anc-studio-headphones',
+    customer_name: 'Mahmudul Hasan',
+    rating: 5,
+    comment: 'Memory foam cups feel super comfortable for work calls and ANC cuts fan noise completely.',
+  },
+  {
+    productSlug: 'soundwave-pods-pro-earbuds',
+    customer_name: 'Farhana Islam',
+    rating: 5,
+    comment:
+      'কলের সাউন্ড খুব পরিষ্কার এবং চার্জিং কেস অনেক দিন চলে। ক্যাশ অন ডেলিভারি সার্ভিস ভালো ছিল।',
+  },
+  {
+    productSlug: 'luminahome-digital-smart-kettle',
+    customer_name: 'Ariful Haque',
+    rating: 5,
+    comment: 'Heats water rapidly and the digital LED temperature display is super accurate.',
+  },
+];
+
 const DEMO_CAT_SET = new Set(DEMO_CATEGORY_SLUGS);
 const DEMO_BRAND_SET = new Set(DEMO_BRAND_SLUGS);
+const DEMO_SUPPLIER_SET = new Set(DEMO_SUPPLIER_NAMES);
 const DEMO_PROD_SLUG_SET = new Set(DEMO_PRODUCT_SLUGS);
 const DEMO_PROD_SKU_SET = new Set(DEMO_PRODUCT_SKUS);
 const DEMO_BANNER_LINK_SET = new Set(DEMO_BANNER_LINKS);
 const DEMO_BANNER_IMG_SET = new Set(HERO_SLIDE_PRESETS.map((b) => b.imageUrl));
+const DEMO_COUPON_SET = new Set(DEMO_COUPON_CODES);
 
-export function isDemoProduct(item: { id?: string; slug?: string; sku?: string | null }): boolean {
+export function isDemoProduct(item: {
+  id?: string;
+  slug?: string;
+  sku?: string | null;
+  is_demo?: boolean | null;
+}): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
   if (item.id && item.id.startsWith('demo-')) return true;
   if (item.slug && DEMO_PROD_SLUG_SET.has(item.slug)) return true;
   if (item.sku && (DEMO_PROD_SKU_SET.has(item.sku) || item.sku.startsWith('DEMO-'))) return true;
   return false;
 }
 
-export function isDemoCategory(item: { id?: string; slug?: string }): boolean {
+export function isDemoCategory(item: {
+  id?: string;
+  slug?: string;
+  is_demo?: boolean | null;
+}): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
   if (item.id && /^c\d+$/.test(item.id)) return true;
   return Boolean(item.slug && DEMO_CAT_SET.has(item.slug));
 }
 
-export function isDemoBrand(item: { slug?: string }): boolean {
+export function isDemoBrand(item: { slug?: string; is_demo?: boolean | null }): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
   return Boolean(item.slug && DEMO_BRAND_SET.has(item.slug));
+}
+
+export function isDemoSupplier(item: {
+  name?: string | null;
+  is_demo?: boolean | null;
+}): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
+  return Boolean(item.name && DEMO_SUPPLIER_SET.has(item.name));
 }
 
 export function isDemoBanner(item: {
   id?: string;
   link_url?: string | null;
   image_url?: string | null;
+  is_demo?: boolean | null;
 }): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
   if (item.id && item.id.startsWith('slide-')) return true;
   if (item.link_url && DEMO_BANNER_LINK_SET.has(item.link_url)) return true;
   if (item.image_url && DEMO_BANNER_IMG_SET.has(item.image_url)) return true;
   return false;
+}
+
+export function isDemoCoupon(item: {
+  code?: string | null;
+  is_demo?: boolean | null;
+}): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
+  return Boolean(item.code && DEMO_COUPON_SET.has(item.code.trim().toUpperCase()));
+}
+
+export function isDemoReview(item: {
+  id?: string;
+  customer_name?: string | null;
+  comment?: string | null;
+  is_demo?: boolean | null;
+}): boolean {
+  if (item.is_demo === true) return true;
+  if (item.is_demo === false) return false;
+  if (item.id && item.id.startsWith('demo-')) return true;
+  if (!item.customer_name) return false;
+  return DEMO_SAMPLE_REVIEWS.some(
+    (sig) =>
+      sig.customer_name === item.customer_name &&
+      (sig.comment === (item.comment ?? '') || !item.comment),
+  );
 }

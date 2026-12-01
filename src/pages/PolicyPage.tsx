@@ -43,7 +43,8 @@ const POLICY_FALLBACK_COPY: Record<
 export const PolicyPage: React.FC<PolicyPageProps> = ({ slug, fallbackTitleKey }) => {
   const { t } = useTranslation();
   const { lang, localizedPath, tField } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
   const [page, setPage] = useState<PageContent | null>(null);
   const [loading, setLoading] = useState(true);
   const [heroImgError, setHeroImgError] = useState(false);
@@ -89,7 +90,9 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ slug, fallbackTitleKey }
   const pageTitle = `${title} — ${storeDisplayName}`;
   const pageDescription = cleanMetaDescription(body);
   const ogImageUrl =
-    slug === 'about' ? EDITORIAL_DEMO_IMAGES.aboutHero : `${siteOrigin}/pwa-512x512.png`;
+    slug === 'about' && showDemoData
+      ? EDITORIAL_DEMO_IMAGES.aboutHero
+      : `${siteOrigin}/pwa-512x512.png`;
 
   const breadcrumbJsonLd = useMemo(
     () =>
@@ -158,7 +161,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ slug, fallbackTitleKey }
             <>
               <h1 className="text-2xl font-bold text-[#0F1A2C] sm:text-3xl">{title}</h1>
 
-              {slug === 'about' && !heroImgError && (
+              {slug === 'about' && showDemoData && !heroImgError && (
                 <div className="mt-5 aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[#17263E]/10 bg-[#F5F7FA]">
                   <img
                     src={EDITORIAL_DEMO_IMAGES.aboutHero}

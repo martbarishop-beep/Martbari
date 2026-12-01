@@ -41,11 +41,12 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  // Supabase Realtime listener for incoming orders
+  // Supabase Realtime listener for incoming orders (only when authenticated with verified staff profile)
   useEffect(() => {
     const client = supabase;
-    if (!client || !user) return;
+    if (!client || !user || !profile) return;
 
     const channel = client
       .channel('admin-realtime-orders')
@@ -73,7 +74,7 @@ export const AdminLayout: React.FC = () => {
     return () => {
       void client.removeChannel(channel);
     };
-  }, [user, showToast, adminLang]);
+  }, [user, profile, showToast, adminLang]);
 
   // Handle route authorization guards
   if (loading) {
@@ -129,12 +130,17 @@ export const AdminLayout: React.FC = () => {
       {/* Sidebar */}
       <AdminSidebar
         isOpen={isSidebarOpen}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         onClose={() => setIsSidebarOpen(false)}
       />
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        <AdminHeader onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)} />
+        <AdminHeader
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+        />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto print:p-0 print:max-w-none">
           <Outlet />
         </main>

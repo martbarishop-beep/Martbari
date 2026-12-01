@@ -20,6 +20,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { isDemoBanner } from '../../config/demoCatalog';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { supabase } from '../../lib/supabase';
 import { clearHomeCache } from '../HomePage';
 import type { Banner } from '../../types/database';
@@ -202,14 +203,19 @@ export const AdminBannersPage: React.FC = () => {
         is_active: isActive,
       };
 
+      const client = supabase;
       if (editingBanner) {
-        const { error } = await supabase
+        const { error } = await client
           .from('banners')
           .update(payload)
           .eq('id', editingBanner.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('banners').insert(payload);
+        const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('banners')
+            .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) }),
+        );
         if (error) throw error;
       }
 

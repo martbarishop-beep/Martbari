@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Heart,
   Menu,
-  Shield,
   ShoppingBag,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +30,7 @@ export const Header: React.FC = () => {
   const { lang, switchLanguage, localizedPath, tField } = useLanguage();
   const { totalItems, openMiniCart } = useCart();
   const { count: wishlistCount } = useWishlist();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -40,7 +39,7 @@ export const Header: React.FC = () => {
 
   const categoriesMenuRef = useRef<HTMLDivElement>(null);
   const topSentinelRef = useRef<HTMLDivElement>(null);
-  const showDemoData = settings.show_demo_data !== false;
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
 
   useEffect(() => {
     const sentinel = topSentinelRef.current;
@@ -244,7 +243,7 @@ export const Header: React.FC = () => {
             <SearchAutocomplete surface="dark" />
           </div>
 
-          {/* Block 4: Utilities (Wishlist, Cart, Language, Install, Admin) */}
+          {/* Block 4: Utilities (Wishlist, Language, Install, Cart at far right) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Wishlist */}
             <Link
@@ -260,27 +259,6 @@ export const Header: React.FC = () => {
                 </span>
               )}
             </Link>
-
-            {/* Cart Button */}
-            <button
-              type="button"
-              onClick={openMiniCart}
-              aria-label={t('nav.cart')}
-              className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-2.5 xl:px-3 text-xs font-semibold text-white hover:border-white/35 hover:bg-white/16 transition-all duration-100 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <ShoppingBag className="h-4 w-4 text-[#FF9D5C] shrink-0" />
-              <span className="hidden xl:inline">{t('nav.cart')}</span>
-              <span
-                className={cn(
-                  'inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums transition-colors duration-100',
-                  totalItems > 0
-                    ? 'bg-[#F47125] text-white'
-                    : 'bg-white/15 text-white/90',
-                )}
-              >
-                {formatNumber(totalItems, lang)}
-              </span>
-            </button>
 
             {/* Language Switcher (BN | EN) */}
             <div
@@ -316,19 +294,26 @@ export const Header: React.FC = () => {
               <PWAInstallButton />
             </div>
 
-            {/* Far-Right Corner: Admin Panel Login (icon-only below 1280px, full label at xl+) */}
-            <div className="ml-0.5 border-l border-white/15 pl-1.5 sm:pl-2 shrink-0">
-              <Link
-                to="/admin/login"
-                rel="nofollow"
-                title={lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}
-                aria-label="Admin Panel Login"
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 xl:px-3.5 text-xs font-semibold text-white hover:border-[#F47125] hover:bg-[#F47125] transition-colors duration-100 active:scale-95 whitespace-nowrap shrink-0"
+            {/* Cart Button (Far Right) */}
+            <button
+              type="button"
+              onClick={openMiniCart}
+              aria-label={t('nav.cart')}
+              className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-2.5 xl:px-3 text-xs font-semibold text-white hover:border-white/35 hover:bg-white/16 transition-all duration-100 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ShoppingBag className="h-4 w-4 text-[#FF9D5C] shrink-0" />
+              <span className="hidden xl:inline">{t('nav.cart')}</span>
+              <span
+                className={cn(
+                  'inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums transition-colors duration-100',
+                  totalItems > 0
+                    ? 'bg-[#F47125] text-white'
+                    : 'bg-white/15 text-white/90',
+                )}
               >
-                <Shield className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden xl:inline">{t('nav.adminLogin')}</span>
-              </Link>
-            </div>
+                {formatNumber(totalItems, lang)}
+              </span>
+            </button>
           </div>
         </div>
 

@@ -19,8 +19,10 @@ import { ShoppableHero, type ShoppableHeroSlide } from '../components/ShoppableH
 import { EmptyState, ErrorState, Skeleton } from '../components/ui';
 import {
   isDemoBanner,
+  isDemoBrand,
   isDemoCategory,
   isDemoProduct,
+  isDemoReview,
 } from '../config/demoCatalog';
 import {
   CATEGORY_DEMO_IMAGES,
@@ -35,10 +37,10 @@ import { theme } from '../config/theme';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import {
-  PRODUCT_CARD_COLUMNS,
   getCachedActiveBrands,
   getCachedActiveCategories,
 } from '../lib/categoryCache';
+import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { buildResponsiveCardSources } from '../lib/imageUrls';
 import {
   buildOrganizationAndWebsiteGraph,
@@ -207,12 +209,14 @@ const ProductGridSkeleton: React.FC = () => (
 export const HomePage: React.FC = () => {
   const { t } = useTranslation();
   const { lang, localizedPath } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
   const navigate = useNavigate();
 
-  const showDemoData = settings.show_demo_data !== false;
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
 
-  const [initialCache] = useState<CachedHomePayload | null>(() => readHomeCache(showDemoData));
+  const [initialCache] = useState<CachedHomePayload | null>(() =>
+    settingsLoading ? null : readHomeCache(settings.show_demo_data !== false),
+  );
   const [banners, setBanners] = useState<Banner[]>(() => initialCache?.banners ?? []);
   const [categories, setCategories] = useState<Category[]>(() => initialCache?.categories ?? []);
   const [brandsMap, setBrandsMap] = useState<Map<string, Brand>>(() => {
@@ -228,7 +232,7 @@ export const HomePage: React.FC = () => {
   );
   const [reviews, setReviews] = useState<Review[]>(() => initialCache?.reviews ?? []);
 
-  const [loading, setLoading] = useState<boolean>(() => !initialCache);
+  const [loading, setLoading] = useState<boolean>(() => settingsLoading || !initialCache);
   const [hasError, setHasError] = useState(false);
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -272,6 +276,11 @@ export const HomePage: React.FC = () => {
 
   const loadHomeData = useCallback(
     async (forceRefresh = false) => {
+      if (settingsLoading) {
+        setLoading(true);
+        return;
+      }
+
       if (!supabase) {
         if (showDemoData) {
           const { buildFallbackDemoProducts } = await import('../config/demoFallbackProducts');
@@ -281,7 +290,9 @@ export const HomePage: React.FC = () => {
         }
         setBanners([]);
         setCategories([]);
+        setBrandsMap(new Map());
         setReviews([]);
+        setReviewsStatsMap(new Map());
         setLoading(false);
         return;
       }
@@ -289,14 +300,16 @@ export const HomePage: React.FC = () => {
       if (!forceRefresh) {
         const cached = readHomeCache(showDemoData);
         if (cached) {
-          setBanners(cached.banners);
-          setCategories(cached.categories);
+          setBanners(cached.banners.filter((b) => showDemoData || !isDemoBanner(b)));
+          setCategories(cached.categories.filter((c) => showDemoData || !isDemoCategory(c)));
           const cachedBMap = new Map<string, Brand>();
-          cached.brands.forEach((b) => cachedBMap.set(b.id, b));
+          cached.brands
+            .filter((b) => showDemoData || !isDemoBrand(b))
+            .forEach((b) => cachedBMap.set(b.id, b));
           setBrandsMap(cachedBMap);
-          setReviews(cached.reviews);
+          setReviews(cached.reviews.filter((r) => showDemoData || !isDemoReview(r)));
           setReviewsStatsMap(new Map(cached.reviewStatsEntries));
-          setCatalogProducts(cached.catalogProducts);
+          setCatalogProducts(cached.catalogProducts.filter((p) => showDemoData || !isDemoProduct(p)));
           setLoading(false);
           return;
         }
@@ -305,6 +318,7 @@ export const HomePage: React.FC = () => {
       setLoading(true);
       setHasError(false);
       try {
+        const client = supabase;
         const [
           { data: bannerData, error: bannerErr },
           catData,
@@ -312,21 +326,27 @@ export const HomePage: React.FC = () => {
           { data: allProductsData, error: prodErr },
           { data: reviewsData },
         ] = await Promise.all([
-          supabase
+          client
             .from('banners')
             .select('*')
             .eq('is_active', true)
             .order('sort_order', { ascending: true }),
           getCachedActiveCategories(12),
           getCachedActiveBrands(),
-          supabase
-            .from('public_products')
-            .select(PRODUCT_CARD_COLUMNS)
-            .order('created_at', { ascending: false })
-            .limit(32),
-          supabase
+          runPublicProductsQuery<PublicProduct>(async (cols, filterReal) => {
+            let q = client.from('public_products').select(cols);
+            if (filterReal) {
+              q = q.eq('is_demo', false);
+            }
+            const res = await q.order('created_at', { ascending: false }).limit(32);
+            return {
+              data: res.data as PublicProduct[] | null,
+              error: res.error,
+            };
+          }, !showDemoData),
+          client
             .from('reviews')
-            .select('id, product_id, customer_name, rating, comment, is_approved, created_at')
+            .select('*')
             .eq('is_approved', true)
             .order('created_at', { ascending: false })
             .limit(36),
@@ -347,11 +367,13 @@ export const HomePage: React.FC = () => {
         const catSlugById = new Map<string, string>();
         catList.forEach((c) => catSlugById.set(c.id, c.slug));
 
+        const filteredBrands = brandData.filter((b) => showDemoData || !isDemoBrand(b));
         const bMap = new Map<string, Brand>();
-        brandData.forEach((b) => bMap.set(b.id, b));
+        filteredBrands.forEach((b) => bMap.set(b.id, b));
         setBrandsMap(bMap);
 
         const rawProds = (allProductsData ?? []) as unknown as PublicProduct[];
+        const demoProdIds = new Set(rawProds.filter((p) => isDemoProduct(p)).map((p) => p.id));
         const prods = rawProds.filter((p) => showDemoData || !isDemoProduct(p));
 
         // Fetch any hero-linked products via banners.product_id missing from the initial 32 rows
@@ -361,27 +383,34 @@ export const HomePage: React.FC = () => {
           .filter((pid): pid is string => Boolean(pid && !existingIds.has(pid)));
 
         if (missingBannerProductIds.length > 0) {
-          const { data: extraProds } = await supabase
-            .from('public_products')
-            .select(PRODUCT_CARD_COLUMNS)
-            .in('id', missingBannerProductIds);
+          const { data: extraProds } = await runPublicProductsQuery<PublicProduct>(
+            async (cols, filterReal) => {
+              let q = client.from('public_products').select(cols).in('id', missingBannerProductIds);
+              if (filterReal) {
+                q = q.eq('is_demo', false);
+              }
+              const res = await q;
+              return { data: res.data as PublicProduct[] | null, error: res.error };
+            },
+            !showDemoData,
+          );
           if (extraProds) {
-            (extraProds as unknown as PublicProduct[]).forEach((ep) => {
+            extraProds.forEach((ep) => {
               if (showDemoData || !isDemoProduct(ep)) {
                 prods.push(ep);
+              } else {
+                demoProdIds.add(ep.id);
               }
             });
           }
         }
-
-        const allowedProdIds = new Set(prods.map((p) => p.id));
 
         let nextReviews: Review[] = [];
         let nextStats = new Map<string, ProductReviewStats>();
 
         if (reviewsData) {
           const allRevs = (reviewsData as Review[]).filter(
-            (rev) => showDemoData || allowedProdIds.has(rev.product_id),
+            (rev) => showDemoData || (!isDemoReview(rev) && !demoProdIds.has(rev.product_id)),
           );
           nextReviews = allRevs.slice(0, 6);
 
@@ -408,7 +437,7 @@ export const HomePage: React.FC = () => {
         let finalCatalog: StorefrontProduct[] = [];
         if (prods.length > 0) {
           const ids = prods.map((p) => p.id);
-          const { data: imgData } = await supabase
+          const { data: imgData } = await client
             .from('product_images')
             .select('product_id, image_url, sort_order')
             .in('product_id', ids)
@@ -443,7 +472,7 @@ export const HomePage: React.FC = () => {
         writeHomeCache(showDemoData, {
           banners: filteredBanners,
           categories: catList,
-          brands: brandData,
+          brands: filteredBrands,
           reviews: nextReviews,
           reviewStatsEntries: Array.from(nextStats.entries()),
           catalogProducts: finalCatalog,
@@ -454,7 +483,7 @@ export const HomePage: React.FC = () => {
         setLoading(false);
       }
     },
-    [showDemoData],
+    [showDemoData, settingsLoading],
   );
 
   useEffect(() => {
@@ -724,12 +753,14 @@ export const HomePage: React.FC = () => {
       </Helmet>
 
       <div className="w-full overflow-x-clip bg-[#FAF8F5] pt-3 pb-8 md:pt-5 md:pb-12 space-y-4 sm:space-y-5 md:space-y-6">
-        {/* HERO: SLIM-FIT SLIDESHOW COVER */}
-        <ShoppableHero
-          slides={heroSlides}
-          storeDisplayName={storeDisplayName}
-          prefersReducedMotion={prefersReducedMotion}
-        />
+        {/* HERO: SLIM-FIT SLIDESHOW COVER (hidden cleanly when demo mode is OFF and no real banners exist) */}
+        {(showDemoData || heroSlides.length > 0) && (
+          <ShoppableHero
+            slides={heroSlides}
+            storeDisplayName={storeDisplayName}
+            prefersReducedMotion={prefersReducedMotion}
+          />
+        )}
 
         {/* 1. TRUST STRIP (4 COMPACT ITEMS) */}
         <HomeTrustStrip />
@@ -777,191 +808,181 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* 4. ONE WIDE PROMO BANNER (1 IMAGE, TITLE, 1 BUTTON) */}
-        <LazySection
-          minHeightClassName="min-h-[280px]"
-          fallback={
+        {/* 4. ONE WIDE PROMO BANNER (Demo Campaign Section — shown only when demo data is ON) */}
+        {showDemoData && (
+          <LazySection
+            minHeightClassName="min-h-[280px]"
+            fallback={
+              <section className="w-full">
+                <div className={theme.layout.containerClass}>
+                  <div
+                    style={{ backgroundColor: theme.colors.sectionNavyTint }}
+                    className={theme.layout.homeSectionBoxClass}
+                  >
+                    <Skeleton className="h-[220px] w-full rounded-[16px]" />
+                  </div>
+                </div>
+              </section>
+            }
+          >
             <section className="w-full">
               <div className={theme.layout.containerClass}>
                 <div
                   style={{ backgroundColor: theme.colors.sectionNavyTint }}
                   className={theme.layout.homeSectionBoxClass}
                 >
-                  <Skeleton className="h-[220px] w-full rounded-[16px]" />
+                  <div
+                    style={{ boxShadow: theme.shadows.card }}
+                    className="grid grid-cols-1 items-center gap-5 overflow-hidden rounded-[16px] border border-[#17263E]/10 bg-white p-4 md:grid-cols-12 md:gap-8 md:p-7"
+                  >
+                    <div className="md:col-span-5 overflow-hidden rounded-[12px] bg-[#EEF3FA] aspect-[16/10]">
+                      {promoSources.src ? (
+                        <picture className="block h-full w-full">
+                          {promoSources.avifSrcSet && (
+                            <source
+                              type="image/avif"
+                              srcSet={promoSources.avifSrcSet}
+                              sizes={promoSources.sizes}
+                            />
+                          )}
+                          {promoSources.webpSrcSet && (
+                            <source
+                              type="image/webp"
+                              srcSet={promoSources.webpSrcSet}
+                              sizes={promoSources.sizes}
+                            />
+                          )}
+                          <img
+                            src={promoSources.src}
+                            alt={t('home.promoTitle')}
+                            width={520}
+                            height={325}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
+                          />
+                        </picture>
+                      ) : (
+                        <div className="h-full w-full bg-gradient-to-br from-[#17263E] to-[#243B61]" />
+                      )}
+                    </div>
+
+                    <div className="md:col-span-7 flex flex-col items-start min-w-0">
+                      <p className="text-xs font-bold tracking-wide text-[#D95F18]">
+                        {t('home.promoEyebrow')}
+                      </p>
+                      <h2 className="mt-1.5 py-0.5 text-[22px] md:text-[28px] font-bold leading-[1.42] text-[#0F1A2C]">
+                        {t('home.promoTitle')}
+                      </h2>
+                      <p className="mt-2.5 text-sm md:text-base leading-relaxed text-[#5B6577] max-w-xl">
+                        {t('home.promoSubtitle')}
+                      </p>
+                      <Link
+                        to={localizedPath('/shop?on_sale=true')}
+                        className={cn(theme.buttons.primary, 'mt-5 min-h-[44px] px-6 text-sm')}
+                      >
+                        {t('home.promoCta')}
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
-          }
-        >
-          <section className="w-full">
-            <div className={theme.layout.containerClass}>
-              <div
-                style={{ backgroundColor: theme.colors.sectionNavyTint }}
-                className={theme.layout.homeSectionBoxClass}
-              >
-                <div
-                  style={{ boxShadow: theme.shadows.card }}
-                  className="grid grid-cols-1 items-center gap-5 overflow-hidden rounded-[16px] border border-[#17263E]/10 bg-white p-4 md:grid-cols-12 md:gap-8 md:p-7"
-                >
-                  <div className="md:col-span-5 overflow-hidden rounded-[12px] bg-[#EEF3FA] aspect-[16/10]">
-                    {promoSources.src ? (
-                      <picture className="block h-full w-full">
-                        {promoSources.avifSrcSet && (
-                          <source
-                            type="image/avif"
-                            srcSet={promoSources.avifSrcSet}
-                            sizes={promoSources.sizes}
-                          />
-                        )}
-                        {promoSources.webpSrcSet && (
-                          <source
-                            type="image/webp"
-                            srcSet={promoSources.webpSrcSet}
-                            sizes={promoSources.sizes}
-                          />
-                        )}
-                        <img
-                          src={promoSources.src}
-                          alt={t('home.promoTitle')}
-                          width={520}
-                          height={325}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
-                      </picture>
-                    ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-[#17263E] to-[#243B61]" />
-                    )}
-                  </div>
-
-                  <div className="md:col-span-7 flex flex-col items-start min-w-0">
-                    <p className="text-xs font-bold tracking-wide text-[#D95F18]">
-                      {t('home.promoEyebrow')}
-                    </p>
-                    <h2 className="mt-1.5 py-0.5 text-[22px] md:text-[28px] font-bold leading-[1.42] text-[#0F1A2C]">
-                      {t('home.promoTitle')}
-                    </h2>
-                    <p className="mt-2.5 text-sm md:text-base leading-relaxed text-[#5B6577] max-w-xl">
-                      {t('home.promoSubtitle')}
-                    </p>
-                    <Link
-                      to={localizedPath('/shop?on_sale=true')}
-                      className={cn(theme.buttons.primary, 'mt-5 min-h-[44px] px-6 text-sm')}
-                    >
-                      {t('home.promoCta')}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </LazySection>
+          </LazySection>
+        )}
 
         {/* 5. NEW ARRIVALS (8 ITEMS) */}
-        <LazySection
-          minHeightClassName="min-h-[420px]"
-          fallback={
+        {(loading || newArrivals.length > 0) && (
+          <LazySection
+            minHeightClassName="min-h-[420px]"
+            fallback={
+              <section className="w-full">
+                <div className={theme.layout.containerClass}>
+                  <div className={cn(theme.layout.homeSectionBoxClass, 'bg-[#FAF8F5]')}>
+                    <Skeleton className="h-8 w-56 rounded" />
+                    <ProductGridSkeleton />
+                  </div>
+                </div>
+              </section>
+            }
+          >
             <section className="w-full">
               <div className={theme.layout.containerClass}>
                 <div className={cn(theme.layout.homeSectionBoxClass, 'bg-[#FAF8F5]')}>
-                  <Skeleton className="h-8 w-56 rounded" />
-                  <ProductGridSkeleton />
+                  <HomeSectionHeader
+                    eyebrow={t('home.newArrivalsEyebrow')}
+                    title={t('home.newArrivalsTitle')}
+                    subtitle={t('home.newArrivalsSubtitle')}
+                    viewAllTo={localizedPath('/shop?sort=newest')}
+                    viewAllLabel={t('home.viewAll')}
+                  />
+
+                  {loading ? (
+                    <ProductGridSkeleton />
+                  ) : (
+                    <div className="mt-5 md:mt-7">
+                      <ProductShelf
+                        products={newArrivals}
+                        brandsMap={brandsMap}
+                        reviewsStatsMap={reviewsStatsMap}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </section>
-          }
-        >
-          <section className="w-full">
-            <div className={theme.layout.containerClass}>
-              <div className={cn(theme.layout.homeSectionBoxClass, 'bg-[#FAF8F5]')}>
-                <HomeSectionHeader
-                  eyebrow={t('home.newArrivalsEyebrow')}
-                  title={t('home.newArrivalsTitle')}
-                  subtitle={t('home.newArrivalsSubtitle')}
-                  viewAllTo={localizedPath('/shop?sort=newest')}
-                  viewAllLabel={t('home.viewAll')}
-                />
-
-                {loading ? (
-                  <ProductGridSkeleton />
-                ) : newArrivals.length === 0 ? (
-                  <div className="mt-5 md:mt-7">
-                    <EmptyState
-                      description={t('home.noSectionProducts')}
-                      actionLabel={t('hero.primaryCta')}
-                      onAction={() => navigate(localizedPath('/shop'))}
-                    />
-                  </div>
-                ) : (
-                  <div className="mt-5 md:mt-7">
-                    <ProductShelf
-                      products={newArrivals}
-                      brandsMap={brandsMap}
-                      reviewsStatsMap={reviewsStatsMap}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        </LazySection>
+          </LazySection>
+        )}
 
         {/* 6. BEST SELLERS (8 ITEMS) */}
-        <LazySection
-          minHeightClassName="min-h-[420px]"
-          fallback={
+        {(loading || bestSellers.length > 0) && (
+          <LazySection
+            minHeightClassName="min-h-[420px]"
+            fallback={
+              <section className="w-full">
+                <div className={theme.layout.containerClass}>
+                  <div
+                    style={{ backgroundColor: theme.colors.sectionOrangeTint }}
+                    className={theme.layout.homeSectionBoxClass}
+                  >
+                    <Skeleton className="h-8 w-56 rounded" />
+                    <ProductGridSkeleton />
+                  </div>
+                </div>
+              </section>
+            }
+          >
             <section className="w-full">
               <div className={theme.layout.containerClass}>
                 <div
                   style={{ backgroundColor: theme.colors.sectionOrangeTint }}
                   className={theme.layout.homeSectionBoxClass}
                 >
-                  <Skeleton className="h-8 w-56 rounded" />
-                  <ProductGridSkeleton />
+                  <HomeSectionHeader
+                    eyebrow={t('home.bestSellersEyebrow')}
+                    title={t('home.bestSellersTitle')}
+                    subtitle={t('home.bestSellersSubtitle')}
+                    viewAllTo={localizedPath('/shop?sort=popular')}
+                    viewAllLabel={t('home.viewAll')}
+                  />
+
+                  {loading ? (
+                    <ProductGridSkeleton />
+                  ) : (
+                    <div className="mt-5 md:mt-7">
+                      <ProductShelf
+                        products={bestSellers}
+                        brandsMap={brandsMap}
+                        reviewsStatsMap={reviewsStatsMap}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </section>
-          }
-        >
-          <section className="w-full">
-            <div className={theme.layout.containerClass}>
-              <div
-                style={{ backgroundColor: theme.colors.sectionOrangeTint }}
-                className={theme.layout.homeSectionBoxClass}
-              >
-                <HomeSectionHeader
-                  eyebrow={t('home.bestSellersEyebrow')}
-                  title={t('home.bestSellersTitle')}
-                  subtitle={t('home.bestSellersSubtitle')}
-                  viewAllTo={localizedPath('/shop?sort=popular')}
-                  viewAllLabel={t('home.viewAll')}
-                />
-
-                {loading ? (
-                  <ProductGridSkeleton />
-                ) : bestSellers.length === 0 ? (
-                  <div className="mt-5 md:mt-7">
-                    <EmptyState
-                      description={t('home.noSectionProducts')}
-                      actionLabel={t('hero.primaryCta')}
-                      onAction={() => navigate(localizedPath('/shop'))}
-                    />
-                  </div>
-                ) : (
-                  <div className="mt-5 md:mt-7">
-                    <ProductShelf
-                      products={bestSellers}
-                      brandsMap={brandsMap}
-                      reviewsStatsMap={reviewsStatsMap}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        </LazySection>
+          </LazySection>
+        )}
 
         {/* 7. WHY MARTBARI (4 ICON CARDS) */}
         <LazySection minHeightClassName="min-h-[260px]">

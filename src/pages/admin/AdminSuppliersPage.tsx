@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -120,14 +121,19 @@ export const AdminSuppliersPage: React.FC = () => {
         is_active: isActive,
       };
 
+      const client = supabase;
       if (editingSupplier) {
-        const { error } = await supabase
+        const { error } = await client
           .from('suppliers')
           .update(payload)
           .eq('id', editingSupplier.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('suppliers').insert(payload);
+        const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('suppliers')
+            .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) }),
+        );
         if (error) throw error;
       }
 

@@ -24,7 +24,7 @@ import { ProductImage } from '../components/ProductImage';
 import { ProductShelf } from '../components/ProductShelf';
 import type { ProductReviewStats, StorefrontProduct } from '../components/QuickViewModal';
 import { Badge, Breadcrumb, Button, ErrorState, Input, Skeleton, Textarea } from '../components/ui';
-import { isDemoProduct } from '../config/demoCatalog';
+import { isDemoBrand, isDemoProduct, isDemoReview } from '../config/demoCatalog';
 import { PRODUCT_DEMO_IMAGES_BY_SLUG } from '../config/demoImages';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -67,8 +67,8 @@ export const ProductDetailPage: React.FC = () => {
   const { addItem } = useCart();
   const { showToast } = useToast();
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const { settings } = useSettings();
-  const showDemoData = settings.show_demo_data !== false;
+  const { settings, loading: settingsLoading } = useSettings();
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
 
   const [product, setProduct] = useState<ProductWithMeta | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
@@ -114,6 +114,9 @@ export const ProductDetailPage: React.FC = () => {
     let active = true;
 
     async function loadProduct() {
+      if (settingsLoading) {
+        return;
+      }
       if (!slug || !supabase) {
         setLoading(false);
         return;
@@ -190,17 +193,24 @@ export const ProductDetailPage: React.FC = () => {
             : imgList.map(() => ({}));
         const variantList = (variantsData as PublicProductVariant[] | null) ?? [];
 
+        const rawBrand = (brandData?.data as Brand | null) ?? null;
+        const rawCategory = (categoryData?.data as Category | null) ?? null;
+
         const populated: ProductWithMeta = {
           ...currentProd,
           images: imgList,
           imageAlts,
           variants: variantList,
-          brand: (brandData?.data as Brand | null) ?? null,
-          category: (categoryData?.data as Category | null) ?? null,
+          brand: rawBrand && (showDemoData || !isDemoBrand(rawBrand)) ? rawBrand : null,
+          category: rawCategory,
         };
 
         setProduct(populated);
-        if (reviewsData) setReviews(reviewsData as Review[]);
+        if (reviewsData) {
+          setReviews(
+            (reviewsData as Review[]).filter((r) => showDemoData || !isDemoReview(r)),
+          );
+        }
 
         // Auto-select first variant if available
         if (variantList.length > 0) {

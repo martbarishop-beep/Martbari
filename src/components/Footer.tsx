@@ -1,5 +1,5 @@
 import React from 'react';
-import { Facebook, Instagram, Mail, Phone, Shield, Truck, Youtube } from 'lucide-react';
+import { Facebook, Instagram, Mail, Phone, Truck, Youtube } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { STORE_DEFAULTS } from '../config/constants';
@@ -229,16 +229,6 @@ export const Footer: React.FC = () => {
             </p>
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="leading-[1.5] text-white/65">{t('brand.tagline')}</span>
-              <span aria-hidden="true" className="h-3 w-px bg-white/15" />
-              <Link
-                to="/admin/login"
-                rel="nofollow"
-                aria-label="Admin Login"
-                title={t('nav.adminLogin')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-white/12 bg-white/[0.05] text-white/60 hover:border-[#F47125] hover:bg-[#F47125] hover:text-white transition-colors duration-150"
-              >
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
             </div>
           </div>
         </div>

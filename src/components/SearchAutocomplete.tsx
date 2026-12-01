@@ -6,6 +6,7 @@ import { isDemoCategory, isDemoProduct } from '../config/demoCatalog';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import { getCachedActiveCategories } from '../lib/categoryCache';
+import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import type { Category, ProductImage as DbProductImage, PublicProduct } from '../types';
@@ -65,11 +66,11 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
 }) => {
   const { t } = useTranslation();
   const { lang, localizedPath, tField, formatPrice } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
   const navigate = useNavigate();
 
   const listboxId = useId();
-  const showDemoData = settings.show_demo_data !== false;
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResultItem[]>([]);
@@ -127,15 +128,29 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
       const cacheKey = `${rawTerm.trim().toLowerCase()}::${showDemoData ? '1' : '0'}`;
 
       try {
-        const { data, error } = await supabase
-          .from('public_products')
-          .select('id, name_bn, name_en, slug, sku, price, sale_price, stock, track_stock, is_featured')
-          .or(
-            `name_bn.ilike.%${safeTerm}%,name_en.ilike.%${safeTerm}%,sku.ilike.%${safeTerm}%`,
-          )
-          .order('is_featured', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(12);
+        const client = supabase;
+        const { data, error } = await runPublicProductsQuery<PublicProduct>(
+          async (cols, filterReal) => {
+            let query = client
+              .from('public_products')
+              .select(cols)
+              .or(
+                `name_bn.ilike.%${safeTerm}%,name_en.ilike.%${safeTerm}%,sku.ilike.%${safeTerm}%`,
+              );
+            if (filterReal) {
+              query = query.eq('is_demo', false);
+            }
+            const res = await query
+              .order('is_featured', { ascending: false })
+              .order('created_at', { ascending: false })
+              .limit(12);
+            return {
+              data: res.data as PublicProduct[] | null,
+              error: res.error,
+            };
+          },
+          !showDemoData,
+        );
 
         if (seq !== requestSeqRef.current) return;
 
@@ -145,7 +160,7 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
           return;
         }
 
-        const filteredProds = ((data as PublicProduct[] | null) ?? [])
+        const filteredProds = (data ?? [])
           .filter((p) => showDemoData || !isDemoProduct(p))
           .slice(0, MAX_SUGGESTIONS);
 

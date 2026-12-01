@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, Shield } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
@@ -126,15 +126,6 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
             </button>
           </div>
         </div>
-
-        <NavLink
-          to="/admin/login"
-          onClick={onClose}
-          className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#17263E]/15 bg-[#F8FAFC] px-4 text-sm font-semibold text-[#17263E] hover:bg-[#17263E] hover:text-white transition-colors duration-100"
-        >
-          <Shield className="h-4 w-4" />
-          <span>{lang === 'bn' ? 'অ্যাডমিন প্যানেল লগইন' : 'Admin Panel Login'}</span>
-        </NavLink>
       </div>
     </Drawer>
   );

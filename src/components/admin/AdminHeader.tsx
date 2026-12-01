@@ -17,9 +17,11 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 import type { Order, PublicProduct } from '../../types';
+import { AdminBrandLogo } from './AdminBrandLogo';
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;
+  isSidebarCollapsed?: boolean;
 }
 
 const ROUTE_TITLE_KEYS: Array<{ prefix: string; key: string; exact?: boolean }> = [
@@ -50,7 +52,10 @@ const ROUTE_TITLE_KEYS: Array<{ prefix: string; key: string; exact?: boolean }> 
   { prefix: '/admin/demo-data', key: 'nav.demoData' },
 ];
 
-export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => {
+export const AdminHeader: React.FC<AdminHeaderProps> = ({
+  onToggleSidebar,
+  isSidebarCollapsed = false,
+}) => {
   const { profile, role, signOut } = useAdminAuth();
   const { adminLang, setAdminLang, at, tAdminField } = useAdminLanguage();
   const navigate = useNavigate();
@@ -227,6 +232,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
         >
           <Menu className="h-5 w-5" />
         </button>
+
+        {/* Topbar Brand Logo (visible on mobile/tablet and when desktop sidebar is collapsed) */}
+        <Link
+          to="/admin"
+          aria-label="MartBari Admin"
+          className={cn(
+            'items-center shrink-0',
+            isSidebarCollapsed ? 'inline-flex' : 'inline-flex lg:hidden',
+          )}
+        >
+          <AdminBrandLogo tone="light" iconOnly iconSizeClassName="h-8 w-8" />
+        </Link>
 
         {/* Contextual Route Label */}
         <div className="hidden xl:flex items-center gap-2 border-r border-[#17263E]/10 pr-4 shrink-0">

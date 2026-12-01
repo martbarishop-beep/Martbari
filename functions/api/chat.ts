@@ -1,7 +1,12 @@
 import { GoogleGenAI, Type, type FunctionDeclaration } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 import { resolveSiteOrigin, type CfPagesContext, type CfEnv } from '../_lib/seo-data';
-import { DEMO_CATEGORIES, DEMO_PRODUCTS } from '../../src/config/demoCatalog';
+import {
+  DEMO_CATEGORIES,
+  DEMO_PRODUCTS,
+  isDemoCategory,
+  isDemoProduct,
+} from '../../src/config/demoCatalog';
 import { PRODUCT_DEMO_IMAGES_BY_SLUG } from '../../src/config/demoImages';
 
 // In-memory sliding-window rate limiter (10 requests per minute per IP)
@@ -159,22 +164,42 @@ async function loadCatalogAndSettings(env: CfEnv): Promise<{
         auth: { persistSession: false },
       });
 
-      const [productsRes, categoriesRes, settingsRes, imagesRes] = await Promise.all([
-        supabase
-          .from('public_products')
-          .select(
-            'id, name_bn, name_en, slug, price, sale_price, sale_starts_at, sale_ends_at, stock, track_stock, short_desc_bn, short_desc_en, category_id',
-          )
-          .eq('is_active', true)
-          .limit(100),
-        supabase.from('categories').select('id, name_bn, name_en').eq('is_active', true),
-        supabase
-          .from('settings')
-          .select(
-            'phone, email, delivery_charge_dhaka, delivery_charge_outside, free_delivery_above',
-          )
-          .eq('id', 1)
-          .maybeSingle(),
+      const settingsPrimary = await supabase
+        .from('settings')
+        .select(
+          'phone, email, delivery_charge_dhaka, delivery_charge_outside, free_delivery_above, show_demo_data',
+        )
+        .eq('id', 1)
+        .maybeSingle();
+
+      const settingsRow = settingsPrimary.error
+        ? (
+            await supabase
+              .from('settings')
+              .select('phone, email, delivery_charge_dhaka, delivery_charge_outside, free_delivery_above')
+              .eq('id', 1)
+              .maybeSingle()
+          ).data
+        : settingsPrimary.data;
+
+      const showDemoData = (settingsRow as { show_demo_data?: boolean } | null)?.show_demo_data !== false;
+
+      const productColsWithDemo =
+        'id, name_bn, name_en, slug, sku, price, sale_price, sale_starts_at, sale_ends_at, stock, track_stock, short_desc_bn, short_desc_en, category_id, is_demo';
+      const productColsLegacy =
+        'id, name_bn, name_en, slug, sku, price, sale_price, sale_starts_at, sale_ends_at, stock, track_stock, short_desc_bn, short_desc_en, category_id';
+
+      const [productsPrimary, categoriesPrimary, imagesRes] = await Promise.all([
+        (async () => {
+          let q = supabase
+            .from('public_products')
+            .select(productColsWithDemo)
+            .eq('is_active', true)
+            .limit(100);
+          if (!showDemoData) q = q.eq('is_demo', false);
+          return q;
+        })(),
+        supabase.from('categories').select('id, name_bn, name_en, slug, is_demo').eq('is_active', true),
         supabase
           .from('product_images')
           .select('product_id, image_url, sort_order')
@@ -182,9 +207,31 @@ async function loadCatalogAndSettings(env: CfEnv): Promise<{
           .limit(200),
       ]);
 
+      const productsRows = productsPrimary.error
+        ? (
+            await supabase
+              .from('public_products')
+              .select(productColsLegacy)
+              .eq('is_active', true)
+              .limit(100)
+          ).data
+        : productsPrimary.data;
+
+      const categoriesRows = categoriesPrimary.error
+        ? (
+            await supabase
+              .from('categories')
+              .select('id, name_bn, name_en, slug')
+              .eq('is_active', true)
+          ).data
+        : categoriesPrimary.data;
+
       const catMap = new Map<string, { bn: string; en: string }>();
-      (categoriesRes.data || []).forEach((c) => {
-        catMap.set(c.id, { bn: c.name_bn, en: c.name_en });
+      (categoriesRows || []).forEach((c) => {
+        const catObj = c as { id: string; name_bn: string; name_en: string; slug?: string; is_demo?: boolean };
+        if (showDemoData || !isDemoCategory(catObj)) {
+          catMap.set(catObj.id, { bn: catObj.name_bn, en: catObj.name_en });
+        }
       });
 
       const imageMap = new Map<string, string>();
@@ -194,10 +241,44 @@ async function loadCatalogAndSettings(env: CfEnv): Promise<{
         }
       });
 
-      if (productsRes.data && productsRes.data.length > 0) {
-        const catalog: ProductSummary[] = productsRes.data.map((p) => {
+      const liveSettings: StoreSettingsSummary = {
+        phone: settingsRow?.phone || DEFAULT_SETTINGS.phone,
+        email: settingsRow?.email || DEFAULT_SETTINGS.email,
+        delivery_charge_dhaka: Number(settingsRow?.delivery_charge_dhaka ?? 70),
+        delivery_charge_outside: Number(settingsRow?.delivery_charge_outside ?? 130),
+        free_delivery_above: Number(settingsRow?.free_delivery_above ?? 3000),
+      };
+
+      const visibleProducts = (productsRows || []).filter((p) =>
+        showDemoData
+          ? true
+          : !isDemoProduct(p as { id?: string; slug?: string; sku?: string | null; is_demo?: boolean }),
+      );
+
+      if (visibleProducts.length > 0 || !showDemoData) {
+        const catalog: ProductSummary[] = visibleProducts.map((raw) => {
+          const p = raw as {
+            id: string;
+            name_bn: string;
+            name_en: string;
+            slug: string;
+            sku?: string | null;
+            price: number;
+            sale_price: number | null;
+            sale_starts_at?: string | null;
+            sale_ends_at?: string | null;
+            stock: number | null;
+            track_stock: boolean;
+            short_desc_bn: string | null;
+            short_desc_en: string | null;
+            category_id: string | null;
+            is_demo?: boolean;
+          };
           const cat = p.category_id ? catMap.get(p.category_id) : undefined;
-          const fallbackImg = PRODUCT_DEMO_IMAGES_BY_SLUG[p.slug]?.[0] || '/pwa-512x512.png';
+          const fallbackImg = showDemoData
+            ? PRODUCT_DEMO_IMAGES_BY_SLUG[p.slug]?.[0] || '/pwa-512x512.png'
+            : '/pwa-512x512.png';
+          const isDemo = isDemoProduct(p);
           return {
             id: p.id,
             name_bn: p.name_bn,
@@ -214,20 +295,11 @@ async function loadCatalogAndSettings(env: CfEnv): Promise<{
             category_name_bn: cat?.bn || 'সাধারণ',
             category_name_en: cat?.en || 'General',
             image_url: imageMap.get(p.id) || fallbackImg,
-            is_demo: false,
+            is_demo: isDemo,
           };
         });
 
-        const s = settingsRes.data;
-        const settings: StoreSettingsSummary = {
-          phone: s?.phone || DEFAULT_SETTINGS.phone,
-          email: s?.email || DEFAULT_SETTINGS.email,
-          delivery_charge_dhaka: Number(s?.delivery_charge_dhaka ?? 70),
-          delivery_charge_outside: Number(s?.delivery_charge_outside ?? 130),
-          free_delivery_above: Number(s?.free_delivery_above ?? 3000),
-        };
-
-        return { catalog, settings, usingSupabase: true };
+        return { catalog, settings: liveSettings, usingSupabase: true };
       }
     } catch (err) {
       console.warn('Could not query Supabase for AI catalog, falling back to demo catalog:', err);
@@ -571,8 +643,8 @@ async function executePlaceOrder(
           status: 'pending',
           source: 'ai_chat',
           customer_note: args.note
-            ? `[AI Shopping Assistant] ${String(args.note).slice(0, 300)}`
-            : 'Ordered via MartBari AI Shopping Assistant',
+            ? `[MartBari Support] ${String(args.note).slice(0, 300)}`
+            : 'Ordered via MartBari Support',
         })
         .select('id, order_number')
         .single();
@@ -625,7 +697,7 @@ async function executePlaceOrder(
       await supabase.from('order_status_history').insert({
         order_id: orderData.id,
         status: 'pending',
-        note: 'Order placed via MartBari AI Shopping Assistant',
+        note: 'Order placed via MartBari Support',
       });
 
       const finalSuccessMsg = isEn
@@ -667,7 +739,7 @@ async function executePlaceOrder(
     return {
       success: false,
       message: isEn
-        ? 'AI order placement requires SUPABASE_SERVICE_ROLE_KEY on the server. Please order via the website checkout or contact support.'
+        ? 'Online chat order placement requires SUPABASE_SERVICE_ROLE_KEY on the server. Please order via the website checkout or contact MartBari Support.'
         : 'অর্ডার সেভ করার জন্য সার্ভারে SUPABASE_SERVICE_ROLE_KEY কনফিগার করা নেই। অনুগ্রহ করে ওয়েবসাইটের চেকআউট থেকে অর্ডার করুন।',
     };
   }
@@ -745,6 +817,46 @@ function buildGeminiContents(
   return contents;
 }
 
+const BANGLISH_REGEX =
+  /\b(amar|amake|amader|apni|apnar|tumi|tomar|ami|koto|dam|kemon|kothay|kivabe|kobe|keno|konta|kichu|kisu|lagbe|chai|nibo|niben|korbo|koren|korben|korchi|hobe|hobey|hoy|ache|ase|nai|nei|hyan|vaia|bhai|vai|apu|kinbo|kinben|taka|bhalo|valo|sundor|dekhan|pathan|dao|jabe|parbo|parben|bolen|bolun|jante|ekta|duita|tinta|pabo|paben|thikana|nombor)\b/i;
+
+function detectMessageLanguage(
+  latestMessage: string,
+  history: Array<{ role?: string; content?: string }>,
+  fallbackLang: 'bn' | 'en',
+): 'bn' | 'en' {
+  const text = latestMessage.trim();
+  if (!text) return fallbackLang;
+
+  if (/[\u0980-\u09FF]/.test(text)) {
+    return 'bn';
+  }
+
+  if (BANGLISH_REGEX.test(text)) {
+    return 'bn';
+  }
+
+  // For short confirmations like "yes" / "ok" / numbers, preserve the preceding turn's language
+  if (/^(yes|yeah|yep|ok|okay|confirm|sure|done|\d+)$/i.test(text) && history.length > 0) {
+    for (let i = history.length - 1; i >= 0; i -= 1) {
+      const prevContent = String(history[i]?.content || '').trim();
+      if (!prevContent) continue;
+      if (/[\u0980-\u09FF]/.test(prevContent) || BANGLISH_REGEX.test(prevContent)) {
+        return 'bn';
+      }
+      if (/[a-zA-Z]/.test(prevContent)) {
+        return 'en';
+      }
+    }
+  }
+
+  if (/[a-zA-Z]/.test(text)) {
+    return 'en';
+  }
+
+  return fallbackLang;
+}
+
 export async function handleChatRequest(request: Request, env: CfEnv): Promise<Response> {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -798,8 +910,10 @@ export async function handleChatRequest(request: Request, env: CfEnv): Promise<R
   }
 
   const userMessage = String(body.message || '').trim();
+  const rawHistory = Array.isArray(body.history) ? body.history : [];
   const lang: 'bn' | 'en' = body.lang === 'en' ? 'en' : 'bn';
-  const isEn = lang === 'en';
+  const detectedLang = detectMessageLanguage(userMessage, rawHistory, lang);
+  const isEn = detectedLang === 'en';
 
   if (!userMessage) {
     return new Response(
@@ -836,8 +950,8 @@ export async function handleChatRequest(request: Request, env: CfEnv): Promise<R
       JSON.stringify({
         error: 'GEMINI_API_KEY_MISSING',
         reply: isEn
-          ? 'The AI Shopping Assistant is currently unavailable because GEMINI_API_KEY is not configured on the server.'
-          : 'দুঃখিত! সার্ভারে GEMINI_API_KEY সেট করা নেই, তাই এই মুহূর্তে এআই চ্যাট অ্যাসিস্ট্যান্ট বন্ধ রয়েছে। সরাসরি অর্ডারের জন্য আমাদের সাথে যোগাযোগ করুন।',
+          ? 'MartBari Support chat is currently unavailable because GEMINI_API_KEY is not configured on the server.'
+          : 'দুঃখিত! সার্ভারে GEMINI_API_KEY সেট করা নেই, তাই এই মুহূর্তে মার্টবাড়ি সাপোর্ট চ্যাট বন্ধ রয়েছে। সরাসরি অর্ডারের জন্য আমাদের সাথে যোগাযোগ করুন।',
       }),
       { status: 503, headers: corsHeaders },
     );
@@ -849,11 +963,12 @@ export async function handleChatRequest(request: Request, env: CfEnv): Promise<R
 
   const catalogTextLines = catalog.map((p) => {
     const activePrice = computeActivePrice(p);
-    const productLink = `${siteOrigin}/${lang}/product/${p.slug}`;
+    const productLink = `${siteOrigin}/${detectedLang}/product/${p.slug}`;
     return `- [ID: ${p.id} | Slug: ${p.slug} | URL: ${productLink}] ${p.name_bn} / ${p.name_en} | Category: ${p.category_name_bn} (${p.category_name_en}) | Price: ৳${activePrice} (Regular: ৳${p.price}) | Stock: ${p.stock} | Desc: ${p.short_desc_bn || p.short_desc_en}`;
   });
 
-  const systemInstruction = `You are MartBari's official AI Shopping Assistant (মার্টবাড়ি শপিং অ্যাসিস্ট্যান্ট).
+  const systemInstruction = `You are MartBari Support (মার্টবাড়ি সাপোর্ট), the official customer support representative for MartBari.
+Always introduce and refer to yourself strictly as "MartBari Support" (when replying in English) or "মার্টবাড়ি সাপোর্ট" (when replying in Bengali). Never use any generic bot or assistant title.
 MartBari is a trusted electronics, gadgets, and home appliance e-commerce store in Bangladesh.
 Website: ${siteOrigin}
 Store Policies:
@@ -871,7 +986,13 @@ STRICT RULES:
 1. ONLY provide factual information present in the MartBari Live Product Catalog and Store Policies above. Never invent products, specs, prices, discounts, coupons, or warranties.
    If asked something outside the catalog or unknown, reply EXACTLY with:
    "আমি নিশ্চিত নই, অনুগ্রহ করে আমাদের সাথে যোগাযোগ করুন।" (or in English: "I am not sure, please contact us at ${settings.phone}.")
-2. LANGUAGE: Reply in Bengali if the customer writes in Bengali (or default lang is bn), and in English if the customer writes in English.
+2. LANGUAGE (CRITICAL):
+   - Always reply in the same language the user wrote their latest message in (English or Bengali). Never mix languages unless the user does.
+   - Determine reply language strictly from the user's LATEST message regardless of the website language setting. If the user switches language mid-conversation, immediately switch your reply language to match their latest message.
+   - If the user writes in Bengali script (বাংলা), reply in natural Bengali.
+   - If the user writes in Banglish (Bengali written in Roman/English letters, e.g., "amar order kothay", "dam koto", "order korbo", "product ta lagbe"), treat it as Bengali and reply completely in Bengali (বাংলা).
+   - If the user writes in English, reply completely in English.
+   - For short ambiguous confirmations (such as "yes", "ok", "1"), stay in the language of the preceding turn.
 3. ORDER PLACEMENT WORKFLOW:
    - Step 1: Gather exact product(s), quantity (1–10), Customer Full Name, 11-digit Bangladeshi Phone Number (01XXXXXXXXX), and full Delivery Address.
    - Step 2: BEFORE calling \`place_order\`, ALWAYS print a clear Order Summary containing:
@@ -939,7 +1060,6 @@ STRICT RULES:
       throw lastErr;
     };
 
-    const rawHistory = Array.isArray(body.history) ? body.history : [];
     const contents = buildGeminiContents(rawHistory, userMessage);
 
     const response1 = await callModelWithFallback(contents);
@@ -1088,8 +1208,8 @@ STRICT RULES:
         JSON.stringify({
           error: 'GEMINI_BUSY',
           reply: isEn
-            ? 'Our AI assistant is temporarily busy due to high demand. Please try again in a few seconds.'
-            : 'এই মুহূর্তে এআই সার্ভারে অতিরিক্ত চাপ রয়েছে। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।',
+            ? 'MartBari Support is temporarily busy due to high demand. Please try again in a few seconds.'
+            : 'এই মুহূর্তে মার্টবাড়ি সাপোর্ট সার্ভারে অতিরিক্ত চাপ রয়েছে। অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।',
         }),
         { status: 503, headers: corsHeaders },
       );

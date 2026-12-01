@@ -19,6 +19,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { exportToCsv } from '../../lib/exportCsv';
 import { logActivity } from '../../lib/auth';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { isNonNegativeNumber } from '../../lib/validation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -27,6 +28,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { clearHomeCache } from '../HomePage';
 import { Product, Category, Brand, Supplier, ProductImage } from '../../types/database';
 
 export const AdminProductsPage: React.FC = () => {
@@ -311,38 +313,43 @@ export const AdminProductsPage: React.FC = () => {
       const newSku = `${source.sku}-COPY-${Math.floor(100 + Math.random() * 900)}`;
       const newSlug = `${source.slug}-copy-${Date.now()}`;
 
-      // Duplicate product row
-      const { data: newProd, error: prodError } = await supabase
-        .from('products')
-        .insert({
-          name_bn: `${source.name_bn} (কপি)`,
-          name_en: `${source.name_en} (Copy)`,
-          slug: newSlug,
-          sku: newSku,
-          short_desc_bn: source.short_desc_bn,
-          short_desc_en: source.short_desc_en,
-          description_bn: source.description_bn,
-          description_en: source.description_en,
-          specifications: source.specifications || [],
-          price: source.price,
-          sale_price: source.sale_price,
-          cost_price: source.cost_price,
-          stock: source.stock,
-          low_stock_threshold: source.low_stock_threshold,
-          brand_id: source.brand_id,
-          category_id: source.category_id,
-          supplier_id: source.supplier_id,
-          supplier_sku: source.supplier_sku,
-          supplier_product_url: source.supplier_product_url,
-          supplier_price: source.supplier_price,
-          is_active: false, // Start draft/inactive
-          is_featured: false,
-          is_new: true,
-        })
-        .select()
-        .single();
+      // Duplicate product row as a draft real product
+      const client = supabase;
+      const { data: newProd, error: prodError } = await insertOrUpdateWithOptionalIsDemo<Product>(
+        (includeIsDemo) =>
+          client
+            .from('products')
+            .insert({
+              name_bn: `${source.name_bn} (কপি)`,
+              name_en: `${source.name_en} (Copy)`,
+              slug: newSlug,
+              sku: newSku,
+              short_desc_bn: source.short_desc_bn,
+              short_desc_en: source.short_desc_en,
+              description_bn: source.description_bn,
+              description_en: source.description_en,
+              specifications: source.specifications || [],
+              price: source.price,
+              sale_price: source.sale_price,
+              cost_price: source.cost_price,
+              stock: source.stock,
+              low_stock_threshold: source.low_stock_threshold,
+              brand_id: source.brand_id,
+              category_id: source.category_id,
+              supplier_id: source.supplier_id,
+              supplier_sku: source.supplier_sku,
+              supplier_product_url: source.supplier_product_url,
+              supplier_price: source.supplier_price,
+              is_active: false, // Start draft/inactive
+              is_featured: false,
+              is_new: true,
+              ...(includeIsDemo ? { is_demo: false } : {}),
+            })
+            .select()
+            .single(),
+      );
 
-      if (prodError) throw prodError;
+      if (prodError || !newProd) throw prodError || new Error('Failed to duplicate product');
 
       // Duplicate images
       const { data: sourceImages } = await supabase
@@ -544,11 +551,19 @@ export const AdminProductsPage: React.FC = () => {
           const key = supplierName.toLowerCase();
           resolvedSupplierId = supplierIdByLowerName.get(key);
           if (!resolvedSupplierId) {
-            const { data: newSup, error: supErr } = await supabase
-              .from('suppliers')
-              .insert({ name: supplierName, is_active: true })
-              .select('id')
-              .single();
+            const client = supabase;
+            const { data: newSup, error: supErr } = await insertOrUpdateWithOptionalIsDemo<{ id: string }>(
+              (includeIsDemo) =>
+                client
+                  .from('suppliers')
+                  .insert({
+                    name: supplierName,
+                    is_active: true,
+                    ...(includeIsDemo ? { is_demo: false } : {}),
+                  })
+                  .select('id')
+                  .single(),
+            );
             if (!supErr && newSup) {
               resolvedSupplierId = newSup.id;
               supplierIdByLowerName.set(key, newSup.id);
@@ -585,18 +600,23 @@ export const AdminProductsPage: React.FC = () => {
           if (updErr) errorList.push(`Row ${i + 1} (${sku}): ${updErr.message}`);
           else successCount++;
         } else {
-          const { error: insErr } = await supabase.from('products').insert({
-            sku,
-            slug,
-            ...commonFields,
-          });
-          if (insErr) errorList.push(`Row ${i + 1} (${sku}): ${insErr.message}`);
+          const client = supabase;
+          const { error: insErr } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+            client.from('products').insert({
+              sku,
+              slug,
+              ...commonFields,
+              ...(includeIsDemo ? { is_demo: false } : {}),
+            }),
+          );
+          if (insErr) errorList.push(`Row ${i + 1} (${sku}): ${(insErr as Error).message}`);
           else successCount++;
         }
       }
 
       setImportResults({ success: successCount, errors: errorList });
       if (successCount > 0) {
+        clearHomeCache();
         showToast({
           type: 'success',
           title: 'Import completed',

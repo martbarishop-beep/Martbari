@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -29,6 +30,7 @@ import { BilingualField } from '../../components/admin/BilingualField';
 import { SimpleRichTextEditor } from '../../components/admin/SimpleRichTextEditor';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { clearHomeCache } from '../HomePage';
 import {
   Product,
   Category,
@@ -354,18 +356,22 @@ export const AdminProductFormPage: React.FC = () => {
 
       let productId = id;
 
+      const client = supabase;
       if (isEditMode && id) {
         // Update existing
-        const { error: updErr } = await supabase.from('products').update(payload).eq('id', id);
+        const { error: updErr } = await client.from('products').update(payload).eq('id', id);
         if (updErr) throw updErr;
       } else {
-        // Insert new
-        const { data: newProd, error: insErr } = await supabase
-          .from('products')
-          .insert(payload)
-          .select()
-          .single();
-        if (insErr) throw insErr;
+        // Insert new real product (is_demo = false)
+        const { data: newProd, error: insErr } = await insertOrUpdateWithOptionalIsDemo<Product>(
+          (includeIsDemo) =>
+            client
+              .from('products')
+              .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) })
+              .select()
+              .single(),
+        );
+        if (insErr || !newProd) throw insErr || new Error('Failed to create product');
         productId = newProd.id;
       }
 
@@ -408,6 +414,7 @@ export const AdminProductFormPage: React.FC = () => {
         );
       }
 
+      clearHomeCache();
       showToast({
         type: 'success',
         title: isEditMode ? 'Product Updated' : 'Product Created',

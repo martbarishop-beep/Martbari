@@ -13,6 +13,7 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Breadcrumb, Button, Input, Textarea } from '../components/ui';
+import { isDemoCoupon } from '../config/demoCatalog';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { BANGLADESH_DISTRICTS, type District } from '../data/districts';
@@ -28,7 +29,8 @@ const LAST_ORDER_KEY = 'martbari_last_order_customer';
 export const CheckoutPage: React.FC = () => {
   const { t } = useTranslation();
   const { lang, localizedPath, formatPrice } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
   const { items, subtotal, clearCart } = useCart();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -98,19 +100,33 @@ export const CheckoutPage: React.FC = () => {
 
   // Validate coupon if passed from cart
   useEffect(() => {
+    if (settingsLoading) return;
     if (initialCoupon.trim() && supabase && subtotal > 0) {
+      const normalized = initialCoupon.trim().toUpperCase();
+      if (!showDemoData && isDemoCoupon({ code: normalized })) {
+        setAppliedCoupon(null);
+        return;
+      }
       void supabase
         .rpc('validate_coupon', {
-          p_code: initialCoupon.trim().toUpperCase(),
+          p_code: normalized,
           p_subtotal: subtotal,
         })
         .then(({ data }) => {
-          if (data && (data as CouponValidationResult).valid) {
-            setAppliedCoupon(data as CouponValidationResult);
+          const res = data as CouponValidationResult | null;
+          if (!res || !res.valid) {
+            setAppliedCoupon(null);
+            return;
           }
+          const isDemo = res.is_demo === true || (res.is_demo === undefined && isDemoCoupon({ code: res.code || normalized }));
+          if (!showDemoData && isDemo) {
+            setAppliedCoupon(null);
+            return;
+          }
+          setAppliedCoupon(res);
         });
     }
-  }, [initialCoupon, subtotal]);
+  }, [initialCoupon, subtotal, settingsLoading, showDemoData]);
 
   // Close district dropdown on outside click
   useEffect(() => {

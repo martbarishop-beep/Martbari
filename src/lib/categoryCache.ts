@@ -4,15 +4,13 @@ import type { Brand, Category } from '../types';
 export const PRODUCT_CARD_COLUMNS =
   'id, name_bn, name_en, slug, short_desc_bn, short_desc_en, price, sale_price, sale_starts_at, sale_ends_at, stock, low_stock_threshold, sku, brand_id, category_id, warranty_bn, warranty_en, is_active, is_featured, is_new, track_stock, estimated_delivery_days, created_at';
 
-export const CATEGORY_SELECT_COLUMNS =
-  'id, parent_id, name_bn, name_en, slug, image_url, sort_order, is_active';
+export const CATEGORY_SELECT_COLUMNS = '*';
 
-export const BRAND_SELECT_COLUMNS =
-  'id, name, slug, logo_url, is_active';
+export const BRAND_SELECT_COLUMNS = '*';
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
-const CATEGORIES_STORAGE_KEY = 'martbari_categories_cache_v1';
-const BRANDS_STORAGE_KEY = 'martbari_brands_cache_v1';
+const CATEGORIES_STORAGE_KEY = 'martbari_categories_cache_v2';
+const BRANDS_STORAGE_KEY = 'martbari_brands_cache_v2';
 
 interface CacheEnvelope<T> {
   timestamp: number;

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, Tag, Check, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
+import { invalidateBrandCache } from '../../lib/categoryCache';
+import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -10,6 +12,7 @@ import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { clearHomeCache } from '../HomePage';
 import { Brand } from '../../types/database';
 
 export const AdminBrandsPage: React.FC = () => {
@@ -113,14 +116,21 @@ export const AdminBrandsPage: React.FC = () => {
         is_active: isActive,
       };
 
+      const client = supabase;
       if (editingBrand) {
-        const { error } = await supabase.from('brands').update(payload).eq('id', editingBrand.id);
+        const { error } = await client.from('brands').update(payload).eq('id', editingBrand.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('brands').insert(payload);
+        const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+          client
+            .from('brands')
+            .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) }),
+        );
         if (error) throw error;
       }
 
+      invalidateBrandCache();
+      clearHomeCache();
       showToast({
         type: 'success',
         title: editingBrand ? 'Brand Updated' : 'Brand Created',
@@ -158,6 +168,8 @@ export const AdminBrandsPage: React.FC = () => {
     try {
       const { error } = await supabase.from('brands').delete().eq('id', deleteCandidate.id);
       if (error) throw error;
+      invalidateBrandCache();
+      clearHomeCache();
       showToast({ type: 'success', title: 'Brand deleted' });
       setBrands((prev) => prev.filter((b) => b.id !== deleteCandidate.id));
     } catch (err: unknown) {

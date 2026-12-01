@@ -57,6 +57,7 @@ export interface Category {
   seo_title_en: string | null;
   seo_desc_bn: string | null;
   seo_desc_en: string | null;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -66,6 +67,7 @@ export interface Brand {
   slug: string;
   logo_url: string | null;
   is_active: boolean;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -80,6 +82,7 @@ export interface Supplier {
   notes: string | null;
   is_active: boolean;
   is_test?: boolean;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -129,6 +132,7 @@ export interface PublicProduct {
   seo_desc_bn: string | null;
   seo_desc_en: string | null;
   estimated_delivery_days: number | null;
+  is_demo?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -458,6 +462,7 @@ export interface Coupon {
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -468,6 +473,7 @@ export interface Review {
   rating: number;
   comment: string | null;
   is_approved: boolean;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -491,6 +497,7 @@ export interface Banner {
   link_url: string | null;
   sort_order: number;
   is_active: boolean;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -584,4 +591,5 @@ export interface CouponValidationResult {
   discount_amount: number;
   reason?: string;
   min_order_amount?: number;
+  is_demo?: boolean;
 }

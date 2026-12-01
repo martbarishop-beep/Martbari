@@ -18,7 +18,8 @@ import {
 export const ContactPage: React.FC = () => {
   const { t } = useTranslation();
   const { lang, localizedPath, tField } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
   const { showToast } = useToast();
 
   const [senderName, setSenderName] = useState('');
@@ -195,7 +196,7 @@ export const ContactPage: React.FC = () => {
                 <span className="text-[11px] text-[#5B6577]">{address}</span>
               </div>
               <div className="relative h-60 w-full overflow-hidden bg-[#17263E]">
-                {!hubImgError && (
+                {showDemoData && !hubImgError && (
                   <img
                     src={EDITORIAL_DEMO_IMAGES.contactHub}
                     alt={lang === 'bn' ? 'মার্টবাড়ি সেন্ট্রাল হাব' : 'MartBari Logistics Center'}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { ProductImage } from '../components/ProductImage';
 import { Breadcrumb, Button, EmptyState, Input } from '../components/ui';
+import { isDemoCoupon } from '../config/demoCatalog';
 import { EDITORIAL_DEMO_IMAGES } from '../config/demoImages';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -16,7 +17,8 @@ import type { CouponValidationResult } from '../types';
 export const CartPage: React.FC = () => {
   const { t } = useTranslation();
   const { lang, localizedPath, formatPrice } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -58,7 +60,12 @@ export const CartPage: React.FC = () => {
 
       if (!error && data) {
         const res = data as CouponValidationResult;
-        if (res.valid) {
+        const blockedDemoCoupon =
+          !showDemoData &&
+          (res.is_demo === true ||
+            (res.is_demo === undefined && isDemoCoupon({ code: res.code || code })));
+
+        if (res.valid && !blockedDemoCoupon) {
           setAppliedCoupon(res);
           showToast({
             type: 'success',
@@ -71,7 +78,7 @@ export const CartPage: React.FC = () => {
             type: 'error',
             title: t('common.errorTitle'),
             description:
-              res.reason === 'min_order_not_met'
+              !blockedDemoCoupon && res.reason === 'min_order_not_met'
                 ? `Minimum order of ${formatPrice(res.min_order_amount ?? 0)} required.`
                 : 'Invalid or expired coupon code.',
           });
@@ -130,7 +137,7 @@ export const CartPage: React.FC = () => {
         {items.length === 0 ? (
           <div className="mt-10">
             <EmptyState
-              imageUrl={EDITORIAL_DEMO_IMAGES.emptyShowcase}
+              imageUrl={showDemoData ? EDITORIAL_DEMO_IMAGES.emptyShowcase : undefined}
               title={t('cart.emptyTitle')}
               description={t('cart.emptyDesc')}
               actionLabel={t('cart.browseProducts')}

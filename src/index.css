@@ -271,6 +271,11 @@
   scrollbar-width: none;
 }
 
+.chat-quick-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
 .header-brand-text {
   display: inline-flex;
   align-items: center;

@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
   seo_title_en text,
   seo_desc_bn text,
   seo_desc_en text,
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -71,6 +72,7 @@ CREATE TABLE IF NOT EXISTS public.brands (
   slug text NOT NULL UNIQUE,
   logo_url text,
   is_active boolean NOT NULL DEFAULT true,
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -85,6 +87,7 @@ CREATE TABLE IF NOT EXISTS public.suppliers (
   address text,
   notes text,
   is_active boolean NOT NULL DEFAULT true,
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -127,6 +130,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   supplier_sku text,
   supplier_price numeric(12, 2) CHECK (supplier_price IS NULL OR supplier_price >= 0),
   estimated_delivery_days integer DEFAULT 3 CHECK (estimated_delivery_days IS NULL OR estimated_delivery_days >= 0),
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -241,6 +245,7 @@ CREATE TABLE IF NOT EXISTS public.coupons (
   starts_at timestamptz,
   ends_at timestamptz,
   is_active boolean NOT NULL DEFAULT true,
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -252,6 +257,7 @@ CREATE TABLE IF NOT EXISTS public.reviews (
   rating integer NOT NULL CHECK (rating BETWEEN 1 AND 5),
   comment text,
   is_approved boolean NOT NULL DEFAULT false,
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -276,10 +282,11 @@ CREATE TABLE IF NOT EXISTS public.banners (
   link_url text,
   sort_order integer NOT NULL DEFAULT 0,
   is_active boolean NOT NULL DEFAULT true,
+  is_demo boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Ensure existing databases receive new hero banner columns safely on re-run
+-- Ensure existing databases receive new hero banner and is_demo columns safely on re-run
 ALTER TABLE public.banners
   ADD COLUMN IF NOT EXISTS product_id uuid REFERENCES public.products(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS label_bn text,
@@ -292,7 +299,15 @@ ALTER TABLE public.banners
   ADD COLUMN IF NOT EXISTS button_text_en text,
   ADD COLUMN IF NOT EXISTS secondary_button_text_bn text,
   ADD COLUMN IF NOT EXISTS secondary_button_text_en text,
-  ADD COLUMN IF NOT EXISTS secondary_link_url text;
+  ADD COLUMN IF NOT EXISTS secondary_link_url text,
+  ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.brands ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.suppliers ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
 
 -- 2.15 Pages
 CREATE TABLE IF NOT EXISTS public.pages (
@@ -542,7 +557,8 @@ SELECT
   seo_desc_en,
   estimated_delivery_days,
   created_at,
-  updated_at
+  updated_at,
+  is_demo
 FROM public.products
 WHERE is_active = true;
 
@@ -944,6 +960,7 @@ DECLARE
   v_coupon public.coupons%ROWTYPE;
   v_discount numeric(12, 2) := 0;
   v_clean_code text := upper(btrim(COALESCE(p_code, '')));
+  v_show_demo boolean := true;
 BEGIN
   IF v_clean_code = '' THEN
     RETURN jsonb_build_object('valid', false, 'discount_amount', 0, 'reason', 'empty_code');
@@ -957,6 +974,16 @@ BEGIN
 
   IF NOT FOUND THEN
     RETURN jsonb_build_object('valid', false, 'discount_amount', 0, 'reason', 'not_found');
+  END IF;
+
+  IF COALESCE(v_coupon.is_demo, false) THEN
+    SELECT COALESCE(show_demo_data, true) INTO v_show_demo
+    FROM public.settings
+    WHERE id = 1;
+
+    IF NOT COALESCE(v_show_demo, true) THEN
+      RETURN jsonb_build_object('valid', false, 'discount_amount', 0, 'reason', 'not_found');
+    END IF;
   END IF;
 
   IF v_coupon.starts_at IS NOT NULL AND now() < v_coupon.starts_at THEN
@@ -998,7 +1025,8 @@ BEGIN
     'code', v_coupon.code,
     'type', v_coupon.type,
     'value', v_coupon.value,
-    'discount_amount', v_discount
+    'discount_amount', v_discount,
+    'is_demo', COALESCE(v_coupon.is_demo, false)
   );
 END;
 $$;

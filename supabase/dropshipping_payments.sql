@@ -42,11 +42,15 @@ ALTER TABLE public.settings
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Staff manage payments" ON public.payments;
-CREATE POLICY "Staff manage payments"
+DROP POLICY IF EXISTS "payments_admin_all" ON public.payments;
+CREATE POLICY "payments_admin_all"
 ON public.payments FOR ALL
 TO authenticated
-USING (true)
-WITH CHECK (true);
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+REVOKE ALL ON public.payments FROM anon, public;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.payments TO authenticated;
 
 -- 6. Indexing for performance
 CREATE INDEX IF NOT EXISTS idx_payments_order_id ON public.payments (order_id);

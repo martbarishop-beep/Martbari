@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail, ShieldAlert } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { AdminBrandLogo } from '../../components/admin/AdminBrandLogo';
 import { Button, Input } from '../../components/ui';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -169,9 +170,8 @@ export const AdminLoginPage: React.FC = () => {
     <>
       <Helmet>
         <html lang={adminLang} />
-        <title>
-          {at('login.title')} — MartBari
-        </title>
+        <title>MartBari Admin</title>
+        <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
       <div
@@ -182,19 +182,13 @@ export const AdminLoginPage: React.FC = () => {
         <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white p-6 sm:p-8 shadow-card">
           {/* Brand lockup + EN / বাংলা Switcher */}
           <div className="flex items-center justify-between gap-3 border-b border-[#17263E]/10 pb-5">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F47125] text-xl font-bold text-white shadow-sm">
-                M
-              </span>
-              <div className="min-w-0">
-                <h1 className="truncate text-lg font-bold text-[#0F1A2C]">
-                  <span className="text-[#0F1A2C]">{at('brand.nameFirst')}</span>
-                  <span className="text-[var(--brand-orange)]">{at('brand.nameSecond')}</span>{' '}
-                  <span>{at('login.adminSuffix')}</span>
-                </h1>
-                <p className="truncate text-xs text-[#5B6577]">{at('login.subtitle')}</p>
-              </div>
-            </div>
+            <AdminBrandLogo
+              tone="light"
+              iconSizeClassName="h-10 w-10"
+              suffix={at('login.adminSuffix')}
+              subtitle={at('login.subtitle')}
+              className="min-w-0 flex-1"
+            />
 
             <div
               role="group"

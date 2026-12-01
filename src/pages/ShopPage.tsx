@@ -11,10 +11,10 @@ import { EDITORIAL_DEMO_IMAGES, PRODUCT_DEMO_IMAGES_BY_SLUG } from '../config/de
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import {
-  PRODUCT_CARD_COLUMNS,
   getCachedActiveBrands,
   getCachedActiveCategories,
 } from '../lib/categoryCache';
+import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { formatNumber } from '../lib/format';
 import {
   buildBreadcrumbJsonLd,
@@ -30,11 +30,11 @@ const PAGE_SIZE = 20;
 export const ShopPage: React.FC = () => {
   const { t } = useTranslation();
   const { lang, localizedPath, tField } = useLanguage();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
   const { slug: categorySlugParam } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const showDemoData = settings.show_demo_data !== false;
+  const showDemoData = !settingsLoading && settings.show_demo_data !== false;
 
   // URL state
   const searchQuery = searchParams.get('q') || '';
@@ -130,6 +130,11 @@ export const ShopPage: React.FC = () => {
 
   // Fetch products matching all active filters (single coordinated run, no category double-fetch)
   const fetchProducts = useCallback(async () => {
+    if (settingsLoading) {
+      setLoading(true);
+      return;
+    }
+
     if (!supabase) {
       setLoading(false);
       return;
@@ -139,74 +144,90 @@ export const ShopPage: React.FC = () => {
     setHasError(false);
 
     try {
-      const resolvedCategories =
-        categoriesRef.current.length > 0
-          ? categoriesRef.current
-          : (await getCachedActiveCategories(24)).filter(
-              (c) => showDemoData || !isDemoCategory(c),
-            );
-      if (categoriesRef.current.length === 0 && resolvedCategories.length > 0) {
-        categoriesRef.current = resolvedCategories;
-      }
+      const client = supabase;
+      const resolvedCategories = (await getCachedActiveCategories(24)).filter(
+        (c) => showDemoData || !isDemoCategory(c),
+      );
+      categoriesRef.current = resolvedCategories;
 
-      let query = supabase
-        .from('public_products')
-        .select(PRODUCT_CARD_COLUMNS, { count: 'exact' });
-
-      // Search query (Bangla or English)
-      if (searchQuery.trim()) {
-        const term = searchQuery.trim();
-        query = query.or(`name_bn.ilike.%${term}%,name_en.ilike.%${term}%`);
-      }
-
-      // Category filter (match slug by category_id)
+      // Category filter (match slug by category_id); if slug points to a hidden demo category, show empty
+      let matchedCategoryId: string | null = null;
       if (selectedCategorySlug) {
         const cat = resolvedCategories.find((c) => c.slug === selectedCategorySlug);
-        if (cat) {
-          query = query.eq('category_id', cat.id);
+        if (!cat) {
+          setProducts([]);
+          setTotalCount(0);
+          return;
         }
+        matchedCategoryId = cat.id;
       }
 
-      // Brand filter
-      if (selectedBrandId) {
-        query = query.eq('brand_id', selectedBrandId);
-      }
+      const { data, count, error } = await runPublicProductsQuery<PublicProduct>(
+        async (cols, filterReal) => {
+          let query = client.from('public_products').select(cols, { count: 'exact' });
 
-      // In Stock filter
-      if (inStockOnly) {
-        query = query.gt('stock', 0);
-      }
+          if (filterReal) {
+            query = query.eq('is_demo', false);
+          }
 
-      // On Sale filter
-      if (onSaleOnly) {
-        query = query.not('sale_price', 'is', null);
-      }
+          // Search query (Bangla or English)
+          if (searchQuery.trim()) {
+            const term = searchQuery.trim();
+            query = query.or(`name_bn.ilike.%${term}%,name_en.ilike.%${term}%`);
+          }
 
-      // Price range
-      if (minPriceParam && !isNaN(Number(minPriceParam))) {
-        query = query.gte('price', Number(minPriceParam));
-      }
-      if (maxPriceParam && !isNaN(Number(maxPriceParam))) {
-        query = query.lte('price', Number(maxPriceParam));
-      }
+          if (matchedCategoryId) {
+            query = query.eq('category_id', matchedCategoryId);
+          }
 
-      // Sorting
-      if (sort === 'price_asc') {
-        query = query.order('price', { ascending: true });
-      } else if (sort === 'price_desc') {
-        query = query.order('price', { ascending: false });
-      } else if (sort === 'popular') {
-        query = query.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
-      } else {
-        query = query.order('created_at', { ascending: false });
-      }
+          // Brand filter
+          if (selectedBrandId) {
+            query = query.eq('brand_id', selectedBrandId);
+          }
 
-      // Pagination
-      const from = (page - 1) * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-      query = query.range(from, to);
+          // In Stock filter
+          if (inStockOnly) {
+            query = query.gt('stock', 0);
+          }
 
-      const { data, count, error } = await query;
+          // On Sale filter
+          if (onSaleOnly) {
+            query = query.not('sale_price', 'is', null);
+          }
+
+          // Price range
+          if (minPriceParam && !isNaN(Number(minPriceParam))) {
+            query = query.gte('price', Number(minPriceParam));
+          }
+          if (maxPriceParam && !isNaN(Number(maxPriceParam))) {
+            query = query.lte('price', Number(maxPriceParam));
+          }
+
+          // Sorting
+          if (sort === 'price_asc') {
+            query = query.order('price', { ascending: true });
+          } else if (sort === 'price_desc') {
+            query = query.order('price', { ascending: false });
+          } else if (sort === 'popular') {
+            query = query.order('is_featured', { ascending: false }).order('created_at', { ascending: false });
+          } else {
+            query = query.order('created_at', { ascending: false });
+          }
+
+          // Pagination
+          const from = (page - 1) * PAGE_SIZE;
+          const to = from + PAGE_SIZE - 1;
+          query = query.range(from, to);
+
+          const res = await query;
+          return {
+            data: res.data as PublicProduct[] | null,
+            count: res.count,
+            error: res.error,
+          };
+        },
+        !showDemoData,
+      );
 
       if (error) {
         setHasError(true);
@@ -291,6 +312,7 @@ export const ShopPage: React.FC = () => {
     sort,
     page,
     showDemoData,
+    settingsLoading,
   ]);
 
   useEffect(() => {

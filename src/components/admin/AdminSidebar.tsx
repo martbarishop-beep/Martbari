@@ -11,6 +11,8 @@ import {
   LogOut,
   Navigation,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Receipt,
   Settings,
   ShieldCheck,
@@ -27,17 +29,26 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
+import { AdminBrandLogo } from './AdminBrandLogo';
 
 interface AdminSidebarProps {
   isOpen: boolean;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
   onClose: () => void;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({
+  isOpen,
+  isCollapsed = false,
+  onToggleCollapse,
+  onClose,
+}) => {
   const { role, profile, canAccess, signOut } = useAdminAuth();
   const { at } = useAdminLanguage();
   const navigate = useNavigate();
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
+  const compact = isCollapsed && !isOpen;
 
   useEffect(() => {
     const client = supabase;
@@ -131,64 +142,103 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       {/* Sidebar container */}
       <aside
         className={cn(
-          'print:hidden fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-[#17263E] text-white transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 shadow-card',
+          'print:hidden fixed inset-y-0 left-0 z-50 flex flex-col bg-[#17263E] text-white transition-all duration-200 ease-in-out lg:static lg:translate-x-0 shadow-card',
+          compact ? 'w-64 lg:w-[76px]' : 'w-64',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
         {/* Brand header */}
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
-          <Link to="/admin" className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F47125] text-lg font-bold text-white shadow-sm">
-              M
-            </span>
-            <div>
-              <span className="text-base font-bold tracking-tight">
-                <span className="text-white">{at('brand.nameFirst')}</span>
-                <span className="text-[var(--brand-orange)]">{at('brand.nameSecond')}</span>
-              </span>
-              <span className="ml-1.5 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white/80">
-                {at('sidebar.adminBadge')}
-              </span>
-            </div>
+        <div
+          className={cn(
+            'flex h-16 items-center border-b border-white/10',
+            compact ? 'justify-between px-4 lg:justify-center lg:px-2' : 'justify-between px-4',
+          )}
+        >
+          <Link
+            to="/admin"
+            onClick={onClose}
+            className="flex items-center min-w-0"
+            title="MartBari Admin"
+          >
+            <AdminBrandLogo
+              tone="dark"
+              collapsed={compact}
+              badge={at('sidebar.adminBadge')}
+              iconSizeClassName="h-9 w-9"
+            />
           </Link>
+
+          {onToggleCollapse && !compact && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/65 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
 
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close sidebar"
             className="rounded p-1 text-white/70 hover:bg-white/10 hover:text-white lg:hidden cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {onToggleCollapse && compact && (
+          <div className="hidden lg:flex justify-center border-b border-white/10 py-2">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         {/* User Card */}
-        <div className="border-b border-white/10 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-[#F47125]">
+        <div className={cn('border-b border-white/10', compact ? 'p-3 lg:px-2' : 'p-4')}>
+          <div className={cn('flex items-center gap-3', compact && 'lg:justify-center')}>
+            <div
+              title={profile?.full_name || 'Admin User'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-[#F47125]"
+            >
               {profile?.full_name?.charAt(0).toUpperCase() || 'A'}
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white">
-                {profile?.full_name || 'Admin User'}
-              </p>
-              <span className="inline-block rounded bg-[#F47125]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F47125]">
-                {role ?? 'Staff'}
-              </span>
-            </div>
+            {!compact && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-white">
+                  {profile?.full_name || 'Admin User'}
+                </p>
+                <span className="inline-block rounded bg-[#F47125]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F47125]">
+                  {role ?? 'Staff'}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Navigation list */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        <div className={cn('flex-1 overflow-y-auto py-4 space-y-6', compact ? 'px-3 lg:px-2' : 'px-3')}>
           {navGroups.map((group) => {
             const visibleItems = group.items.filter((item) => item.show);
             if (visibleItems.length === 0) return null;
 
             return (
               <div key={group.title}>
-                <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-white/45 mb-2">
-                  {group.title}
-                </p>
+                {!compact && (
+                  <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-white/45 mb-2">
+                    {group.title}
+                  </p>
+                )}
                 <div className="space-y-1">
                   {visibleItems.map((item) => {
                     const Icon = item.icon;
@@ -198,9 +248,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                         to={item.to}
                         end={item.exact}
                         onClick={onClose}
+                        title={compact ? item.label : undefined}
                         className={({ isActive }) =>
                           cn(
-                            'flex min-h-[38px] items-center gap-3 rounded-[8px] px-3 text-xs font-semibold transition-colors',
+                            'relative flex min-h-[38px] items-center gap-3 rounded-[8px] px-3 text-xs font-semibold transition-colors',
+                            compact && 'lg:justify-center lg:px-0',
                             isActive
                               ? 'bg-[#F47125] text-white shadow-sm'
                               : 'text-white/75 hover:bg-white/10 hover:text-white',
@@ -208,11 +260,14 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                         }
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate flex-1">{item.label}</span>
-                        {'badge' in item && typeof item.badge === 'number' && (
+                        {!compact && <span className="truncate flex-1">{item.label}</span>}
+                        {'badge' in item && typeof item.badge === 'number' && !compact && (
                           <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/20 px-1.5 text-[10px] font-bold text-white tabular-nums">
                             {item.badge}
                           </span>
+                        )}
+                        {'badge' in item && typeof item.badge === 'number' && compact && (
+                          <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-white" />
                         )}
                       </NavLink>
                     );
@@ -228,19 +283,27 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
           <Link
             to="/bn"
             target="_blank"
-            className="flex min-h-[38px] items-center gap-3 rounded-[8px] px-3 text-xs font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-colors"
+            title={compact ? at('nav.viewStorefront') : undefined}
+            className={cn(
+              'flex min-h-[38px] items-center gap-3 rounded-[8px] px-3 text-xs font-semibold text-white/75 hover:bg-white/10 hover:text-white transition-colors',
+              compact && 'lg:justify-center lg:px-0',
+            )}
           >
-            <Store className="h-4 w-4 text-[#F47125]" />
-            <span>{at('nav.viewStorefront')}</span>
+            <Store className="h-4 w-4 shrink-0 text-[#F47125]" />
+            {!compact && <span>{at('nav.viewStorefront')}</span>}
           </Link>
 
           <button
             type="button"
             onClick={handleLogout}
-            className="flex min-h-[38px] w-full items-center gap-3 rounded-[8px] px-3 text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 transition-colors cursor-pointer"
+            title={compact ? at('nav.signOut') : undefined}
+            className={cn(
+              'flex min-h-[38px] w-full items-center gap-3 rounded-[8px] px-3 text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 transition-colors cursor-pointer',
+              compact && 'lg:justify-center lg:px-0',
+            )}
           >
-            <LogOut className="h-4 w-4" />
-            <span>{at('nav.signOut')}</span>
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!compact && <span>{at('nav.signOut')}</span>}
           </button>
         </div>
       </aside>

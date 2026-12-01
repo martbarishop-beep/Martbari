@@ -7,9 +7,9 @@ import {
   Clock,
   AlertCircle,
   ShoppingBag,
-  Sparkles,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../hooks/useLanguage';
 import { formatNumber } from '../lib/format';
 import { acquireBodyScrollLock } from '../lib/scrollLock';
@@ -44,6 +44,7 @@ export interface ChatMessage {
 const STORAGE_KEY = 'martbari_ai_chat_history_v2';
 
 export const AiShoppingAssistant: React.FC = () => {
+  const { t } = useTranslation();
   const { lang, localizedPath } = useLanguage();
   const isEn = lang === 'en';
 
@@ -56,10 +57,20 @@ export const AiShoppingAssistant: React.FC = () => {
   const [hasUnread, setHasUnread] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDraggingChips, setIsDraggingChips] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherButtonRef = useRef<HTMLButtonElement>(null);
+  const quickChipsRef = useRef<HTMLDivElement>(null);
+  const chipsDragRef = useRef({
+    isDown: false,
+    startX: 0,
+    startScrollLeft: 0,
+    didDrag: false,
+  });
 
   const openAssistant = useCallback(() => {
     setIsOpen(true);
@@ -128,14 +139,29 @@ export const AiShoppingAssistant: React.FC = () => {
     };
   }, [isOpen]);
 
-  // Load message history from localStorage
+  // Load message history from localStorage and keep initial greeting synced with active language
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed);
+          if (
+            parsed.length === 1 &&
+            parsed[0]?.role === 'assistant' &&
+            String(parsed[0]?.id || '').startsWith('greeting-')
+          ) {
+            setMessages([{ ...parsed[0], content: t('supportChat.greeting') }]);
+            return;
+          }
+          const sanitized = parsed.map((item: ChatMessage) =>
+            item?.role === 'assistant' &&
+            String(item?.id || '') === 'greeting-1' &&
+            !/MartBari Support|মার্টবাড়ি সাপোর্ট/.test(String(item?.content || ''))
+              ? { ...item, content: t('supportChat.greeting') }
+              : item,
+          );
+          setMessages(sanitized);
           return;
         }
       }
@@ -146,13 +172,11 @@ export const AiShoppingAssistant: React.FC = () => {
     const initialGreeting: ChatMessage = {
       id: 'greeting-1',
       role: 'assistant',
-      content: isEn
-        ? "Hello! I am MartBari's AI Shopping Assistant. Ask me about our gadgets, check prices or stock, or place an order directly with Cash on Delivery."
-        : 'আসসালামু আলাইকুম! আমি মার্টবাড়ির শপিং অ্যাসিস্ট্যান্ট। যেকোনো পণ্যের দাম ও স্টক জানতে অথবা সরাসরি ক্যাশ অন ডেলিভারিতে অর্ডার করতে আমাকে জানান!',
+      content: t('supportChat.greeting'),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages([initialGreeting]);
-  }, [isEn]);
+  }, [lang, t]);
 
   // Save messages to localStorage
   useEffect(() => {
@@ -180,6 +204,104 @@ export const AiShoppingAssistant: React.FC = () => {
     setConfirmClear(false);
   }, [isOpen, messages, isLoading]);
 
+  const updateChipsScrollState = useCallback(() => {
+    const el = quickChipsRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    const maxScrollLeft = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(maxScrollLeft > 4 && el.scrollLeft < maxScrollLeft - 2);
+  }, []);
+
+  // Horizontal mouse-wheel (no Shift required) & resize observer for quick-reply chips
+  useEffect(() => {
+    const el = quickChipsRef.current;
+    if (!el || !isRendered || messages.length > 2 || isLoading) return;
+
+    updateChipsScrollState();
+
+    const handleWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta !== 0) {
+        e.preventDefault();
+        el.scrollLeft += delta;
+        updateChipsScrollState();
+      }
+    };
+
+    const handleResize = () => updateChipsScrollState();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(handleResize);
+      ro.observe(el);
+    }
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('resize', handleResize);
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('resize', handleResize);
+      ro?.disconnect();
+    };
+  }, [isRendered, isVisible, messages.length, isLoading, lang, updateChipsScrollState]);
+
+  // Desktop mouse drag-to-scroll without triggering accidental chip clicks
+  useEffect(() => {
+    const handleWindowMouseMove = (e: MouseEvent) => {
+      const drag = chipsDragRef.current;
+      const el = quickChipsRef.current;
+      if (!drag.isDown || !el) return;
+      const dx = e.clientX - drag.startX;
+      if (Math.abs(dx) > 4) {
+        drag.didDrag = true;
+        setIsDraggingChips(true);
+        el.scrollLeft = drag.startScrollLeft - dx;
+        updateChipsScrollState();
+      }
+    };
+
+    const handleWindowMouseUp = () => {
+      const drag = chipsDragRef.current;
+      if (!drag.isDown) return;
+      drag.isDown = false;
+      setIsDraggingChips(false);
+      if (drag.didDrag) {
+        window.setTimeout(() => {
+          chipsDragRef.current.didDrag = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener('mousemove', handleWindowMouseMove);
+    window.addEventListener('mouseup', handleWindowMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleWindowMouseMove);
+      window.removeEventListener('mouseup', handleWindowMouseUp);
+    };
+  }, [updateChipsScrollState]);
+
+  const handleChipsMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !quickChipsRef.current) return;
+    chipsDragRef.current = {
+      isDown: true,
+      startX: e.clientX,
+      startScrollLeft: quickChipsRef.current.scrollLeft,
+      didDrag: false,
+    };
+  };
+
+  const handleChipsClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (chipsDragRef.current.didDrag) {
+      e.preventDefault();
+      e.stopPropagation();
+      chipsDragRef.current.didDrag = false;
+    }
+  };
+
   const handleConfirmClearHistory = () => {
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -189,9 +311,7 @@ export const AiShoppingAssistant: React.FC = () => {
     const resetGreeting: ChatMessage = {
       id: `greeting-${Date.now()}`,
       role: 'assistant',
-      content: isEn
-        ? "Chat history cleared. How can I assist you today with MartBari's products?"
-        : 'মেসেজ হিস্টরি মুছে ফেলা হয়েছে। মার্টবাড়ি থেকে কী পণ্য খুঁজছেন জানান!',
+      content: t('supportChat.clearedGreeting'),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages([resetGreeting]);
@@ -204,11 +324,7 @@ export const AiShoppingAssistant: React.FC = () => {
     if (!text || isLoading) return;
 
     if (text.length > 500) {
-      setValidationError(
-        isEn
-          ? 'Message cannot exceed 500 characters.'
-          : 'মেসেজ সর্বোচ্চ ৫০০ অক্ষরের মধ্যে হতে হবে।',
-      );
+      setValidationError(t('supportChat.lengthError'));
       return;
     }
 
@@ -249,11 +365,7 @@ export const AiShoppingAssistant: React.FC = () => {
         throw new Error(data?.error || `HTTP ${res.status}`);
       }
 
-      const replyText =
-        data.reply ||
-        (isEn
-          ? 'Sorry, I could not process your request. Please try again.'
-          : 'দুঃখিত, এই মুহূর্তে উত্তর দেওয়া সম্ভব হয়নি। আবার চেষ্টা করুন।');
+      const replyText = data.reply || t('supportChat.defaultFallbackError');
 
       const assistantMsg: ChatMessage = {
         id: `assistant-${Date.now()}`,
@@ -274,9 +386,7 @@ export const AiShoppingAssistant: React.FC = () => {
       const errorMsg: ChatMessage = {
         id: `assistant-err-${Date.now()}`,
         role: 'assistant',
-        content: isEn
-          ? 'A connection error occurred. Please try again or contact us at +880 1770-501652.'
-          : 'সংযোগে সমস্যা হচ্ছে। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন অথবা আমাদের হটলাইনে (+880 1770-501652) কল করুন।',
+        content: t('supportChat.connectionError'),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -292,9 +402,12 @@ export const AiShoppingAssistant: React.FC = () => {
     }
   };
 
-  const quickSuggestions = isEn
-    ? ['Popular products', 'I want to order', 'Delivery charges', 'Cash on Delivery?']
-    : ['জনপ্রিয় পণ্য', 'অর্ডার করতে চাই', 'ডেলিভারি চার্জ', 'ক্যাশ অন ডেলিভারি?'];
+  const quickSuggestions = [
+    t('supportChat.suggestion1'),
+    t('supportChat.suggestion2'),
+    t('supportChat.suggestion3'),
+    t('supportChat.suggestion4'),
+  ];
 
   return (
     <>
@@ -305,9 +418,7 @@ export const AiShoppingAssistant: React.FC = () => {
         onClick={openAssistant}
         aria-hidden={isOpen}
         tabIndex={isOpen ? -1 : 0}
-        aria-label={
-          isEn ? 'Open AI Shopping Assistant' : 'এআই শপিং অ্যাসিস্ট্যান্ট খুলুন'
-        }
+        aria-label={t('supportChat.openAria')}
         aria-expanded={isOpen}
         aria-controls="martbari-ai-chat-dialog"
         className={`print:hidden fixed right-2.5 bottom-[calc(73px+env(safe-area-inset-bottom,0px))] md:bottom-3 md:right-3 z-40 flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#17263E] via-[#1E3557] to-[#F47125] text-white ring-1 ring-white/25 shadow-[0_6px_18px_-4px_rgba(23,38,62,0.42),0_3px_10px_-4px_rgba(244,113,37,0.3)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none motion-reduce:transform-none hover:scale-[1.04] active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F47125] focus-visible:ring-2 focus-visible:ring-[#F47125]/40 ${
@@ -361,7 +472,7 @@ export const AiShoppingAssistant: React.FC = () => {
           id="martbari-ai-chat-dialog"
           role="dialog"
           aria-modal="true"
-          aria-label={isEn ? 'AI Assistant' : 'AI সহকারী'}
+          aria-label={t('supportChat.dialogAria')}
           className={`print:hidden fixed inset-x-0 bottom-0 z-50 flex h-[75dvh] max-h-[75dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#17263E]/12 bg-white text-[#0F1A2C] shadow-[0_-10px_32px_-8px_rgba(15,26,44,0.3)] dark:border-slate-700/80 dark:bg-[#0F172A] dark:text-slate-100 sm:inset-auto sm:bottom-3 sm:right-3 sm:h-[472px] sm:max-h-[min(480px,70dvh)] sm:w-[352px] sm:rounded-2xl sm:shadow-[0_18px_42px_-12px_rgba(15,26,44,0.28)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
             isVisible
               ? 'opacity-100 translate-y-0 scale-100'
@@ -376,12 +487,20 @@ export const AiShoppingAssistant: React.FC = () => {
           {/* Slim Header (44-48px) */}
           <div className="flex h-12 min-h-[44px] max-h-[48px] items-center justify-between gap-2 border-b border-white/10 bg-gradient-to-r from-[#0F1A2C] via-[#17263E] to-[#1E3354] px-3 text-white shrink-0">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#F47125] to-[#D95F18] text-white">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#17263E] ring-1 ring-white/15">
+                <img
+                  src="/logo-icon.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={28}
+                  height={28}
+                  decoding="async"
+                  className="h-full w-full object-contain"
+                />
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
                 <h3 className="truncate text-[13px] font-bold text-white leading-[1.4]">
-                  {isEn ? 'AI Assistant' : 'AI সহকারী'}
+                  {t('supportChat.title')}
                 </h3>
                 <span
                   aria-hidden="true"
@@ -391,7 +510,7 @@ export const AiShoppingAssistant: React.FC = () => {
                 />
                 {isLoading && (
                   <span className="truncate text-[11px] text-slate-300">
-                    {isEn ? 'Typing...' : 'লিখছে...'}
+                    {t('supportChat.typing')}
                   </span>
                 )}
               </div>
@@ -401,8 +520,8 @@ export const AiShoppingAssistant: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setConfirmClear((prev) => !prev)}
-                title={isEn ? 'Clear history' : 'হিস্টরি মুছুন'}
-                aria-label={isEn ? 'Clear history' : 'হিস্টরি মুছুন'}
+                title={t('supportChat.clearHistory')}
+                aria-label={t('supportChat.clearHistory')}
                 className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F47125]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -412,8 +531,8 @@ export const AiShoppingAssistant: React.FC = () => {
               <button
                 type="button"
                 onClick={closeAssistant}
-                title={isEn ? 'Close (Esc)' : 'বন্ধ করুন (Esc)'}
-                aria-label={isEn ? 'Close assistant' : 'এআই শপিং অ্যাসিস্ট্যান্ট বন্ধ করুন'}
+                title={t('supportChat.closeTitle')}
+                aria-label={t('supportChat.closeAria')}
                 className="group flex h-10 w-10 items-center justify-center rounded-lg text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#F47125]"
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white/10 transition-colors group-hover:bg-white/20">
@@ -427,7 +546,7 @@ export const AiShoppingAssistant: React.FC = () => {
           {confirmClear && (
             <div className="flex items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/60 dark:text-amber-100 shrink-0">
               <span className="font-medium leading-[1.4]">
-                {isEn ? 'Clear all chat messages?' : 'সব মেসেজ মুছে ফেলবেন?'}
+                {t('supportChat.clearConfirm')}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -435,14 +554,14 @@ export const AiShoppingAssistant: React.FC = () => {
                   onClick={handleConfirmClearHistory}
                   className="rounded-md bg-rose-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"
                 >
-                  {isEn ? 'Clear' : 'হ্যাঁ'}
+                  {t('supportChat.clearYes')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
                   className="rounded-md border border-amber-300 bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-800 dark:text-amber-100 cursor-pointer"
                 >
-                  {isEn ? 'Cancel' : 'না'}
+                  {t('supportChat.clearNo')}
                 </button>
               </div>
             </div>
@@ -503,12 +622,8 @@ export const AiShoppingAssistant: React.FC = () => {
                                 }
                               >
                                 {prod.stock > 0
-                                  ? isEn
-                                    ? 'In stock'
-                                    : 'স্টকে আছে'
-                                  : isEn
-                                    ? 'Out'
-                                    : 'স্টক শেষ'}
+                                  ? t('supportChat.inStock')
+                                  : t('supportChat.outOfStock')}
                               </span>
                             </div>
                           </div>
@@ -518,21 +633,21 @@ export const AiShoppingAssistant: React.FC = () => {
                               onClick={closeAssistant}
                               className="whitespace-nowrap rounded-md border border-[#17263E]/15 bg-white px-2 py-0.5 text-center text-[10.5px] font-semibold leading-[1.4] text-[#17263E] transition-colors hover:border-[#F47125] hover:text-[#F47125] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
                             >
-                              {isEn ? 'View' : 'দেখুন'}
+                              {t('supportChat.viewProduct')}
                             </Link>
                             <button
                               type="button"
                               onClick={() =>
                                 void handleSendMessage(
-                                  isEn
-                                    ? `I would like to order "${prod.name_en}"`
-                                    : `আমি "${prod.name_bn}" পণ্যটি অর্ডার করতে চাই`,
+                                  t('supportChat.buyPrompt', {
+                                    product: isEn ? prod.name_en : prod.name_bn,
+                                  }),
                                 )
                               }
                               className="inline-flex items-center justify-center gap-0.5 whitespace-nowrap rounded-md bg-[#F47125] px-2 py-0.5 text-[10.5px] font-bold leading-[1.4] text-white transition-colors hover:bg-[#D95F18] cursor-pointer"
                             >
                               <ShoppingBag className="h-2.5 w-2.5" aria-hidden="true" />
-                              {isEn ? 'Buy' : 'কিনুন'}
+                              {t('supportChat.buyProduct')}
                             </button>
                           </div>
                         </div>
@@ -545,41 +660,41 @@ export const AiShoppingAssistant: React.FC = () => {
                     <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-[#0F1A2C] dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-slate-100">
                       <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                         <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                        <span>{isEn ? 'Order Received' : 'অর্ডার গ্রহণ করা হয়েছে'}</span>
+                        <span>{t('supportChat.orderReceived')}</span>
                       </div>
                       <div className="space-y-1 text-[11px] text-[#334155] dark:text-slate-300">
                         <p className="flex justify-between font-mono font-bold text-emerald-950 dark:text-emerald-200 tabular-nums">
-                          <span>{isEn ? 'Order No:' : 'অর্ডার নম্বর:'}</span>
+                          <span>{t('supportChat.orderNo')}</span>
                           <span>{msg.order.order_number}</span>
                         </p>
                         <p className="flex justify-between gap-2">
-                          <span>{isEn ? 'Customer:' : 'গ্রাহক:'}</span>
+                          <span>{t('supportChat.customer')}</span>
                           <span className="font-semibold text-right">{msg.order.customer_name}</span>
                         </p>
                         <p className="flex justify-between gap-2">
-                          <span>{isEn ? 'Phone:' : 'ফোন:'}</span>
+                          <span>{t('supportChat.phone')}</span>
                           <span className="font-mono tabular-nums">{msg.order.phone}</span>
                         </p>
                         <p className="truncate" title={msg.order.address}>
-                          <span className="font-semibold">{isEn ? 'Address: ' : 'ঠিকানা: '}</span>
+                          <span className="font-semibold">{t('supportChat.addressLabel')}</span>
                           {msg.order.address}
                         </p>
                         <div className="mt-1 flex justify-between border-t border-emerald-200 pt-1 text-xs font-bold text-emerald-900 dark:border-emerald-800/60 dark:text-emerald-200 tabular-nums">
-                          <span>{isEn ? 'Total (COD):' : 'মোট বিল (COD):'}</span>
+                          <span>{t('supportChat.totalCod')}</span>
                           <span>৳{formatNumber(msg.order.total, lang)}</span>
                         </div>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-emerald-200 pt-2 dark:border-emerald-800/60">
                         <span className="flex items-center gap-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
                           <Clock className="h-3 w-3 shrink-0" />
-                          {isEn ? 'Pending confirmation call' : 'অ্যাডমিন কনফার্ম করে কল করবে'}
+                          {t('supportChat.pendingCall')}
                         </span>
                         <Link
                           to={localizedPath(`/track-order?phone=${msg.order.phone}`)}
                           onClick={() => setIsOpen(false)}
                           className="shrink-0 whitespace-nowrap text-[11px] font-bold text-[#F47125] hover:underline"
                         >
-                          {isEn ? 'Track Order →' : 'ট্র্যাক করুন →'}
+                          {t('supportChat.trackOrder')}
                         </Link>
                       </div>
                     </div>
@@ -615,19 +730,41 @@ export const AiShoppingAssistant: React.FC = () => {
 
           {/* Single-row Horizontally Scrollable Quick Reply Chips */}
           {messages.length <= 2 && !isLoading && (
-            <div className="border-t border-[#17263E]/8 bg-white/95 px-3 py-1.5 dark:border-slate-800 dark:bg-[#0F172A] shrink-0">
-              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="relative border-t border-[#17263E]/8 bg-white/95 py-2 dark:border-slate-800 dark:bg-[#0F172A] shrink-0">
+              {canScrollLeft && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-white via-white/85 to-transparent dark:from-[#0F172A] dark:via-[#0F172A]/85"
+                />
+              )}
+              <div
+                ref={quickChipsRef}
+                onScroll={updateChipsScrollState}
+                onMouseDown={handleChipsMouseDown}
+                onClickCapture={handleChipsClickCapture}
+                className={`no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto px-3 touch-pan-x select-none ${
+                  isDraggingChips ? 'cursor-grabbing' : 'chat-quick-scroll cursor-grab sm:cursor-pointer'
+                }`}
+              >
                 {quickSuggestions.map((suggestion, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => void handleSendMessage(suggestion)}
-                    className="shrink-0 whitespace-nowrap rounded-full border border-[#17263E]/15 bg-[#FAF8F5] px-2.5 py-1 text-[11px] font-semibold leading-[1.4] text-[#17263E] transition-colors hover:border-[#F47125] hover:bg-[#FFF4EC] hover:text-[#D95F18] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[#F47125] dark:hover:text-[#F47125] cursor-pointer"
+                    className={`snap-start inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[#17263E]/15 bg-[#FAF8F5] px-3.5 py-2 text-[12px] font-semibold leading-[1.45] text-[#17263E] transition-colors duration-150 hover:border-[#F47125] hover:bg-[#FFF4EC] hover:text-[#D95F18] active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-[#F47125] dark:hover:bg-slate-700/80 dark:hover:text-[#F47125] touch-pan-x select-none ${
+                      isDraggingChips ? 'cursor-grabbing' : 'cursor-pointer'
+                    }`}
                   >
                     {suggestion}
                   </button>
                 ))}
               </div>
+              {canScrollRight && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-white via-white/85 to-transparent dark:from-[#0F172A] dark:via-[#0F172A]/85"
+                />
+              )}
             </div>
           )}
 
@@ -652,11 +789,7 @@ export const AiShoppingAssistant: React.FC = () => {
                   }
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder={
-                  isEn
-                    ? 'Ask about products or order...'
-                    : 'পণ্য বা অর্ডার সম্পর্কে লিখুন...'
-                }
+                placeholder={t('supportChat.placeholder')}
                 disabled={isLoading}
                 className="h-10 w-full rounded-full border border-[#17263E]/15 bg-[#FAF8F5] pl-3.5 pr-11 text-[13.5px] leading-[1.45] text-[#0F1A2C] placeholder-[#5B6577] transition-colors focus:border-[#F47125] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400 dark:focus:bg-slate-900"
               />
@@ -664,7 +797,7 @@ export const AiShoppingAssistant: React.FC = () => {
                 type="button"
                 onClick={() => void handleSendMessage()}
                 disabled={!inputMessage.trim() || isLoading}
-                aria-label={isEn ? 'Send message' : 'মেসেজ পাঠান'}
+                aria-label={t('supportChat.sendAria')}
                 className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#F47125] text-white transition-all duration-150 hover:bg-[#D95F18] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />

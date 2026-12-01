@@ -736,8 +736,8 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   'demoData.running': { en: 'Updating Supabase...', bn: 'সুপাবেস আপডেট হচ্ছে...' },
   'demoData.successTitle': { en: 'Updated Successfully', bn: 'সফলভাবে আপডেট হয়েছে' },
   'demoData.sqlMigrationNeeded': {
-    en: 'One-time SQL update needed in Supabase to save the ON/OFF toggle:',
-    bn: 'ডেমো ডেটা চালু/বন্ধ সেটিংস সংরক্ষণ করতে Supabase SQL Editor-এ নিচের ১ লাইনের SQL রান করুন:',
+    en: 'One-time SQL update needed in Supabase for demo/real data isolation and the ON/OFF toggle:',
+    bn: 'ডেমো ও আসল ডেটা আলাদা রাখতে এবং চালু/বন্ধ সেটিংস সংরক্ষণ করতে Supabase SQL Editor-এ নিচের SQL রান করুন:',
   },
   'demoData.copySql': { en: 'Copy SQL', bn: 'SQL কপি করুন' },
   'demoData.sqlCopied': { en: 'SQL copied to clipboard', bn: 'SQL কপি হয়েছে' },

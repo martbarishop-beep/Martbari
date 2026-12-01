@@ -10,6 +10,14 @@
 ALTER TABLE public.settings
   ADD COLUMN IF NOT EXISTS show_demo_data boolean NOT NULL DEFAULT true;
 
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.brands ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.suppliers ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.coupons ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.banners ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+
 -- 1. Store Settings (singleton id = 1)
 INSERT INTO public.settings (
   id,
@@ -66,29 +74,27 @@ VALUES (
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. Categories (6 core categories with verified stock photos)
-INSERT INTO public.categories (name_bn, name_en, slug, image_url, sort_order, is_active, seo_title_bn, seo_title_en)
+INSERT INTO public.categories (name_bn, name_en, slug, image_url, sort_order, is_active, seo_title_bn, seo_title_en, is_demo)
 VALUES
-  ('স্মার্ট ওয়াচ', 'Smart Watches', 'smart-watches', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80', 1, true, 'স্মার্ট ওয়াচ - মার্টবাড়ি', 'Smart Watches - MartBari'),
-  ('হেডফোন', 'Headphones', 'headphones', 'https://images.unsplash.com/photo-1597859359746-f6efe49ce11a?auto=format&fit=crop&w=800&q=80', 2, true, 'হেডফোন - মার্টবাড়ি', 'Headphones - MartBari'),
-  ('ইয়ারবাডস', 'Earbuds', 'earbuds', 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&q=80', 3, true, 'ইয়ারবাডস - মার্টবাড়ি', 'Earbuds - MartBari'),
-  ('হোম অ্যাপ্লায়েন্স', 'Home Appliances', 'home-appliances', 'https://images.pexels.com/photos/8879615/pexels-photo-8879615.jpeg?auto=compress&cs=tinysrgb&w=800', 4, true, 'হোম অ্যাপ্লায়েন্স - মার্টবাড়ি', 'Home Appliances - MartBari'),
-  ('লাইটিং', 'Lighting', 'lighting', 'https://images.pexels.com/photos/19240055/pexels-photo-19240055/free-photo-of-vignette-image-of-a-lamp-on-a-desk.jpeg?auto=compress&cs=tinysrgb&w=800', 5, true, 'লাইটিং - মার্টবাড়ি', 'Lighting - MartBari'),
-  ('মোবাইল এক্সেসরিজ', 'Mobile Accessories', 'mobile-accessories', 'https://images.unsplash.com/photo-1600490722773-35753aea6332?auto=format&fit=crop&w=800&q=80', 6, true, 'মোবাইল এক্সেসরিজ - মার্টবাড়ি', 'Mobile Accessories - MartBari')
-ON CONFLICT (slug) DO UPDATE SET
-  image_url = EXCLUDED.image_url;
+  ('স্মার্ট ওয়াচ', 'Smart Watches', 'smart-watches', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80', 1, true, 'স্মার্ট ওয়াচ - মার্টবাড়ি', 'Smart Watches - MartBari', true),
+  ('হেডফোন', 'Headphones', 'headphones', 'https://images.unsplash.com/photo-1597859359746-f6efe49ce11a?auto=format&fit=crop&w=800&q=80', 2, true, 'হেডফোন - মার্টবাড়ি', 'Headphones - MartBari', true),
+  ('ইয়ারবাডস', 'Earbuds', 'earbuds', 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&q=80', 3, true, 'ইয়ারবাডস - মার্টবাড়ি', 'Earbuds - MartBari', true),
+  ('হোম অ্যাপ্লায়েন্স', 'Home Appliances', 'home-appliances', 'https://images.pexels.com/photos/8879615/pexels-photo-8879615.jpeg?auto=compress&cs=tinysrgb&w=800', 4, true, 'হোম অ্যাপ্লায়েন্স - মার্টবাড়ি', 'Home Appliances - MartBari', true),
+  ('লাইটিং', 'Lighting', 'lighting', 'https://images.pexels.com/photos/19240055/pexels-photo-19240055/free-photo-of-vignette-image-of-a-lamp-on-a-desk.jpeg?auto=compress&cs=tinysrgb&w=800', 5, true, 'লাইটিং - মার্টবাড়ি', 'Lighting - MartBari', true),
+  ('মোবাইল এক্সেসরিজ', 'Mobile Accessories', 'mobile-accessories', 'https://images.unsplash.com/photo-1600490722773-35753aea6332?auto=format&fit=crop&w=800&q=80', 6, true, 'মোবাইল এক্সেসরিজ - মার্টবাড়ি', 'Mobile Accessories - MartBari', true)
+ON CONFLICT (slug) DO NOTHING;
 
 -- 3. Brands (3 brands with verified logos)
-INSERT INTO public.brands (name, slug, logo_url, is_active)
+INSERT INTO public.brands (name, slug, logo_url, is_active, is_demo)
 VALUES
-  ('ApexTime', 'apextime', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80', true),
-  ('SoundWave', 'soundwave', 'https://images.unsplash.com/photo-1597859359746-f6efe49ce11a?auto=format&fit=crop&w=400&q=80', true),
-  ('LuminaHome', 'luminahome', 'https://images.pexels.com/photos/19240055/pexels-photo-19240055/free-photo-of-vignette-image-of-a-lamp-on-a-desk.jpeg?auto=compress&cs=tinysrgb&w=400', true)
-ON CONFLICT (slug) DO UPDATE SET
-  logo_url = EXCLUDED.logo_url;
+  ('ApexTime', 'apextime', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80', true, true),
+  ('SoundWave', 'soundwave', 'https://images.unsplash.com/photo-1597859359746-f6efe49ce11a?auto=format&fit=crop&w=400&q=80', true, true),
+  ('LuminaHome', 'luminahome', 'https://images.pexels.com/photos/19240055/pexels-photo-19240055/free-photo-of-vignette-image-of-a-lamp-on-a-desk.jpeg?auto=compress&cs=tinysrgb&w=400', true, true)
+ON CONFLICT (slug) DO NOTHING;
 
 -- 4. Suppliers (2 dropshipping suppliers)
-INSERT INTO public.suppliers (name, phone, whatsapp, email, address, notes, is_active)
-SELECT * FROM (
+INSERT INTO public.suppliers (name, phone, whatsapp, email, address, notes, is_active, is_demo)
+SELECT *, true FROM (
   VALUES
     ('Dhaka Gadget Wholesale', '+8801711000101', '8801711000101', 'wholesale@dhakagadget.example', 'Gulistan Tech Market, Dhaka', 'Primary smartwatch and earbuds supplier', true),
     ('Chattogram Home Tech Hub', '+8801811000202', '8801811000202', 'orders@ctghometech.example', 'Agrabad Commercial Area, Chattogram', 'Home appliances and smart lighting supplier', true)
@@ -112,7 +118,7 @@ INSERT INTO public.products (
   name_bn, name_en, slug, short_desc_bn, short_desc_en, description_bn, description_en,
   specifications, price, sale_price, cost_price, stock, sku, brand_id, category_id,
   warranty_bn, warranty_en, weight_grams, is_active, is_featured, is_new,
-  supplier_id, supplier_sku, supplier_price, estimated_delivery_days
+  supplier_id, supplier_sku, supplier_price, estimated_delivery_days, is_demo
 )
 VALUES
   (
@@ -123,7 +129,7 @@ VALUES
     '[{"key_bn":"ডিসপ্লে","key_en":"Display","value_bn":"১.৪৩ ইঞ্চি অ্যামোলেড","value_en":"1.43-inch AMOLED"},{"key_bn":"ব্যাটারি","key_en":"Battery","value_bn":"৭ দিন","value_en":"7 Days"}]'::jsonb,
     3490, 2990, 2050, 4, 'MB-SW-001', (SELECT id FROM b_apex), (SELECT id FROM c_watch),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 160, true, true, true,
-    (SELECT id FROM s_dhaka), 'SUP-SW-101', 1950, 2
+    (SELECT id FROM s_dhaka), 'SUP-SW-101', 1950, 2, true
   ),
   (
     'এপেক্সটাইম আল্ট্রা ফিটনেস ওয়াচ', 'ApexTime Ultra Fitness Watch', 'apextime-ultra-fitness-watch',
@@ -133,7 +139,7 @@ VALUES
     '[{"key_bn":"ওয়াটারপ্রুফ","key_en":"Water Resistance","value_bn":"IP68","value_en":"IP68"}]'::jsonb,
     2850, 2490, 1680, 30, 'MB-SW-002', (SELECT id FROM b_apex), (SELECT id FROM c_watch),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 180, true, false, true,
-    (SELECT id FROM s_dhaka), 'SUP-SW-102', 1600, 2
+    (SELECT id FROM s_dhaka), 'SUP-SW-102', 1600, 2, true
   ),
   (
     'এপেক্সটাইম লাইট স্লিম স্মার্ট ওয়াচ', 'ApexTime Lite Slim Watch', 'apextime-lite-slim-watch',
@@ -143,7 +149,7 @@ VALUES
     '[{"key_bn":"ওজন","key_en":"Weight","value_bn":"৩৪ গ্রাম","value_en":"34g"}]'::jsonb,
     1890, NULL, 1150, 40, 'MB-SW-003', (SELECT id FROM b_apex), (SELECT id FROM c_watch),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 120, true, false, false,
-    (SELECT id FROM s_dhaka), 'SUP-SW-103', 1100, 3
+    (SELECT id FROM s_dhaka), 'SUP-SW-103', 1100, 3, true
   ),
   (
     'সাউন্ডওয়েভ এএনসি স্টুডিও হেডফোন', 'SoundWave ANC Studio Headphones', 'soundwave-anc-studio-headphones',
@@ -153,7 +159,7 @@ VALUES
     '[{"key_bn":"ব্লুটুথ","key_en":"Bluetooth","value_bn":"৫.৩","value_en":"5.3"},{"key_bn":"প্লেটাইম","key_en":"Playtime","value_bn":"৪০ ঘণ্টা","value_en":"40 Hours"}]'::jsonb,
     4490, 3890, 2650, 18, 'MB-HP-001', (SELECT id FROM b_sound), (SELECT id FROM c_head),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 320, true, true, true,
-    (SELECT id FROM s_dhaka), 'SUP-HP-201', 2550, 2
+    (SELECT id FROM s_dhaka), 'SUP-HP-201', 2550, 2, true
   ),
   (
     'সাউন্ডওয়েভ বেস প্রো ওয়্যারলেস হেডফোন', 'SoundWave Bass Pro Wireless', 'soundwave-bass-pro-wireless',
@@ -163,7 +169,7 @@ VALUES
     '[{"key_bn":"ড্রাইভার","key_en":"Driver","value_bn":"৪০ মিমি","value_en":"40mm Dynamic"}]'::jsonb,
     2250, 1950, 1320, 28, 'MB-HP-002', (SELECT id FROM b_sound), (SELECT id FROM c_head),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 260, true, false, false,
-    (SELECT id FROM s_dhaka), 'SUP-HP-202', 1250, 3
+    (SELECT id FROM s_dhaka), 'SUP-HP-202', 1250, 3, true
   ),
   (
     'সাউন্ডওয়েভ পডস প্রো ইয়ারবাডস', 'SoundWave Pods Pro Earbuds', 'soundwave-pods-pro-earbuds',
@@ -173,7 +179,7 @@ VALUES
     '[{"key_bn":"চার্জিং পোর্ট","key_en":"Charging Port","value_bn":"ইউএসবি টাইপ-সি","value_en":"USB Type-C"}]'::jsonb,
     1790, 1490, 920, 3, 'MB-EB-001', (SELECT id FROM b_sound), (SELECT id FROM c_buds),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 95, true, true, true,
-    (SELECT id FROM s_dhaka), 'SUP-EB-301', 880, 2
+    (SELECT id FROM s_dhaka), 'SUP-EB-301', 880, 2, true
   ),
   (
     'সাউন্ডওয়েভ মিনি এয়ার বাডস', 'SoundWave Mini Air Buds', 'soundwave-mini-air-buds',
@@ -183,7 +189,7 @@ VALUES
     '[{"key_bn":"ব্যাটারি","key_en":"Battery","value_bn":"২৪ ঘণ্টা","value_en":"24 Hours"}]'::jsonb,
     1150, 990, 620, 65, 'MB-EB-002', (SELECT id FROM b_sound), (SELECT id FROM c_buds),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 80, true, false, false,
-    (SELECT id FROM s_dhaka), 'SUP-EB-302', 590, 2
+    (SELECT id FROM s_dhaka), 'SUP-EB-302', 590, 2, true
   ),
   (
     'সাউন্ডওয়েভ গেমিং লো-ল্যাটেন্সি বাডস', 'SoundWave Gaming Buds X', 'soundwave-gaming-buds-x',
@@ -193,7 +199,7 @@ VALUES
     '[{"key_bn":"ল্যাটেন্সি","key_en":"Latency","value_bn":"৪৫ মিলিসেকেন্ড","value_en":"45ms"}]'::jsonb,
     1550, NULL, 940, 35, 'MB-EB-003', (SELECT id FROM b_sound), (SELECT id FROM c_buds),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 105, true, false, true,
-    (SELECT id FROM s_dhaka), 'SUP-EB-303', 900, 3
+    (SELECT id FROM s_dhaka), 'SUP-EB-303', 900, 3, true
   ),
   (
     'লুমিনাহোম ডিজিটাল ইলেকট্রিক কেটলি', 'LuminaHome Digital Smart Kettle', 'luminahome-digital-smart-kettle',
@@ -203,7 +209,7 @@ VALUES
     '[{"key_bn":"ধারণক্ষমতা","key_en":"Capacity","value_bn":"১.৫ লিটার","value_en":"1.5 Liters"},{"key_bn":"পাওয়ার","key_en":"Power","value_bn":"১৫০০ ওয়াট","value_en":"1500W"}]'::jsonb,
     2950, 2590, 1780, 22, 'MB-HA-001', (SELECT id FROM b_lumina), (SELECT id FROM c_home),
     '১ বছরের ওয়ারেন্টি', '1 Year Warranty', 1150, true, true, true,
-    (SELECT id FROM s_ctg), 'SUP-HA-401', 1700, 3
+    (SELECT id FROM s_ctg), 'SUP-HA-401', 1700, 3, true
   ),
   (
     'লুমিনাহোম পোর্টেবল রিচার্জেবল ব্লেন্ডার', 'LuminaHome Portable USB Blender', 'luminahome-portable-usb-blender',
@@ -213,7 +219,7 @@ VALUES
     '[{"key_bn":"ব্লেড","key_en":"Blades","value_bn":"৬টি স্টিল ব্লেড","value_en":"6 Steel Blades"}]'::jsonb,
     1390, 1190, 740, 42, 'MB-HA-002', (SELECT id FROM b_lumina), (SELECT id FROM c_home),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 480, true, false, false,
-    (SELECT id FROM s_ctg), 'SUP-HA-402', 700, 3
+    (SELECT id FROM s_ctg), 'SUP-HA-402', 700, 3, true
   ),
   (
     'লুমিনাহোম মিনি ডেস্ক এয়ার কুলার ফ্যান', 'LuminaHome Mist Desk Fan', 'luminahome-mist-desk-fan',
@@ -223,7 +229,7 @@ VALUES
     '[{"key_bn":"স্পিড","key_en":"Speed Levels","value_bn":"৩টি","value_en":"3 Levels"}]'::jsonb,
     1650, NULL, 980, 27, 'MB-HA-003', (SELECT id FROM b_lumina), (SELECT id FROM c_home),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 650, true, false, false,
-    (SELECT id FROM s_ctg), 'SUP-HA-403', 930, 3
+    (SELECT id FROM s_ctg), 'SUP-HA-403', 930, 3, true
   ),
   (
     'লুমিনাহোম আই-কেয়ার এলইডি ডেস্ক ল্যাম্প', 'LuminaHome Eye-Care Desk Lamp', 'luminahome-eyecare-desk-lamp',
@@ -233,7 +239,7 @@ VALUES
     '[{"key_bn":"মোড","key_en":"Light Modes","value_bn":"৩টি কালার","value_en":"3 Color Temps"}]'::jsonb,
     1490, 1290, 810, 33, 'MB-LT-001', (SELECT id FROM b_lumina), (SELECT id FROM c_light),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 520, true, true, false,
-    (SELECT id FROM s_ctg), 'SUP-LT-501', 760, 3
+    (SELECT id FROM s_ctg), 'SUP-LT-501', 760, 3, true
   ),
   (
     'লুমিনাহোম মোশন সেন্সর ওয়্যারলেস লাইট', 'LuminaHome Motion Sensor Bar Light', 'luminahome-motion-sensor-light',
@@ -243,7 +249,7 @@ VALUES
     '[{"key_bn":"দৈর্ঘ্য","key_en":"Length","value_bn":"৩০ সেমি","value_en":"30 cm"}]'::jsonb,
     750, 650, 380, 60, 'MB-LT-002', (SELECT id FROM b_lumina), (SELECT id FROM c_light),
     '৩ মাসের ওয়ারেন্টি', '3 Months Warranty', 190, true, false, true,
-    (SELECT id FROM s_ctg), 'SUP-LT-502', 350, 3
+    (SELECT id FROM s_ctg), 'SUP-LT-502', 350, 3, true
   ),
   (
     'এপেক্সটাইম ১০,০০০ এমএএইচ ফাস্ট পাওয়ার ব্যাংক', 'ApexTime 10000mAh 22.5W Power Bank', 'apextime-10000mah-power-bank',
@@ -253,7 +259,7 @@ VALUES
     '[{"key_bn":"ক্ষমতা","key_en":"Capacity","value_bn":"১০,০০০ mAh","value_en":"10000mAh"}]'::jsonb,
     1590, 1390, 910, 45, 'MB-MA-001', (SELECT id FROM b_apex), (SELECT id FROM c_acc),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 240, true, true, false,
-    (SELECT id FROM s_dhaka), 'SUP-MA-601', 860, 2
+    (SELECT id FROM s_dhaka), 'SUP-MA-601', 860, 2, true
   ),
   (
     'এপেক্সটাইম ৩৩ ওয়াট গাণ ফাস্ট চার্জার ও কেবল', 'ApexTime 33W GaN Fast Charger Kit', 'apextime-33w-gan-charger-kit',
@@ -263,7 +269,7 @@ VALUES
     '[{"key_bn":"আউটপুট","key_en":"Output","value_bn":"৩৩ ওয়াট","value_en":"33W Max"}]'::jsonb,
     890, 790, 470, 55, 'MB-MA-002', (SELECT id FROM b_apex), (SELECT id FROM c_acc),
     '৬ মাসের ওয়ারেন্টি', '6 Months Warranty', 130, true, false, true,
-    (SELECT id FROM s_dhaka), 'SUP-MA-602', 440, 2
+    (SELECT id FROM s_dhaka), 'SUP-MA-602', 440, 2, true
   )
 ON CONFLICT (slug) DO NOTHING;
 
@@ -366,7 +372,8 @@ INSERT INTO public.banners (
   secondary_link_url,
   link_url,
   sort_order,
-  is_active
+  is_active,
+  is_demo
 )
 SELECT
   v.image_url,
@@ -385,6 +392,7 @@ SELECT
   v.secondary_link_url,
   v.link_url,
   v.sort_order,
+  true,
   true
 FROM (
   VALUES
@@ -520,10 +528,10 @@ VALUES
 ON CONFLICT (slug) DO NOTHING;
 
 -- 10. Coupons (WELCOME10 & FREESHIP)
-INSERT INTO public.coupons (code, type, value, min_order_amount, max_discount, usage_limit, is_active)
+INSERT INTO public.coupons (code, type, value, min_order_amount, max_discount, usage_limit, is_active, is_demo)
 VALUES
-  ('WELCOME10', 'percent', 10, 500, 500, 1000, true),
-  ('FREESHIP', 'fixed', 130, 1000, 130, 1000, true)
+  ('WELCOME10', 'percent', 10, 500, 500, 1000, true, true),
+  ('FREESHIP', 'fixed', 130, 1000, 130, 1000, true, true)
 ON CONFLICT (code) DO NOTHING;
 
 -- 11. Sample Approved Product Reviews
@@ -535,8 +543,8 @@ WITH sample_reviews(slug, customer_name, rating, comment) AS (
     ('soundwave-pods-pro-earbuds', 'Farhana Islam', 5, 'কলের সাউন্ড খুব পরিষ্কার এবং চার্জিং কেস অনেক দিন চলে। ক্যাশ অন ডেলিভারি সার্ভিস ভালো ছিল।'),
     ('luminahome-digital-smart-kettle', 'Ariful Haque', 5, 'Heats water rapidly and the digital LED temperature display is super accurate.')
 )
-INSERT INTO public.reviews (product_id, customer_name, rating, comment, is_approved)
-SELECT p.id, sr.customer_name, sr.rating, sr.comment, true
+INSERT INTO public.reviews (product_id, customer_name, rating, comment, is_approved, is_demo)
+SELECT p.id, sr.customer_name, sr.rating, sr.comment, true, true
 FROM sample_reviews sr
 JOIN public.products p ON p.slug = sr.slug
 WHERE NOT EXISTS (
