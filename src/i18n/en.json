@@ -484,6 +484,8 @@
     "collapse": "Collapse Menu",
     "expand": "Expand Menu",
     "settingsSection": "Settings",
+    "backToMain": "← Main Menu",
+    "mainMenu": "Main Menu",
     "group": {
       "sales": "Store & Sales",
       "catalog": "Catalog & Inventory",

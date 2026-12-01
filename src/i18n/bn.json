@@ -460,6 +460,8 @@
     "collapse": "মেনু সংকুচিত করুন",
     "expand": "মেনু প্রসারিত করুন",
     "settingsSection": "সেটিংস",
+    "backToMain": "← মূল মেনু",
+    "mainMenu": "মূল মেনু",
     "group": {
       "sales": "স্টোর ও বিক্রয়",
       "catalog": "ক্যাটালগ ও ইনভেন্টরি",
@@ -470,6 +472,8 @@
       "storeConfig": "স্টোর কনফিগারেশন",
       "dataTools": "ডেটা ও টুলস",
       "adminSecurity": "অ্যাডমিন ও সিকিউরিটি"
-    }
+    },
+    "backToMain": "← মূল মেনু",
+    "mainMenu": "মূল মেনু"
   }
 }
