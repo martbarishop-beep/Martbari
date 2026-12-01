@@ -228,6 +228,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                       to={item.to}
                       end={item.exact}
                       onClick={onClose}
+                      ref={(node) => {
+                        if (node && node.classList.contains('bg-[#F47125]/10') || node?.getAttribute('aria-current') === 'page') {
+                          try {
+                            node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                          } catch {}
+                        }
+                      }}
                       onMouseEnter={(e) => showFloatingTooltip(e, item.label)}
                       onMouseLeave={hideFloatingTooltip}
                       onFocus={(e) => showFloatingTooltip(e, item.label)}
