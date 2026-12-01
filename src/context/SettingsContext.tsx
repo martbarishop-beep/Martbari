@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   min_order_amount: 300,
   maintenance_mode: false,
   show_demo_data: true,
+  demo_data_purged: false,
   updated_at: '',
 };
 

@@ -16,6 +16,7 @@ import { LazySection } from '../components/LazySection';
 import { ProductShelf } from '../components/ProductShelf';
 import type { ProductReviewStats, StorefrontProduct } from '../components/QuickViewModal';
 import { ShoppableHero, type ShoppableHeroSlide } from '../components/ShoppableHero';
+import { PromoCampaignPlaceholderCard } from '../components/StorefrontPlaceholder';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui';
 import {
   isDemoBanner,
@@ -753,22 +754,24 @@ export const HomePage: React.FC = () => {
       </Helmet>
 
       <div className="w-full overflow-x-clip bg-[#FAF8F5] pt-3 pb-8 md:pt-5 md:pb-12 space-y-4 sm:space-y-5 md:space-y-6">
-        {/* HERO: SLIM-FIT SLIDESHOW COVER (hidden cleanly when demo mode is OFF and no real banners exist) */}
-        {(showDemoData || heroSlides.length > 0) && (
-          <ShoppableHero
-            slides={heroSlides}
-            storeDisplayName={storeDisplayName}
-            prefersReducedMotion={prefersReducedMotion}
-          />
-        )}
+        {/* HERO: SLIM-FIT SLIDESHOW COVER (renders neutral placeholder frame when demo mode is OFF and no real banners exist) */}
+        <ShoppableHero
+          slides={heroSlides}
+          storeDisplayName={storeDisplayName}
+          prefersReducedMotion={prefersReducedMotion}
+        />
 
         {/* 1. TRUST STRIP (4 COMPACT ITEMS) */}
         <HomeTrustStrip />
 
         {/* 2. SHOP BY CATEGORY (6 DESKTOP / 3x2 MOBILE) */}
-        <HeroTrustAndCategories categories={displayCategories} loading={loading} />
+        <HeroTrustAndCategories
+          categories={displayCategories}
+          loading={loading}
+          showDemoData={showDemoData}
+        />
 
-        {/* 3. FEATURED PRODUCTS (8 ITEMS) */}
+        {/* 3. FEATURED PRODUCTS (8 ITEMS OR PLACEHOLDER SLOTS) */}
         <section className="w-full">
           <div className={theme.layout.containerClass}>
             <div className={cn(theme.layout.homeSectionBoxClass, 'bg-[#FAF8F5]')}>
@@ -786,10 +789,10 @@ export const HomePage: React.FC = () => {
                 <div className="mt-5 md:mt-7">
                   <ErrorState onRetry={() => void loadHomeData(true)} />
                 </div>
-              ) : featuredProducts.length === 0 ? (
+              ) : showDemoData && featuredProducts.length === 0 ? (
                 <div className="mt-5 md:mt-7">
                   <EmptyState
-                    imageUrl={showDemoData ? EDITORIAL_DEMO_IMAGES.emptyShowcase : undefined}
+                    imageUrl={EDITORIAL_DEMO_IMAGES.emptyShowcase}
                     description={t('home.noSectionProducts')}
                     actionLabel={t('hero.primaryCta')}
                     onAction={() => navigate(localizedPath('/shop'))}
@@ -801,6 +804,7 @@ export const HomePage: React.FC = () => {
                     products={featuredProducts}
                     brandsMap={brandsMap}
                     reviewsStatsMap={reviewsStatsMap}
+                    placeholderCount={!showDemoData ? Math.max(0, 4 - featuredProducts.length) : 0}
                   />
                 </div>
               )}
@@ -808,29 +812,31 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* 4. ONE WIDE PROMO BANNER (Demo Campaign Section — shown only when demo data is ON) */}
-        {showDemoData && (
-          <LazySection
-            minHeightClassName="min-h-[280px]"
-            fallback={
-              <section className="w-full">
-                <div className={theme.layout.containerClass}>
-                  <div
-                    style={{ backgroundColor: theme.colors.sectionNavyTint }}
-                    className={theme.layout.homeSectionBoxClass}
-                  >
-                    <Skeleton className="h-[220px] w-full rounded-[16px]" />
-                  </div>
-                </div>
-              </section>
-            }
-          >
+        {/* 4. ONE WIDE PROMO BANNER (Full campaign when demo ON; neutral placeholder frame when OFF/purged) */}
+        <LazySection
+          minHeightClassName="min-h-[280px]"
+          fallback={
             <section className="w-full">
               <div className={theme.layout.containerClass}>
                 <div
                   style={{ backgroundColor: theme.colors.sectionNavyTint }}
                   className={theme.layout.homeSectionBoxClass}
                 >
+                  <Skeleton className="h-[220px] w-full rounded-[16px]" />
+                </div>
+              </div>
+            </section>
+          }
+        >
+          <section className="w-full">
+            <div className={theme.layout.containerClass}>
+              <div
+                style={{ backgroundColor: theme.colors.sectionNavyTint }}
+                className={theme.layout.homeSectionBoxClass}
+              >
+                {settingsLoading ? (
+                  <Skeleton className="h-[220px] w-full rounded-[16px]" />
+                ) : showDemoData ? (
                   <div
                     style={{ boxShadow: theme.shadows.card }}
                     className="grid grid-cols-1 items-center gap-5 overflow-hidden rounded-[16px] border border-[#17263E]/10 bg-white p-4 md:grid-cols-12 md:gap-8 md:p-7"
@@ -886,14 +892,16 @@ export const HomePage: React.FC = () => {
                       </Link>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <PromoCampaignPlaceholderCard />
+                )}
               </div>
-            </section>
-          </LazySection>
-        )}
+            </div>
+          </section>
+        </LazySection>
 
-        {/* 5. NEW ARRIVALS (8 ITEMS) */}
-        {(loading || newArrivals.length > 0) && (
+        {/* 5. NEW ARRIVALS (8 ITEMS OR PLACEHOLDER SLOTS) */}
+        {(loading || !showDemoData || newArrivals.length > 0) && (
           <LazySection
             minHeightClassName="min-h-[420px]"
             fallback={
@@ -926,6 +934,7 @@ export const HomePage: React.FC = () => {
                         products={newArrivals}
                         brandsMap={brandsMap}
                         reviewsStatsMap={reviewsStatsMap}
+                        placeholderCount={!showDemoData ? Math.max(0, 4 - newArrivals.length) : 0}
                       />
                     </div>
                   )}
@@ -935,8 +944,8 @@ export const HomePage: React.FC = () => {
           </LazySection>
         )}
 
-        {/* 6. BEST SELLERS (8 ITEMS) */}
-        {(loading || bestSellers.length > 0) && (
+        {/* 6. BEST SELLERS (8 ITEMS OR PLACEHOLDER SLOTS) */}
+        {(loading || !showDemoData || bestSellers.length > 0) && (
           <LazySection
             minHeightClassName="min-h-[420px]"
             fallback={
@@ -975,6 +984,7 @@ export const HomePage: React.FC = () => {
                         products={bestSellers}
                         brandsMap={brandsMap}
                         reviewsStatsMap={reviewsStatsMap}
+                        placeholderCount={!showDemoData ? Math.max(0, 4 - bestSellers.length) : 0}
                       />
                     </div>
                   )}
@@ -1022,33 +1032,31 @@ export const HomePage: React.FC = () => {
           </section>
         </LazySection>
 
-        {/* 8. CUSTOMER REVIEWS (3 DESKTOP / 1 MOBILE WITH SHOW MORE) */}
-        {(reviews.length > 0 || showDemoData) && (
-          <LazySection
-            minHeightClassName="min-h-[280px]"
-            fallback={
-              <section className="w-full">
-                <div className={theme.layout.containerClass}>
-                  <div
-                    style={{ backgroundColor: theme.colors.sectionNavyTint }}
-                    className={theme.layout.homeSectionBoxClass}
-                  >
-                    <Skeleton className="h-8 w-56 rounded" />
-                    <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-                      <Skeleton className="h-36 rounded-[16px]" />
-                      <Skeleton className="h-36 rounded-[16px] hidden md:block" />
-                      <Skeleton className="h-36 rounded-[16px] hidden md:block" />
-                    </div>
+        {/* 8. CUSTOMER REVIEWS (3 DESKTOP / 1 MOBILE WITH SHOW MORE OR PLACEHOLDERS) */}
+        <LazySection
+          minHeightClassName="min-h-[280px]"
+          fallback={
+            <section className="w-full">
+              <div className={theme.layout.containerClass}>
+                <div
+                  style={{ backgroundColor: theme.colors.sectionNavyTint }}
+                  className={theme.layout.homeSectionBoxClass}
+                >
+                  <Skeleton className="h-8 w-56 rounded" />
+                  <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <Skeleton className="h-36 rounded-[16px]" />
+                    <Skeleton className="h-36 rounded-[16px] hidden md:block" />
+                    <Skeleton className="h-36 rounded-[16px] hidden md:block" />
                   </div>
                 </div>
-              </section>
-            }
-          >
-            <Suspense fallback={null}>
-              <LazyHomeReviewsSection reviews={reviews} showDemoData={showDemoData} />
-            </Suspense>
-          </LazySection>
-        )}
+              </div>
+            </section>
+          }
+        >
+          <Suspense fallback={null}>
+            <LazyHomeReviewsSection reviews={reviews} showDemoData={showDemoData} />
+          </Suspense>
+        </LazySection>
 
         {/* 9. FAQ ACCORDION (CENTER-ALIGNED HELP & ANSWERS) */}
         <LazySection minHeightClassName="min-h-[320px]">

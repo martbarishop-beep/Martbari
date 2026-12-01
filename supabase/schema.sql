@@ -351,12 +351,14 @@ CREATE TABLE IF NOT EXISTS public.settings (
   min_order_amount numeric(12, 2),
   maintenance_mode boolean NOT NULL DEFAULT false,
   show_demo_data boolean NOT NULL DEFAULT true,
+  demo_data_purged boolean NOT NULL DEFAULT false,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Ensure existing databases receive show_demo_data safely on re-run
+-- Ensure existing databases receive show_demo_data and demo_data_purged safely on re-run
 ALTER TABLE public.settings
-  ADD COLUMN IF NOT EXISTS show_demo_data boolean NOT NULL DEFAULT true;
+  ADD COLUMN IF NOT EXISTS show_demo_data boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS demo_data_purged boolean NOT NULL DEFAULT false;
 
 -- 2.17 Activity Logs
 CREATE TABLE IF NOT EXISTS public.activity_logs (
@@ -1420,6 +1422,117 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.track_order(text, text) TO anon, authenticated;
+
+-- 7.4 Permanently Delete ONLY is_demo = true Records (Super Admin Only)
+CREATE OR REPLACE FUNCTION public.purge_demo_data()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_del_reviews    int := 0;
+  v_del_coupons    int := 0;
+  v_del_banners    int := 0;
+  v_del_images     int := 0;
+  v_del_variants   int := 0;
+  v_del_products   int := 0;
+  v_del_categories int := 0;
+  v_del_brands     int := 0;
+  v_del_suppliers  int := 0;
+  v_skip_products   int := 0;
+  v_skip_categories int := 0;
+  v_skip_brands     int := 0;
+  v_skip_suppliers  int := 0;
+  v_deletable_product_ids uuid[];
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_super_admin() THEN
+    RAISE EXCEPTION 'Only primary admin can permanently purge demo data.';
+  END IF;
+
+  SELECT COALESCE(array_agg(p.id), ARRAY[]::uuid[])
+  INTO v_deletable_product_ids
+  FROM public.products p
+  WHERE p.is_demo = true
+    AND NOT EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.product_id = p.id);
+
+  SELECT count(*)::int
+  INTO v_skip_products
+  FROM public.products p
+  WHERE p.is_demo = true
+    AND EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.product_id = p.id);
+
+  DELETE FROM public.reviews WHERE is_demo = true;
+  GET DIAGNOSTICS v_del_reviews = ROW_COUNT;
+
+  DELETE FROM public.coupons WHERE is_demo = true;
+  GET DIAGNOSTICS v_del_coupons = ROW_COUNT;
+
+  DELETE FROM public.banners WHERE is_demo = true;
+  GET DIAGNOSTICS v_del_banners = ROW_COUNT;
+
+  IF array_length(v_deletable_product_ids, 1) IS NOT NULL THEN
+    DELETE FROM public.product_images WHERE product_id = ANY(v_deletable_product_ids);
+    GET DIAGNOSTICS v_del_images = ROW_COUNT;
+
+    DELETE FROM public.product_variants WHERE product_id = ANY(v_deletable_product_ids);
+    GET DIAGNOSTICS v_del_variants = ROW_COUNT;
+
+    DELETE FROM public.products WHERE id = ANY(v_deletable_product_ids) AND is_demo = true;
+    GET DIAGNOSTICS v_del_products = ROW_COUNT;
+  END IF;
+
+  DELETE FROM public.categories c
+  WHERE c.is_demo = true
+    AND NOT EXISTS (SELECT 1 FROM public.products p WHERE p.category_id = c.id);
+  GET DIAGNOSTICS v_del_categories = ROW_COUNT;
+
+  SELECT count(*)::int INTO v_skip_categories FROM public.categories c WHERE c.is_demo = true;
+
+  DELETE FROM public.brands b
+  WHERE b.is_demo = true
+    AND NOT EXISTS (SELECT 1 FROM public.products p WHERE p.brand_id = b.id);
+  GET DIAGNOSTICS v_del_brands = ROW_COUNT;
+
+  SELECT count(*)::int INTO v_skip_brands FROM public.brands b WHERE b.is_demo = true;
+
+  DELETE FROM public.suppliers s
+  WHERE s.is_demo = true
+    AND NOT EXISTS (SELECT 1 FROM public.products p WHERE p.supplier_id = s.id)
+    AND NOT EXISTS (SELECT 1 FROM public.supplier_orders so WHERE so.supplier_id = s.id)
+    AND NOT EXISTS (SELECT 1 FROM public.supplier_payments sp WHERE sp.supplier_id = s.id);
+  GET DIAGNOSTICS v_del_suppliers = ROW_COUNT;
+
+  SELECT count(*)::int INTO v_skip_suppliers FROM public.suppliers s WHERE s.is_demo = true;
+
+  UPDATE public.settings
+  SET show_demo_data = false, demo_data_purged = true, updated_at = now()
+  WHERE id = 1;
+
+  RETURN jsonb_build_object(
+    'deleted', jsonb_build_object(
+      'products', v_del_products,
+      'product_images', v_del_images,
+      'variants', v_del_variants,
+      'banners', v_del_banners,
+      'coupons', v_del_coupons,
+      'reviews', v_del_reviews,
+      'categories', v_del_categories,
+      'brands', v_del_brands,
+      'suppliers', v_del_suppliers
+    ),
+    'skipped', jsonb_build_object(
+      'products', v_skip_products,
+      'categories', v_skip_categories,
+      'brands', v_skip_brands,
+      'suppliers', v_skip_suppliers
+    )
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purge_demo_data() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.purge_demo_data() TO authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 8. REALTIME FOR ORDERS

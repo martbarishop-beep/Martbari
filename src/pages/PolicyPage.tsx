@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
+import { NeutralImagePlaceholder } from '../components/StorefrontPlaceholder';
 import { Breadcrumb, Skeleton } from '../components/ui';
 import { EDITORIAL_DEMO_IMAGES } from '../config/demoImages';
 import { useLanguage } from '../hooks/useLanguage';
@@ -161,18 +162,25 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ slug, fallbackTitleKey }
             <>
               <h1 className="text-2xl font-bold text-[#0F1A2C] sm:text-3xl">{title}</h1>
 
-              {slug === 'about' && showDemoData && !heroImgError && (
-                <div className="mt-5 aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[#17263E]/10 bg-[#F5F7FA]">
-                  <img
-                    src={EDITORIAL_DEMO_IMAGES.aboutHero}
-                    alt={title}
-                    width={1200}
-                    height={525}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgError(true)}
-                    className="h-full w-full object-cover"
-                  />
+              {slug === 'about' && (
+                <div className="mt-5 aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[#17263E]/10 bg-[#ECEFF4]">
+                  {showDemoData && !heroImgError ? (
+                    <img
+                      src={EDITORIAL_DEMO_IMAGES.aboutHero}
+                      alt={title}
+                      width={1200}
+                      height={525}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeroImgError(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <NeutralImagePlaceholder
+                      className="h-full w-full"
+                      note={t('home.placeholderAddContent')}
+                    />
+                  )}
                 </div>
               )}
 

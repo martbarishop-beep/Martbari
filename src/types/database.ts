@@ -541,6 +541,7 @@ export interface StoreSettings {
   min_order_amount: number | null;
   maintenance_mode: boolean;
   show_demo_data?: boolean;
+  demo_data_purged?: boolean;
   supplier_msg_template_en?: string | null;
   supplier_msg_template_bn?: string | null;
   number_style?: 'bn' | 'en';

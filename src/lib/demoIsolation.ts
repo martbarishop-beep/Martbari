@@ -73,15 +73,20 @@ export async function insertOrUpdateWithOptionalIsDemo<T = unknown>(
 
 export async function detectMissingDemoColumns(client: SupabaseClient): Promise<{
   missingShowDemoData: boolean;
+  missingDemoPurged: boolean;
   missingIsDemo: boolean;
 }> {
-  const [settingsRes, prodRes] = await Promise.all([
+  const [settingsRes, purgedRes, prodRes] = await Promise.all([
     client.from('settings').select('show_demo_data').eq('id', 1).limit(1),
+    client.from('settings').select('demo_data_purged').eq('id', 1).limit(1),
     client.from('products').select('is_demo').limit(1),
   ]);
   return {
     missingShowDemoData: Boolean(
       settingsRes.error && isMissingColumnError(settingsRes.error, 'show_demo_data'),
+    ),
+    missingDemoPurged: Boolean(
+      purgedRes.error && isMissingColumnError(purgedRes.error, 'demo_data_purged'),
     ),
     missingIsDemo: Boolean(prodRes.error && isMissingColumnError(prodRes.error, 'is_demo')),
   };

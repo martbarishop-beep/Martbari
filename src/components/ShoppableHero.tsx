@@ -20,6 +20,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { buildResponsiveHeroSources, getOptimalPreloadSrc } from '../lib/heroImages';
 import { cn } from '../lib/utils';
 import type { ProductReviewStats, StorefrontProduct } from './QuickViewModal';
+import { HeroPlaceholderFrame } from './StorefrontPlaceholder';
 
 export interface ShoppableHeroSlide {
   id: string;
@@ -417,15 +418,15 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             onTouchCancel={handleTouchCancel}
-            className="relative w-full aspect-[15/8] sm:aspect-[21/8] lg:aspect-[16/5] lg:max-h-[385px] overflow-hidden rounded-[16px] md:rounded-[20px] border border-[#17263E]/10 bg-[#17263E] shadow-[0_14px_34px_-14px_rgba(15,26,44,0.22)] focus:outline-none"
+            className={cn(
+              'relative w-full aspect-[15/8] sm:aspect-[21/8] lg:aspect-[16/5] lg:max-h-[385px] overflow-hidden rounded-[16px] md:rounded-[20px] border border-[#17263E]/10 focus:outline-none',
+              slides.length === 0
+                ? 'bg-[#ECEFF4]'
+                : 'bg-[#17263E] shadow-[0_14px_34px_-14px_rgba(15,26,44,0.22)]',
+            )}
           >
             {slides.length === 0 ? (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-r from-[#17263E] via-[#1E3354] to-[#17263E] px-6 text-center text-white">
-                <div>
-                  <p className="text-lg sm:text-2xl font-bold">{storeDisplayName}</p>
-                  <p className="mt-1 text-xs sm:text-sm text-white/75">{t('brand.tagline')}</p>
-                </div>
-              </div>
+              <HeroPlaceholderFrame />
             ) : (
               <>
                 {/* Stacked Slim-Fit Cover Slides with Smooth Compositor Fade */}

@@ -6,6 +6,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { cn } from '../lib/utils';
 import type { Review } from '../types';
 import { HomeSectionHeader } from './HomeSectionHeader';
+import { ReviewPlaceholderCard } from './StorefrontPlaceholder';
 
 interface HomeReviewsSectionProps {
   reviews: Review[];
@@ -50,10 +51,6 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({
   const { lang } = useLanguage();
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
-  if (reviews.length === 0 && !showDemoData) {
-    return null;
-  }
-
   const displayReviews =
     reviews.length > 0
       ? reviews.slice(0, 3).map((rev) => ({
@@ -62,12 +59,17 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({
           comment: rev.comment || '',
           rating: rev.rating,
         }))
-      : DEMO_FALLBACK_REVIEWS.map((rev) => ({
+      : showDemoData
+      ? DEMO_FALLBACK_REVIEWS.map((rev) => ({
           id: rev.id,
           name: lang === 'bn' ? rev.name : rev.nameEn,
           comment: lang === 'bn' ? rev.comment : rev.commentEn,
           rating: 5,
-        }));
+        }))
+      : [];
+
+  const placeholderCount = !showDemoData ? Math.max(0, 3 - displayReviews.length) : 0;
+  const totalSlots = displayReviews.length + placeholderCount;
 
   return (
     <section className="w-full">
@@ -124,9 +126,14 @@ export const HomeReviewsSection: React.FC<HomeReviewsSectionProps> = ({
                 </div>
               );
             })}
+            {Array.from({ length: placeholderCount }).map((_, idx) => {
+              const slotIndex = displayReviews.length + idx;
+              const hideOnMobile = !mobileExpanded && slotIndex >= 1;
+              return <ReviewPlaceholderCard key={`rev-ph-${idx}`} hideOnMobile={hideOnMobile} />;
+            })}
           </div>
 
-          {displayReviews.length > 1 && (
+          {totalSlots > 1 && (
             <div className="mt-5 flex justify-center md:hidden">
               <button
                 type="button"

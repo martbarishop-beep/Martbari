@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, MapPin, MessageCircle, Navigation, Phone, Send } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
+import { NeutralImagePlaceholder } from '../components/StorefrontPlaceholder';
 import { Breadcrumb, Button, Input, Textarea } from '../components/ui';
 import { STORE_DEFAULTS } from '../config/constants';
 import { EDITORIAL_DEMO_IMAGES } from '../config/demoImages';
@@ -195,8 +196,8 @@ export const ContactPage: React.FC = () => {
                 </div>
                 <span className="text-[11px] text-[#5B6577]">{address}</span>
               </div>
-              <div className="relative h-60 w-full overflow-hidden bg-[#17263E]">
-                {showDemoData && !hubImgError && (
+              <div className="relative h-60 w-full overflow-hidden bg-[#ECEFF4]">
+                {showDemoData && !hubImgError ? (
                   <img
                     src={EDITORIAL_DEMO_IMAGES.contactHub}
                     alt={lang === 'bn' ? 'মার্টবাড়ি সেন্ট্রাল হাব' : 'MartBari Logistics Center'}
@@ -207,8 +208,10 @@ export const ContactPage: React.FC = () => {
                     onError={() => setHubImgError(true)}
                     className="h-full w-full object-cover opacity-80"
                   />
+                ) : (
+                  <NeutralImagePlaceholder className="h-full w-full pb-12" />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0F1A2C]/90 via-[#17263E]/45 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0F1A2C]/80 via-[#17263E]/25 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 flex items-center gap-3.5 p-5 text-white">
                   <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F47125] text-white shadow-card">
                     <MapPin className="h-5 w-5" />

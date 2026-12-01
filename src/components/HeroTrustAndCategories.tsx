@@ -19,6 +19,7 @@ import { buildResponsiveCardSources } from '../lib/imageUrls';
 import { cn } from '../lib/utils';
 import type { Category } from '../types';
 import { HomeSectionHeader } from './HomeSectionHeader';
+import { CategoryPlaceholderCard } from './StorefrontPlaceholder';
 import { Skeleton } from './ui';
 
 export type CategoryStripItem = Pick<
@@ -173,17 +174,20 @@ export const HomeTrustStrip: React.FC = () => {
 interface ShopByCategorySectionProps {
   categories: CategoryStripItem[];
   loading: boolean;
+  showDemoData?: boolean;
 }
 
 export const HeroTrustAndCategories: React.FC<ShopByCategorySectionProps> = ({
   categories,
   loading,
+  showDemoData = true,
 }) => {
   const { t } = useTranslation();
   const { localizedPath, tField } = useLanguage();
   const tiles = useMemo(() => categories.slice(0, 6), [categories]);
+  const placeholderCount = !loading && !showDemoData ? Math.max(0, 6 - tiles.length) : 0;
 
-  if (!loading && tiles.length === 0) return null;
+  if (!loading && tiles.length === 0 && showDemoData) return null;
 
   return (
     <section className="w-full">
@@ -211,24 +215,31 @@ export const HeroTrustAndCategories: React.FC<ShopByCategorySectionProps> = ({
                     <Skeleton className="mt-3 h-4 w-3/4 mx-auto rounded" />
                   </div>
                 ))
-              : tiles.map((cat) => {
-                  const name = tField(cat, 'name');
-                  return (
-                    <Link
-                      key={cat.id}
-                      to={localizedPath(`/category/${cat.slug}`)}
-                      style={{ borderRadius: theme.radii.card }}
-                      className="group desktop-card-lift flex flex-col items-center border border-[#17263E]/10 bg-white p-2.5 sm:p-4 text-center"
-                    >
-                      <div className="aspect-square w-full overflow-hidden rounded-[12px]">
-                        <CategoryTileMedia src={cat.image_url} alt={name} slug={cat.slug} />
-                      </div>
-                      <span className="mt-2 sm:mt-2.5 py-0.5 text-xs sm:text-sm font-bold leading-[1.48] text-[#0F1A2C] group-hover:text-[#F47125] line-clamp-2 transition-colors">
-                        {name}
-                      </span>
-                    </Link>
-                  );
-                })}
+              : (
+                <>
+                  {tiles.map((cat) => {
+                    const name = tField(cat, 'name');
+                    return (
+                      <Link
+                        key={cat.id}
+                        to={localizedPath(`/category/${cat.slug}`)}
+                        style={{ borderRadius: theme.radii.card }}
+                        className="group desktop-card-lift flex flex-col items-center border border-[#17263E]/10 bg-white p-2.5 sm:p-4 text-center"
+                      >
+                        <div className="aspect-square w-full overflow-hidden rounded-[12px]">
+                          <CategoryTileMedia src={cat.image_url} alt={name} slug={cat.slug} />
+                        </div>
+                        <span className="mt-2 sm:mt-2.5 py-0.5 text-xs sm:text-sm font-bold leading-[1.48] text-[#0F1A2C] group-hover:text-[#F47125] line-clamp-2 transition-colors">
+                          {name}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                  {Array.from({ length: placeholderCount }).map((_, idx) => (
+                    <CategoryPlaceholderCard key={`cat-ph-${idx}`} />
+                  ))}
+                </>
+              )}
           </div>
         </div>
       </div>

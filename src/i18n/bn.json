@@ -154,6 +154,9 @@
     "reviewsShowMore": "আরও রিভিউ দেখুন",
     "reviewsShowLess": "কম দেখুন",
     "faqEyebrow": "সহায়তা কেন্দ্র",
+    "placeholderAddContent": "এখানে আপনার কন্টেন্ট যোগ করুন",
+    "placeholderHeroNote": "এখানে আপনার কন্টেন্ট যোগ করুন",
+    "placeholderReviewNote": "এখানে আপনার কন্টেন্ট যোগ করুন",
     "trustStrip": {
       "codTitle": "ক্যাশ অন ডেলিভারি",
       "codSubtitle": "পণ্য হাতে পেয়ে টাকা দিন",
