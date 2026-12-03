@@ -944,9 +944,8 @@ export const AdminProductFormPage: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <AdminFieldLabel
-                  label={at('productForm.regularPrice').replace(/\s*\*$/, '')}
+                  label="বিক্রয় মূল্য (৳)"
                   required
-                  hint={at('productForm.priceHint')}
                   tip={at('productForm.priceTip')}
                 />
                 <Input
@@ -969,9 +968,8 @@ export const AdminProductFormPage: React.FC = () => {
 
               <div>
                 <AdminFieldLabel
-                  label={at('productForm.salePrice')}
+                  label="অফার মূল্য (৳)"
                   optional
-                  hint={at('productForm.salePriceHint')}
                   tip={at('productForm.salePriceTip')}
                 />
                 <Input
@@ -989,9 +987,8 @@ export const AdminProductFormPage: React.FC = () => {
 
               <div>
                 <AdminFieldLabel
-                  label={at('productForm.costPrice').replace(/\s*\*$/, '')}
+                  label="কেনা মূল্য (৳)"
                   required
-                  hint={at('productForm.costPriceHint')}
                   tip={at('productForm.costPriceTip')}
                 />
                 <Input

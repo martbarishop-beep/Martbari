@@ -199,34 +199,42 @@ export const AdminFieldLabel: React.FC<AdminFieldLabelProps> = ({
   const effectiveTip = whatToWrite || tip || hint;
 
   return (
-    <div className={cn('mb-1.5 flex flex-wrap items-center justify-between gap-2', className)}>
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div
+      className={cn(
+        'mb-1.5 flex items-center justify-between gap-1.5 min-h-[28px] flex-nowrap',
+        className,
+      )}
+    >
+      <div className="flex items-center gap-1.5 min-w-0 flex-nowrap flex-1">
         <label
           htmlFor={htmlFor}
-          className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100 select-none whitespace-nowrap"
+          className="text-[13px] font-bold text-[#0F1A2C] dark:text-slate-100 select-none whitespace-nowrap overflow-hidden text-ellipsis min-w-0 flex-1"
+          title={label}
         >
           {label}
         </label>
         {required && (
-          <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-[#DC2626]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300">
+          <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-[#DC2626]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300 shrink-0 whitespace-nowrap">
             <span aria-hidden="true">*</span> {at('guide.requiredTag')}
           </span>
         )}
         {!required && optional && (
-          <span className="inline-flex items-center rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] dark:bg-[#1A2844] dark:text-[#B8C5D8]">
+          <span className="inline-flex items-center rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] dark:bg-[#1A2844] dark:text-[#B8C5D8] shrink-0 whitespace-nowrap">
             {at('guide.optionalTag')}
           </span>
         )}
         {effectiveTip && (
-          <InfoTipButton
-            title={label}
-            whatToWrite={effectiveTip}
-            example={example}
-            tip={effectiveTip}
-          />
+          <span className="shrink-0">
+            <InfoTipButton
+              title={label}
+              whatToWrite={effectiveTip}
+              example={example}
+              tip={effectiveTip}
+            />
+          </span>
         )}
       </div>
-      {rightSlot}
+      {rightSlot && <div className="shrink-0">{rightSlot}</div>}
     </div>
   );
 };
