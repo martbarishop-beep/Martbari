@@ -2,15 +2,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   Info,
   Plus,
+  RotateCcw,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -19,6 +24,7 @@ import { useToast } from '../../context/ToastContext';
 import { logActivity } from '../../lib/auth';
 import { invalidateBrandCache, invalidateCategoryCache } from '../../lib/categoryCache';
 import { detectMissingDemoColumns, isMissingColumnError } from '../../lib/demoIsolation';
+import { exportToCsv } from '../../lib/exportCsv';
 import { supabase } from '../../lib/supabase';
 import { cn } from '../../lib/utils';
 import { clearHomeCache } from '../HomePage';
@@ -52,6 +58,57 @@ interface TestCountsSummary {
   expenses: number;
 }
 
+type FactoryResetTargetKey =
+  | 'products'
+  | 'categories'
+  | 'brands'
+  | 'suppliers'
+  | 'coupons'
+  | 'reviews'
+  | 'banners'
+  | 'orders'
+  | 'customers'
+  | 'supplier_orders'
+  | 'courier_settlements'
+  | 'supplier_payments'
+  | 'expenses';
+
+type FactoryResetTargets = Record<FactoryResetTargetKey, boolean>;
+
+interface AllEntityCounts {
+  products: number;
+  variants: number;
+  images: number;
+  categories: number;
+  brands: number;
+  suppliers: number;
+  coupons: number;
+  reviews: number;
+  banners: number;
+  orders: number;
+  customers: number;
+  supplier_orders: number;
+  courier_settlements: number;
+  supplier_payments: number;
+  expenses: number;
+}
+
+const DEFAULT_RESET_TARGETS: FactoryResetTargets = {
+  products: true,
+  categories: true,
+  brands: true,
+  suppliers: true,
+  coupons: true,
+  reviews: true,
+  banners: true,
+  orders: true,
+  customers: true,
+  supplier_orders: true,
+  courier_settlements: true,
+  supplier_payments: true,
+  expenses: true,
+};
+
 interface PurgeDemoResponse {
   deleted?: {
     products?: number;
@@ -72,7 +129,7 @@ interface PurgeDemoResponse {
   };
 }
 
-function isRpcMissingError(err: unknown): boolean {
+function isRpcMissingError(err: unknown, fnName = 'purge_demo_data'): boolean {
   if (!err || typeof err !== 'object') return false;
   const e = err as { code?: string; message?: string };
   const msg = (e.message || '').toLowerCase();
@@ -80,7 +137,7 @@ function isRpcMissingError(err: unknown): boolean {
     e.code === '42883' ||
     e.code === 'PGRST202' ||
     msg.includes('could not find the function') ||
-    msg.includes('purge_demo_data')
+    msg.includes(fnName)
   );
 }
 
@@ -98,11 +155,34 @@ export const AdminDemoDataPage: React.FC = () => {
     supplierPayments: 0,
     expenses: 0,
   });
-  const [busyMode, setBusyMode] = useState<'toggle' | 'remove' | 'purge_test' | null>(null);
+  const [allCounts, setAllCounts] = useState<AllEntityCounts>({
+    products: 0,
+    variants: 0,
+    images: 0,
+    categories: 0,
+    brands: 0,
+    suppliers: 0,
+    coupons: 0,
+    reviews: 0,
+    banners: 0,
+    orders: 0,
+    customers: 0,
+    supplier_orders: 0,
+    courier_settlements: 0,
+    supplier_payments: 0,
+    expenses: 0,
+  });
+  const [busyMode, setBusyMode] = useState<
+    'toggle' | 'remove' | 'purge_test' | 'factory_reset' | null
+  >(null);
   const [optimisticShowDemo, setOptimisticShowDemo] = useState<boolean | null>(null);
   const [lastResult, setLastResult] = useState<string | null>(null);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [showPurgeTestModal, setShowPurgeTestModal] = useState(false);
+  const [showFactoryResetModal, setShowFactoryResetModal] = useState(false);
+  const [resetTargets, setResetTargets] = useState<FactoryResetTargets>(DEFAULT_RESET_TARGETS);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [backupBusy, setBackupBusy] = useState<'json' | 'csv' | null>(null);
   const [schemaPending, setSchemaPending] = useState(false);
   const [hasPurgeColumn, setHasPurgeColumn] = useState(true);
   const [localPurgedFlag, setLocalPurgedFlag] = useState<boolean>(() => {
@@ -127,6 +207,19 @@ export const AdminDemoDataPage: React.FC = () => {
         .from(table)
         .select('id', { count: 'exact', head: true })
         .eq('is_test', true);
+      if (error) return 0;
+      return count ?? 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const safeCountAll = async (table: string): Promise<number> => {
+    if (!supabase) return 0;
+    try {
+      const { count, error } = await supabase
+        .from(table)
+        .select('id', { count: 'exact', head: true });
       if (error) return 0;
       return count ?? 0;
     } catch {
@@ -195,12 +288,32 @@ export const AdminDemoDataPage: React.FC = () => {
         demoBanners: bans.filter((b) => b.is_demo === true).length,
       });
 
-      const [tOrders, tSupOrders, tCourierSettle, tSupPay, tExpenses] = await Promise.all([
+      const [
+        tOrders,
+        tSupOrders,
+        tCourierSettle,
+        tSupPay,
+        tExpenses,
+        allOrders,
+        allCustomers,
+        allVariants,
+        allSupOrders,
+        allCourierSettle,
+        allSupPay,
+        allExpenses,
+      ] = await Promise.all([
         safeCountTest('orders'),
         safeCountTest('supplier_orders'),
         safeCountTest('courier_settlements'),
         safeCountTest('supplier_payments'),
         safeCountTest('expenses'),
+        safeCountAll('orders'),
+        safeCountAll('customers'),
+        safeCountAll('product_variants'),
+        safeCountAll('supplier_orders'),
+        safeCountAll('courier_settlements'),
+        safeCountAll('supplier_payments'),
+        safeCountAll('expenses'),
       ]);
       setTestCounts({
         orders: tOrders,
@@ -208,6 +321,23 @@ export const AdminDemoDataPage: React.FC = () => {
         courierSettlements: tCourierSettle,
         supplierPayments: tSupPay,
         expenses: tExpenses,
+      });
+      setAllCounts({
+        products: prods.length,
+        variants: allVariants,
+        images: imgs.length,
+        categories: cats.length,
+        brands: brands.length,
+        suppliers: sups.length,
+        coupons: coupons.length,
+        reviews: revs.length,
+        banners: bans.length,
+        orders: allOrders,
+        customers: allCustomers,
+        supplier_orders: allSupOrders,
+        courier_settlements: allCourierSettle,
+        supplier_payments: allSupPay,
+        expenses: allExpenses,
       });
     } catch {
       // Keep page resilient if any table query fails
@@ -540,6 +670,292 @@ export const AdminDemoDataPage: React.FC = () => {
     }
   };
 
+  // Fetch backup snapshot of selected Factory Reset tables
+  const fetchSelectedBackupTables = async (): Promise<Record<string, unknown[]>> => {
+    if (!supabase) return {};
+    const client = supabase;
+    const safeFetch = async (table: string): Promise<unknown[]> => {
+      try {
+        const { data, error } = await client.from(table).select('*');
+        if (error) return [];
+        return data ?? [];
+      } catch {
+        return [];
+      }
+    };
+
+    const tasks: Array<Promise<[string, unknown[]]>> = [];
+    const queueTable = (table: string) => {
+      tasks.push(safeFetch(table).then((rows) => [table, rows]));
+    };
+
+    if (resetTargets.products) {
+      queueTable('products');
+      queueTable('product_variants');
+      queueTable('product_images');
+    }
+    if (resetTargets.categories) queueTable('categories');
+    if (resetTargets.brands) queueTable('brands');
+    if (resetTargets.suppliers) queueTable('suppliers');
+    if (resetTargets.coupons) queueTable('coupons');
+    if (resetTargets.reviews) queueTable('reviews');
+    if (resetTargets.banners) queueTable('banners');
+    if (resetTargets.orders) {
+      queueTable('orders');
+      queueTable('order_items');
+      queueTable('order_status_history');
+    }
+    if (resetTargets.customers) queueTable('customers');
+    if (resetTargets.supplier_orders) queueTable('supplier_orders');
+    if (resetTargets.courier_settlements) {
+      queueTable('courier_settlements');
+      queueTable('settlement_orders');
+    }
+    if (resetTargets.supplier_payments) {
+      queueTable('supplier_payments');
+      queueTable('supplier_payment_orders');
+    }
+    if (resetTargets.expenses) queueTable('expenses');
+
+    const entries = await Promise.all(tasks);
+    return Object.fromEntries(entries);
+  };
+
+  const handleDownloadBackup = async (format: 'json' | 'csv') => {
+    if (!supabase || backupBusy !== null) return;
+    const anySelected = Object.values(resetTargets).some(Boolean);
+    if (!anySelected) {
+      showToast({ type: 'warning', title: at('demoData.noTargetSelected') });
+      return;
+    }
+
+    setBackupBusy(format);
+    try {
+      const snapshot = await fetchSelectedBackupTables();
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      if (format === 'json') {
+        const payload = {
+          exported_at: new Date().toISOString(),
+          source: 'martbari-factory-reset-backup',
+          tables: snapshot,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+          type: 'application/json;charset=utf-8;',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `martbari-backup-${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } else {
+        const flatRows: Array<{ table: string; id: string; summary: string; data_json: string }> =
+          [];
+        Object.entries(snapshot).forEach(([table, rows]) => {
+          rows.forEach((r) => {
+            const rec = (r ?? {}) as Record<string, unknown>;
+            const summary = String(
+              rec.order_number ||
+                rec.voucher_no ||
+                rec.name_en ||
+                rec.name ||
+                rec.code ||
+                rec.title ||
+                rec.customer_name ||
+                rec.sku ||
+                '',
+            );
+            flatRows.push({
+              table,
+              id: String(rec.id ?? ''),
+              summary,
+              data_json: JSON.stringify(rec),
+            });
+          });
+        });
+
+        if (flatRows.length === 0) {
+          flatRows.push({
+            table: 'empty',
+            id: '-',
+            summary: 'No records found in selected tables',
+            data_json: '{}',
+          });
+        }
+        exportToCsv(`martbari-backup-${dateStr}.csv`, flatRows, [
+          { key: 'table', header: 'Table' },
+          { key: 'id', header: 'Record ID' },
+          { key: 'summary', header: 'Name / Code / Order #' },
+          { key: 'data_json', header: 'Full Record JSON' },
+        ]);
+      }
+
+      showToast({ type: 'success', title: at('demoData.backupSuccess') });
+    } catch (err: unknown) {
+      showToast({
+        type: 'error',
+        title: adminLang === 'bn' ? 'ব্যাকআপ ডাউনলোড ব্যর্থ' : 'Backup export failed',
+        description: (err as Error)?.message,
+      });
+    } finally {
+      setBackupBusy(null);
+    }
+  };
+
+  const runClientFactoryResetFallback = async (targets: FactoryResetTargets) => {
+    if (!supabase) return {};
+    const client = supabase;
+    const summary: Record<string, number> = {};
+
+    const wipeTable = async (table: string) => {
+      const { data, error } = await client
+        .from(table)
+        .delete()
+        .not('id', 'is', null)
+        .select('id');
+      if (error) throw error;
+      return data?.length ?? 0;
+    };
+
+    if (targets.courier_settlements) {
+      await wipeTable('settlement_orders').catch(() => 0);
+      summary.courier_settlements = await wipeTable('courier_settlements');
+    }
+    if (targets.supplier_payments) {
+      await wipeTable('supplier_payment_orders').catch(() => 0);
+      summary.supplier_payments = await wipeTable('supplier_payments');
+    }
+    if (targets.supplier_orders) {
+      summary.supplier_orders = await wipeTable('supplier_orders');
+    }
+    if (targets.expenses) {
+      summary.expenses = await wipeTable('expenses');
+    }
+    if (targets.orders) {
+      await wipeTable('order_status_history').catch(() => 0);
+      await wipeTable('order_items').catch(() => 0);
+      summary.orders = await wipeTable('orders');
+    }
+    if (targets.customers) {
+      summary.customers = await wipeTable('customers');
+    }
+    if (targets.reviews) {
+      summary.reviews = await wipeTable('reviews');
+    }
+    if (targets.coupons) {
+      summary.coupons = await wipeTable('coupons');
+    }
+    if (targets.banners) {
+      summary.banners = await wipeTable('banners');
+    }
+    if (targets.products) {
+      summary.product_images = await wipeTable('product_images');
+      summary.product_variants = await wipeTable('product_variants');
+      summary.products = await wipeTable('products');
+    }
+    if (targets.categories) {
+      await client.from('categories').update({ parent_id: null }).not('parent_id', 'is', null);
+      summary.categories = await wipeTable('categories');
+    }
+    if (targets.brands) {
+      summary.brands = await wipeTable('brands');
+    }
+    if (targets.suppliers) {
+      await client.from('products').update({ supplier_id: null }).not('supplier_id', 'is', null);
+      summary.suppliers = await wipeTable('suppliers');
+    }
+
+    const { error: settingsErr } = await client
+      .from('settings')
+      .update({
+        show_demo_data: false,
+        ...(hasPurgeColumn ? { demo_data_purged: true } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', 1);
+
+    if (settingsErr && isMissingColumnError(settingsErr, 'demo_data_purged')) {
+      await client
+        .from('settings')
+        .update({ show_demo_data: false, updated_at: new Date().toISOString() })
+        .eq('id', 1);
+    }
+
+    return summary;
+  };
+
+  const handleConfirmFactoryReset = async () => {
+    if (!supabase || !isSuperAdmin || busyMode !== null) return;
+    if (resetConfirmText.trim() !== 'DELETE') return;
+    if (!Object.values(resetTargets).some(Boolean)) {
+      showToast({ type: 'warning', title: at('demoData.noTargetSelected') });
+      return;
+    }
+
+    setBusyMode('factory_reset');
+    setLastResult(null);
+
+    try {
+      let deletedSummary: Record<string, number> = {};
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('factory_reset_data', {
+        p_targets: resetTargets,
+      });
+
+      if (rpcErr) {
+        if (isRpcMissingError(rpcErr, 'factory_reset_data')) {
+          deletedSummary = await runClientFactoryResetFallback(resetTargets);
+        } else {
+          throw rpcErr;
+        }
+      } else {
+        const parsed = (rpcData ?? {}) as { deleted?: Record<string, number> };
+        deletedSummary = parsed.deleted ?? {};
+      }
+
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(LOCAL_PURGED_FALLBACK_KEY, '1');
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      setLocalPurgedFlag(true);
+      setShowFactoryResetModal(false);
+      setResetConfirmText('');
+
+      invalidateStorefrontCaches();
+      await refreshSettings();
+      await loadCounts();
+      await logActivity('FACTORY_RESET', 'settings', '1', {
+        targets: resetTargets,
+        deleted: deletedSummary,
+      });
+
+      const totalDeleted = Object.values(deletedSummary).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const summaryMsg =
+        adminLang === 'bn'
+          ? `ফ্যাক্টরি রিসেট সম্পন্ন হয়েছে — মোট ${totalDeleted}টি নির্বাচিত রেকর্ড মুছে ফেলা হয়েছে। স্টোর সেটিংস, অ্যাডমিন অ্যাকাউন্ট ও নীতিমালা পেজগুলো সম্পূর্ণ অক্ষত আছে। এখন থেকে রিয়েল পণ্য ও তথ্য যোগ করতে পারবেন।`
+          : `Factory reset completed — ${totalDeleted} selected records permanently deleted. Admin accounts, store settings, and policy pages remain intact. Ready for real store data.`;
+      setLastResult(summaryMsg);
+      showToast({
+        type: 'success',
+        title: at('demoData.factoryResetSuccessTitle'),
+        description: summaryMsg,
+      });
+    } catch (err: unknown) {
+      showToast({
+        type: 'error',
+        title: adminLang === 'bn' ? 'ফ্যাক্টরি রিসেট ব্যর্থ হয়েছে' : 'Factory Reset Failed',
+        description: (err as Error)?.message,
+      });
+    } finally {
+      setBusyMode(null);
+    }
+  };
+
   const totalDemoRecords = counts
     ? counts.demoCategories +
       counts.demoBrands +
@@ -596,6 +1012,56 @@ export const AdminDemoDataPage: React.FC = () => {
     { label: at('demoData.reviewsLabel'), count: counts?.demoReviews ?? 0 },
     { label: at('nav.banners'), count: counts?.demoBanners ?? 0 },
   ];
+
+  const factoryResetChecklist: Array<{
+    key: FactoryResetTargetKey;
+    label: string;
+    count: number;
+    subCountLabel?: string;
+  }> = [
+    {
+      key: 'products',
+      label: at('demoData.factoryResetProductsLabel'),
+      count: allCounts.products,
+      subCountLabel:
+        adminLang === 'bn'
+          ? `${allCounts.variants} ভ্যারিয়েন্ট, ${allCounts.images} ছবি`
+          : `${allCounts.variants} variants, ${allCounts.images} images`,
+    },
+    { key: 'categories', label: at('nav.categories'), count: allCounts.categories },
+    { key: 'brands', label: at('nav.brands'), count: allCounts.brands },
+    { key: 'suppliers', label: at('demoData.suppliersLabel'), count: allCounts.suppliers },
+    { key: 'coupons', label: at('demoData.couponsLabel'), count: allCounts.coupons },
+    { key: 'reviews', label: at('demoData.reviewsLabel'), count: allCounts.reviews },
+    { key: 'banners', label: at('nav.banners'), count: allCounts.banners },
+    { key: 'orders', label: at('demoData.factoryResetOrdersLabel'), count: allCounts.orders },
+    {
+      key: 'customers',
+      label: at('demoData.factoryResetCustomersLabel'),
+      count: allCounts.customers,
+    },
+    {
+      key: 'supplier_orders',
+      label: at('demoData.factoryResetSupOrdersLabel'),
+      count: allCounts.supplier_orders,
+    },
+    {
+      key: 'courier_settlements',
+      label: at('demoData.factoryResetSettlementsLabel'),
+      count: allCounts.courier_settlements,
+    },
+    {
+      key: 'supplier_payments',
+      label: at('demoData.factoryResetSupPayLabel'),
+      count: allCounts.supplier_payments,
+    },
+    { key: 'expenses', label: at('demoData.factoryResetExpensesLabel'), count: allCounts.expenses },
+  ];
+
+  const totalFactoryRecords = factoryResetChecklist.reduce((acc, item) => acc + item.count, 0);
+  const selectedResetRecords = factoryResetChecklist
+    .filter((item) => resetTargets[item.key])
+    .reduce((acc, item) => acc + item.count, 0);
 
   return (
     <div className="space-y-6 pb-16">
@@ -849,6 +1315,50 @@ export const AdminDemoDataPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Factory Reset Section — Clear All Demo & Test Data for Production Launch */}
+      <div className="rounded-2xl border-2 border-[#DC2626]/45 dark:border-rose-500/45 bg-gradient-to-br from-red-50/70 via-white to-red-50/30 dark:from-rose-950/35 dark:via-[#131E33] dark:to-rose-950/20 p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2.5 text-[#B91C1C] dark:text-rose-300">
+              <RotateCcw className="h-5 w-5 shrink-0" />
+              <h2 className="text-base sm:text-lg font-bold">
+                {at('demoData.factoryResetTitle')}
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-300 max-w-3xl">
+              {at('demoData.factoryResetDesc')}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-1 text-emerald-800 dark:text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                {adminLang === 'bn'
+                  ? 'সেটিংস, অ্যাডমিন অ্যাকাউন্ট ও নীতিমালা পেজ সুরক্ষিত থাকবে'
+                  : 'Admin Accounts, Store Settings & Policy Pages Protected'}
+              </span>
+              <span className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 py-1 text-[#0F1A2C] dark:text-slate-200 tabular-nums">
+                {adminLang === 'bn' ? 'মোট রেকর্ড:' : 'Total Records:'} {totalFactoryRecords}
+              </span>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            disabled={!isSuperAdmin || busyMode !== null}
+            onClick={() => {
+              setResetTargets(DEFAULT_RESET_TARGETS);
+              setResetConfirmText('');
+              setShowFactoryResetModal(true);
+            }}
+            className="min-h-[44px] shrink-0 bg-[#B91C1C] text-white hover:bg-[#991B1B] disabled:bg-[#B91C1C]/40"
+            leftIcon={<RotateCcw className="h-4 w-4" />}
+          >
+            {busyMode === 'factory_reset'
+              ? at('demoData.resetting')
+              : at('demoData.factoryResetBtn')}
+          </Button>
+        </div>
+      </div>
+
       {/* Confirmation Modal for Permanently Deleting Demo Data */}
       <Modal
         isOpen={showRemoveModal}
@@ -930,6 +1440,198 @@ export const AdminDemoDataPage: React.FC = () => {
             >
               {at('demoData.testPurgeBtn')}
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Factory Reset Modal — Selective Deletion, Backup Export & Typed Confirmation */}
+      <Modal
+        isOpen={showFactoryResetModal}
+        onClose={() => {
+          if (busyMode === null) setShowFactoryResetModal(false);
+        }}
+        title={at('demoData.factoryResetModalTitle')}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="space-y-4">
+          {/* Permanent Warning */}
+          <div className="flex items-start gap-3 rounded-xl border border-red-200 dark:border-rose-500/35 bg-red-50 dark:bg-rose-950/35 p-3.5 text-xs leading-relaxed text-red-950 dark:text-rose-200">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626] dark:text-rose-400" />
+            <p>{at('demoData.factoryResetWarning')}</p>
+          </div>
+
+          {/* Protected Data Guarantee */}
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/25 p-3 text-xs leading-relaxed text-emerald-950 dark:text-emerald-200">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#16A34A] dark:text-emerald-400" />
+            <p>{at('demoData.protectedNotice')}</p>
+          </div>
+
+          {/* Granular Table Selection Checklist */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
+                {at('demoData.selectTablesTitle')}
+              </p>
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setResetTargets(DEFAULT_RESET_TARGETS)}
+                  className="font-semibold text-[#F47125] hover:underline cursor-pointer"
+                >
+                  {at('demoData.selectAll')}
+                </button>
+                <span className="text-gray-300 dark:text-slate-600">|</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setResetTargets({
+                      products: false,
+                      categories: false,
+                      brands: false,
+                      suppliers: false,
+                      coupons: false,
+                      reviews: false,
+                      banners: false,
+                      orders: false,
+                      customers: false,
+                      supplier_orders: false,
+                      courier_settlements: false,
+                      supplier_payments: false,
+                      expenses: false,
+                    })
+                  }
+                  className="font-semibold text-[#5B6577] dark:text-slate-400 hover:underline cursor-pointer"
+                >
+                  {at('demoData.deselectAll')}
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-60 overflow-y-auto rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] divide-y divide-[#E1E4EA]/70 dark:divide-[#23334F]">
+              {factoryResetChecklist.map((item) => {
+                const checked = resetTargets[item.key];
+                return (
+                  <label
+                    key={item.key}
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs hover:bg-white dark:hover:bg-[#131E33] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) =>
+                          setResetTargets((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                        }
+                        className="h-4 w-4 rounded border-gray-300 text-[#DC2626] focus:ring-[#DC2626]"
+                      />
+                      <span className="truncate font-semibold text-[#0F1A2C] dark:text-slate-100">
+                        {item.label}
+                      </span>
+                      {item.subCountLabel && (
+                        <span className="hidden sm:inline text-[11px] text-[#64748B] dark:text-slate-400">
+                          ({item.subCountLabel})
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-md px-2 py-0.5 font-bold tabular-nums',
+                        checked && item.count > 0
+                          ? 'bg-red-100 text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300'
+                          : 'bg-gray-100 text-[#5B6577] dark:bg-[#182640] dark:text-slate-400',
+                      )}
+                    >
+                      {item.count}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Pre-Delete Backup Export */}
+          <div className="rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-3.5 space-y-2">
+            <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
+              {at('demoData.backupBeforeDelete')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={backupBusy !== null || busyMode !== null}
+                onClick={() => void handleDownloadBackup('json')}
+                className="min-h-[38px]"
+                leftIcon={<Download className="h-3.5 w-3.5" />}
+              >
+                {backupBusy === 'json'
+                  ? at('demoData.downloadingBackup')
+                  : at('demoData.downloadBackupJson')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={backupBusy !== null || busyMode !== null}
+                onClick={() => void handleDownloadBackup('csv')}
+                className="min-h-[38px]"
+                leftIcon={<FileSpreadsheet className="h-3.5 w-3.5" />}
+              >
+                {backupBusy === 'csv'
+                  ? at('demoData.downloadingBackup')
+                  : at('demoData.downloadBackupCsv')}
+              </Button>
+            </div>
+          </div>
+
+          {/* Typed DELETE Confirmation */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
+              {at('demoData.typeDeleteLabel')}
+            </label>
+            <Input
+              type="text"
+              value={resetConfirmText}
+              onChange={(e) => setResetConfirmText(e.target.value)}
+              placeholder={at('demoData.typeDeletePlaceholder')}
+              autoComplete="off"
+              className="font-mono text-sm font-bold tracking-wider uppercase"
+            />
+          </div>
+
+          {/* Footer Actions */}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between pt-2 border-t border-[#E1E4EA] dark:border-[#23334F]">
+            <span className="text-[11px] font-semibold text-[#5B6577] dark:text-slate-400 tabular-nums">
+              {adminLang === 'bn'
+                ? `মুছে ফেলার জন্য নির্বাচিত: ${selectedResetRecords}টি রেকর্ড`
+                : `Selected for deletion: ${selectedResetRecords} records`}
+            </span>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busyMode !== null}
+                onClick={() => setShowFactoryResetModal(false)}
+                className="min-h-[42px]"
+              >
+                {at('common.cancel')}
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  busyMode !== null ||
+                  resetConfirmText.trim() !== 'DELETE' ||
+                  !Object.values(resetTargets).some(Boolean)
+                }
+                onClick={() => void handleConfirmFactoryReset()}
+                className="min-h-[42px] bg-[#DC2626] text-white hover:bg-[#B91C1C] disabled:bg-[#DC2626]/40"
+                leftIcon={<Trash2 className="h-4 w-4" />}
+              >
+                {busyMode === 'factory_reset'
+                  ? at('demoData.resetting')
+                  : at('demoData.confirmFactoryResetBtn')}
+              </Button>
+            </div>
           </div>
         </div>
       </Modal>

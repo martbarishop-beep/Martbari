@@ -80,21 +80,27 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
     };
   }, [isOpen, product]);
 
+  const selectedVariant = useMemo(
+    () => variants.find((v) => v.id === selectedVariantId) ?? null,
+    [variants, selectedVariantId],
+  );
+
   const galleryImages = useMemo(() => {
     if (!product) return [];
-    const urls =
+    const variantUrls =
+      Array.isArray(selectedVariant?.image_urls) && selectedVariant.image_urls.length > 0
+        ? selectedVariant.image_urls.filter(Boolean)
+        : selectedVariant?.image_url
+        ? [selectedVariant.image_url]
+        : [];
+    const baseUrls =
       product.image_urls && product.image_urls.length > 0
         ? product.image_urls
         : product.image_url
         ? [product.image_url]
         : [];
-    return Array.from(new Set(urls.filter(Boolean)));
-  }, [product]);
-
-  const selectedVariant = useMemo(
-    () => variants.find((v) => v.id === selectedVariantId) ?? null,
-    [variants, selectedVariantId],
-  );
+    return Array.from(new Set([...variantUrls, ...baseUrls].filter(Boolean)));
+  }, [product, selectedVariant]);
 
   if (!product) return null;
 
@@ -119,8 +125,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   const isOutOfStock = availableStock <= 0;
   const isLowStock = availableStock > 0 && availableStock <= (product.low_stock_threshold ?? 5);
 
-  const activeImage =
-    selectedVariant?.image_url || galleryImages[activeImageIndex] || galleryImages[0] || null;
+  const activeImage = galleryImages[activeImageIndex] || galleryImages[0] || null;
 
   const handleAdd = (goToCheckout = false) => {
     if (isOutOfStock) return;
@@ -278,7 +283,10 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                       key={v.id}
                       type="button"
                       disabled={!vInStock}
-                      onClick={() => setSelectedVariantId(v.id)}
+                      onClick={() => {
+                        setSelectedVariantId(v.id);
+                        setActiveImageIndex(0);
+                      }}
                       className={cn(
                         'min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all cursor-pointer',
                         isSelected

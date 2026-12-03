@@ -879,4 +879,127 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   'header.openSearch': { en: 'Search', bn: 'খুঁজুন' },
   'header.closeSearch': { en: 'Close search', bn: 'সার্চ বন্ধ করুন' },
   'header.account': { en: 'Account', bn: 'অ্যাকাউন্ট' },
+
+  // Multi-Image Drag & Drop Uploader
+  'uploader.dropHere': { en: 'Drop images here to upload', bn: 'আপলোড করতে ছবিগুলো এখানে ছাড়ুন' },
+  'uploader.uploadingCount': {
+    en: 'Uploading {{done}}/{{total}} images...',
+    bn: '{{total}}টির মধ্যে {{done}}টি ছবি আপলোড হচ্ছে...',
+  },
+  'uploader.stageCompressing': { en: 'Compressing WebP', bn: 'WebP কম্প্রেস হচ্ছে' },
+  'uploader.stageUploading': { en: 'Uploading', bn: 'আপলোড হচ্ছে' },
+  'uploader.failedLabel': { en: 'Upload failed', bn: 'আপলোড ব্যর্থ' },
+  'uploader.retry': { en: 'Retry', bn: 'আবার চেষ্টা' },
+  'uploader.dismiss': { en: 'Dismiss', bn: 'বাদ দিন' },
+  'uploader.makeMain': { en: 'Set as Main', bn: 'প্রধান ছবি করুন' },
+  'uploader.moveEarlier': { en: 'Move up / left', bn: 'আগে নিন' },
+  'uploader.moveLater': { en: 'Move down / right', bn: 'পরে নিন' },
+  'uploader.removeImage': { en: 'Remove image', bn: 'ছবি মুছুন' },
+  'uploader.countLabel': { en: '{{count}} image(s)', bn: '{{count}}টি ছবি' },
+  'uploader.maxLimitReached': {
+    en: 'Maximum {{max}} images allowed.',
+    bn: 'সর্বোচ্চ {{max}}টি ছবি আপলোড করা যাবে।',
+  },
+  'uploader.dragReorderHint': {
+    en: 'Drag thumbnails or use arrows to reorder. First image is the main display photo.',
+    bn: 'ক্রম বদলাতে ছবি টেনে আনুন বা তীর বাটন ব্যবহার করুন। প্রথম ছবিটি প্রধান ছবি হিসেবে দেখাবে।',
+  },
+
+  // Factory Reset (Delete All Demo & Test Data)
+  'demoData.factoryResetTitle': {
+    en: 'Delete All Test & Demo Data (Factory Reset)',
+    bn: 'সব টেস্ট ও ডেমো ডেটা মুছুন (ফ্যাক্টরি রিসেট)',
+  },
+  'demoData.factoryResetDesc': {
+    en: 'Clean slate for real business launch. Select which store tables to clear (products, categories, brands, suppliers, coupons, reviews, banners, orders, customers, and accounting entries). Admin accounts, store settings, and policy pages are strictly protected and never deleted.',
+    bn: 'আসল তথ্য ইনপুট দেওয়ার জন্য ওয়েবসাইট সম্পূর্ণ পরিষ্কার করুন। কোন কোন টেবিলের ডেটা মুছবেন তা চেকবক্স দিয়ে বেছে নিন। অ্যাডমিন অ্যাকাউন্ট, স্টোর সেটিংস (লোগো, ফোন, ডেলিভারি চার্জ, পেমেন্ট নম্বর) ও তথ্য পেজগুলো কখনোই মুছবে না।',
+  },
+  'demoData.factoryResetBtn': {
+    en: 'Delete All Test & Demo Data (Factory Reset)',
+    bn: 'সব টেস্ট ও ডেমো ডেটা মুছুন (ফ্যাক্টরি রিসেট)',
+  },
+  'demoData.factoryResetModalTitle': {
+    en: 'Factory Reset — Confirm Data Deletion',
+    bn: 'ফ্যাক্টরি রিসেট — ডেটা মুছে ফেলা নিশ্চিত করুন',
+  },
+  'demoData.factoryResetWarning': {
+    en: 'Warning: Deleted records are permanently removed and cannot be recovered. We strongly recommend downloading a JSON or CSV backup before proceeding.',
+    bn: 'সতর্কতা: মুছে ফেলা ডেটা স্থায়ীভাবে হারিয়ে যাবে এবং আর ফিরিয়ে আনা যাবে না। ডিলিট করার আগে নিচ থেকে JSON বা CSV ব্যাকআপ ডাউনলোড করে নিন।',
+  },
+  'demoData.protectedNotice': {
+    en: 'Always Protected (Never Deleted): Admin & Staff Accounts, Store Settings (Logo, Phone, Delivery Charges, bKash/Nagad, Pixels), Policy Pages & Database Schema.',
+    bn: 'সর্বদা সুরক্ষিত (কখনোই মুছবে না): অ্যাডমিন ও স্টাফ অ্যাকাউন্ট, স্টোর সেটিংস (লোগো, ফোন, ডেলিভারি চার্জ, বিকাশ/নগদ, পিক্সেল), নীতিমালা পেজ এবং ডেটাবেস কাঠামো।',
+  },
+  'demoData.selectTablesTitle': {
+    en: 'Select Data to Delete (Uncheck anything you want to keep)',
+    bn: 'যেসব ডেটা মুছবেন তা নির্বাচন করুন (যেটি রাখতে চান সেটি আনচেক করুন)',
+  },
+  'demoData.selectAll': { en: 'Select All', bn: 'সব নির্বাচন' },
+  'demoData.deselectAll': { en: 'Deselect All', bn: 'সব বাদ দিন' },
+  'demoData.backupBeforeDelete': {
+    en: 'Download Backup Before Deleting',
+    bn: 'ডিলিটের আগে ব্যাকআপ ডাউনলোড করুন',
+  },
+  'demoData.downloadBackupJson': { en: 'Download Backup (JSON)', bn: 'ব্যাকআপ ডাউনলোড (JSON)' },
+  'demoData.downloadBackupCsv': { en: 'Download Backup (CSV)', bn: 'ব্যাকআপ ডাউনলোড (CSV)' },
+  'demoData.downloadingBackup': { en: 'Preparing backup...', bn: 'ব্যাকআপ তৈরি হচ্ছে...' },
+  'demoData.backupSuccess': { en: 'Backup downloaded successfully.', bn: 'ব্যাকআপ সফলভাবে ডাউনলোড হয়েছে।' },
+  'demoData.typeDeleteLabel': {
+    en: 'Type DELETE below to unlock permanent deletion:',
+    bn: 'স্থায়ীভাবে মুছে ফেলা নিশ্চিত করতে নিচে DELETE লিখুন:',
+  },
+  'demoData.typeDeletePlaceholder': { en: 'Type DELETE', bn: 'এখানে DELETE লিখুন' },
+  'demoData.confirmFactoryResetBtn': {
+    en: 'Confirm Permanent Factory Reset',
+    bn: 'স্থায়ীভাবে সব নির্বাচিত ডেটা মুছুন',
+  },
+  'demoData.resetting': { en: 'Resetting store data...', bn: 'ডেটা পরিষ্কার করা হচ্ছে...' },
+  'demoData.factoryResetSuccessTitle': {
+    en: 'Factory Reset Completed',
+    bn: 'ফ্যাক্টরি রিসেট সম্পন্ন হয়েছে',
+  },
+  'demoData.factoryResetOrdersLabel': { en: 'Orders & Order Items', bn: 'অর্ডার ও অর্ডার আইটেম' },
+  'demoData.factoryResetCustomersLabel': { en: 'Customers', bn: 'কাস্টমার' },
+  'demoData.factoryResetSupOrdersLabel': { en: 'Supplier Orders', bn: 'সাপ্লায়ার অর্ডার' },
+  'demoData.factoryResetSettlementsLabel': { en: 'Courier Settlements', bn: 'কুরিয়ার সেটেলমেন্ট' },
+  'demoData.factoryResetSupPayLabel': { en: 'Supplier Payments', bn: 'সাপ্লায়ার পেমেন্ট' },
+  'demoData.factoryResetExpensesLabel': { en: 'Business Expenses', bn: 'ব্যবসায়িক খরচ' },
+  'demoData.factoryResetProductsLabel': {
+    en: 'Products, Variants & Gallery Images',
+    bn: 'পণ্য, ভ্যারিয়েন্ট ও গ্যালারি ছবি',
+  },
+  'demoData.noTargetSelected': {
+    en: 'Please select at least one table to delete.',
+    bn: 'মুছে ফেলার জন্য অন্তত একটি ডেটা টেবিল নির্বাচন করুন।',
+  },
+
+  // Product SKU Auto/Manual & Variant Multi-Images
+  'productForm.skuModeAuto': { en: 'Auto', bn: 'অটো (Auto)' },
+  'productForm.skuModeManual': { en: 'Manual', bn: 'ম্যানুয়াল' },
+  'productForm.generateNewSku': { en: 'Generate New Code', bn: 'নতুন কোড তৈরি করুন' },
+  'productForm.skuAutoHint': {
+    en: 'Auto-generates unique SKU from Category/Brand prefix + sequential number (editable).',
+    bn: 'ক্যাটাগরি ও ব্র্যান্ড অনুযায়ী অটো ইউনিক SKU তৈরি হয় (প্রয়োজনে এডিট করতে পারবেন)।',
+  },
+  'productForm.skuManualHint': {
+    en: 'Manual mode: enter any custom unique SKU code.',
+    bn: 'ম্যানুয়াল মোড: আপনার পছন্দমতো ইউনিক SKU কোড লিখুন।',
+  },
+  'productForm.skuDuplicateTitle': { en: 'Duplicate SKU Detected', bn: 'ডুপ্লিকেট SKU পাওয়া গেছে' },
+  'productForm.skuDuplicateDesc': {
+    en: 'The SKU "{{sku}}" is already in use by another product or variant. Please choose a unique SKU.',
+    bn: '"{{sku}}" কোডটি ইতোমধ্যেই অন্য পণ্য বা ভ্যারিয়েন্টে ব্যবহৃত হয়েছে। অনুগ্রহ করে ভিন্ন SKU দিন।',
+  },
+  'productForm.variantSkuDuplicateDesc': {
+    en: 'Variant SKU "{{sku}}" is duplicated in this form or already exists in the database.',
+    bn: 'ভ্যারিয়েন্ট SKU "{{sku}}" ফর্মে ডুপ্লিকেট হয়েছে অথবা ডেটাবেসে আগে থেকেই রয়েছে।',
+  },
+  'productForm.variantImagesLabel': {
+    en: 'Variant Gallery Images (up to 15)',
+    bn: 'ভ্যারিয়েন্টের ছবিসমূহ (সর্বোচ্চ ১৫টি)',
+  },
+  'productForm.productImagesHint': {
+    en: 'Upload 10-12+ product photos via drag & drop or file picker. Reorder or set main image anytime.',
+    bn: 'ড্র্যাগ-অ্যান্ড-ড্রপ বা ক্লিক করে ১০-১২টির বেশি ছবি আপলোড করুন। প্রধান ছবি পরিবর্তন বা ক্রম সাজান।',
+  },
 };

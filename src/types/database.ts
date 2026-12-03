@@ -155,6 +155,7 @@ export interface PublicProductVariant {
   price_override: number | null;
   stock: number;
   image_url: string | null;
+  image_urls?: string[] | null;
   is_active: boolean;
 }
 

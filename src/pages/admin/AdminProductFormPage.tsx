@@ -16,10 +16,11 @@ import {
   Truck,
   Image as ImageIcon,
   CheckCircle2,
+  RefreshCw,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
-import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
+import { insertOrUpdateWithOptionalIsDemo, isMissingColumnError } from '../../lib/demoIsolation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -40,6 +41,76 @@ import {
   ProductVariant,
   ProductSpecification,
 } from '../../types/database';
+
+function deriveCodePrefix(text: string | null | undefined, fallback = ''): string {
+  if (!text) return fallback;
+  const words = text
+    .trim()
+    .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+    .split(/[\s-]+/)
+    .filter(Boolean);
+  if (words.length === 0) return fallback;
+  if (words.length >= 2) {
+    return words
+      .slice(0, 3)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase();
+  }
+  const clean = words[0].toUpperCase();
+  if (clean.length <= 3) return clean;
+  // Take first letter + first consonant/mid char for crisp 2-char prefix
+  const consonants = clean.slice(1).replace(/[AEIOU0-9]/g, '');
+  return (clean[0] + (consonants[0] || clean[1] || '')).slice(0, 3);
+}
+
+function buildNextUniqueSku(
+  category: Category | undefined,
+  brand: Brand | undefined,
+  usedSkusUpper: Set<string>,
+): string {
+  const catCode = deriveCodePrefix(category?.name_en || category?.slug, 'PR');
+  const brandCode = brand ? deriveCodePrefix(brand.name || brand.slug, '') : '';
+  const prefix = brandCode ? `MB-${catCode}-${brandCode}` : `MB-${catCode}`;
+
+  const escPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const seqRegex = new RegExp(`^${escPrefix}-(\\d+)$`);
+  let maxSeq = 0;
+
+  usedSkusUpper.forEach((existing) => {
+    const m = existing.match(seqRegex);
+    if (m?.[1]) {
+      const n = parseInt(m[1], 10);
+      if (!Number.isNaN(n) && n > maxSeq) maxSeq = n;
+    }
+  });
+
+  let seq = maxSeq + 1;
+  let candidate = `${prefix}-${String(seq).padStart(3, '0')}`;
+  while (usedSkusUpper.has(candidate.toUpperCase())) {
+    seq += 1;
+    candidate = `${prefix}-${String(seq).padStart(3, '0')}`;
+  }
+  return candidate;
+}
+
+function buildVariantSku(
+  baseSku: string,
+  variantNameEn: string,
+  idx: number,
+  usedSkusUpper: Set<string>,
+): string {
+  const root = baseSku.trim().toUpperCase() || 'MB-ITEM';
+  const vCode = deriveCodePrefix(variantNameEn, '');
+  let suffix = vCode || `V${idx + 1}`;
+  let candidate = `${root}-${suffix}`;
+  let counter = idx + 1;
+  while (usedSkusUpper.has(candidate.toUpperCase())) {
+    counter += 1;
+    candidate = vCode ? `${root}-${vCode}${counter}` : `${root}-V${counter}`;
+  }
+  return candidate;
+}
 
 export const AdminProductFormPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -75,8 +146,12 @@ export const AdminProductFormPage: React.FC = () => {
   const [saleEndsAt, setSaleEndsAt] = useState('');
   const [costPrice, setCostPrice] = useState<number>(0);
 
-  // Inventory
+  // Inventory & SKU
   const [sku, setSku] = useState('');
+  const [skuMode, setSkuMode] = useState<'auto' | 'manual'>('auto');
+  const [skuManuallyEdited, setSkuManuallyEdited] = useState(isEditMode);
+  const [skuError, setSkuError] = useState<string | null>(null);
+  const [existingSkusUpper, setExistingSkusUpper] = useState<Set<string>>(new Set());
   const [barcode, setBarcode] = useState('');
   const [stock, setStock] = useState<number>(10);
   const [lowStockThreshold, setLowStockThreshold] = useState<number>(5);
@@ -99,10 +174,12 @@ export const AdminProductFormPage: React.FC = () => {
       name_en: string;
       name_bn: string;
       sku: string;
+      skuMode: 'auto' | 'manual';
       price_override: number | null;
       cost_override: number | null;
       stock: number;
       image_url: string | null;
+      image_urls: string[];
     }>
   >([]);
 
@@ -145,19 +222,69 @@ export const AdminProductFormPage: React.FC = () => {
   const marginPct = price > 0 ? ((marginAmt / price) * 100).toFixed(1) : '0';
   const isBelowCost = costPrice > 0 && price <= costPrice;
 
-  // Load initial dropdowns & product if edit mode
+  // Collect all used SKUs (DB + current form variants)
+  const getCombinedUsedSkus = (excludeVariantIdx?: number): Set<string> => {
+    const combined = new Set<string>(existingSkusUpper);
+    if (excludeVariantIdx !== undefined && sku.trim()) {
+      combined.add(sku.trim().toUpperCase());
+    }
+    variants.forEach((v, idx) => {
+      if (idx !== excludeVariantIdx && v.sku.trim()) {
+        combined.add(v.sku.trim().toUpperCase());
+      }
+    });
+    return combined;
+  };
+
+  const regenerateMainSku = (
+    catIdOverride?: string,
+    brandIdOverride?: string,
+    knownSkusOverride?: Set<string>,
+  ) => {
+    const effectiveCatId = catIdOverride !== undefined ? catIdOverride : categoryId;
+    const effectiveBrandId = brandIdOverride !== undefined ? brandIdOverride : brandId;
+    const cat = categories.find((c) => c.id === effectiveCatId);
+    const brand = brands.find((b) => b.id === effectiveBrandId);
+    const used = knownSkusOverride ? new Set<string>(existingSkusUpper) : getCombinedUsedSkus();
+    if (knownSkusOverride) {
+      knownSkusOverride.forEach((s) => used.add(s));
+    }
+    const nextSku = buildNextUniqueSku(cat, brand, used);
+    setSku(nextSku);
+    setSkuError(null);
+    return nextSku;
+  };
+
+  // Load initial dropdowns, existing SKUs & product if edit mode
   useEffect(() => {
     const init = async () => {
       if (!supabase) return;
       try {
-        const [cRes, bRes, sRes] = await Promise.all([
+        const [cRes, bRes, sRes, prodSkuRes, varSkuRes] = await Promise.all([
           supabase.from('categories').select('*').order('name_en'),
           supabase.from('brands').select('*').order('name'),
           supabase.from('suppliers').select('*').order('name'),
+          supabase.from('products').select('id, sku'),
+          supabase.from('product_variants').select('product_id, sku'),
         ]);
-        setCategories((cRes.data || []) as Category[]);
-        setBrands((bRes.data || []) as Brand[]);
+        const loadedCats = (cRes.data || []) as Category[];
+        const loadedBrands = (bRes.data || []) as Brand[];
+        setCategories(loadedCats);
+        setBrands(loadedBrands);
         setSuppliers((sRes.data || []) as Supplier[]);
+
+        const used = new Set<string>();
+        (prodSkuRes.data || []).forEach((row: { id: string; sku: string | null }) => {
+          if (row.sku && (!isEditMode || row.id !== id)) {
+            used.add(row.sku.trim().toUpperCase());
+          }
+        });
+        (varSkuRes.data || []).forEach((row: { product_id: string; sku: string | null }) => {
+          if (row.sku && (!isEditMode || row.product_id !== id)) {
+            used.add(row.sku.trim().toUpperCase());
+          }
+        });
+        setExistingSkusUpper(used);
 
         if (isEditMode && id) {
           const { data: prod, error: pErr } = await supabase
@@ -184,6 +311,7 @@ export const AdminProductFormPage: React.FC = () => {
             setSaleEndsAt(p.sale_ends_at ? p.sale_ends_at.slice(0, 16) : '');
             setCostPrice(p.cost_price || 0);
             setSku(p.sku || '');
+            setSkuManuallyEdited(true);
             setBarcode(p.barcode || '');
             setStock(p.stock || 0);
             setLowStockThreshold(p.low_stock_threshold || 5);
@@ -221,19 +349,33 @@ export const AdminProductFormPage: React.FC = () => {
               .eq('product_id', id);
             if (varData) {
               setVariants(
-                varData.map((v) => ({
-                  id: v.id,
-                  name_en: v.name_en,
-                  name_bn: v.name_bn,
-                  sku: v.sku || '',
-                  price_override: v.price_override,
-                  cost_override: v.cost_override,
-                  stock: v.stock,
-                  image_url: v.image_url,
-                }))
+                varData.map((v: ProductVariant) => {
+                  const imgs =
+                    Array.isArray(v.image_urls) && v.image_urls.length > 0
+                      ? v.image_urls.filter(Boolean)
+                      : v.image_url
+                      ? [v.image_url]
+                      : [];
+                  return {
+                    id: v.id,
+                    name_en: v.name_en,
+                    name_bn: v.name_bn,
+                    sku: v.sku || '',
+                    skuMode: 'auto',
+                    price_override: v.price_override,
+                    cost_override: v.cost_override,
+                    stock: v.stock,
+                    image_url: imgs[0] ?? v.image_url ?? null,
+                    image_urls: imgs,
+                  };
+                }),
               );
             }
           }
+        } else {
+          // New product in Auto SKU mode: populate initial unique SKU cleanly
+          const initialSku = buildNextUniqueSku(undefined, undefined, used);
+          setSku((prev) => prev || initialSku);
         }
       } catch (err: unknown) {
         showToast({
@@ -263,24 +405,34 @@ export const AdminProductFormPage: React.FC = () => {
 
   const updateSpecRow = (idx: number, field: keyof ProductSpecification, val: string) => {
     setSpecifications((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row))
+      prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row)),
     );
   };
 
   // Handle Variants
   const addVariantRow = () => {
-    setVariants((prev) => [
-      ...prev,
-      {
-        name_en: '',
-        name_bn: '',
-        sku: `${sku}-V${prev.length + 1}`,
-        price_override: null,
-        cost_override: null,
-        stock: 5,
-        image_url: null,
-      },
-    ]);
+    setVariants((prev) => {
+      const used = new Set<string>(existingSkusUpper);
+      if (sku.trim()) used.add(sku.trim().toUpperCase());
+      prev.forEach((v) => {
+        if (v.sku.trim()) used.add(v.sku.trim().toUpperCase());
+      });
+      const generatedVariantSku = buildVariantSku(sku, '', prev.length, used);
+      return [
+        ...prev,
+        {
+          name_en: '',
+          name_bn: '',
+          sku: generatedVariantSku,
+          skuMode: 'auto',
+          price_override: null,
+          cost_override: null,
+          stock: 5,
+          image_url: null,
+          image_urls: [],
+        },
+      ];
+    });
   };
 
   const removeVariantRow = (idx: number) => {
@@ -289,16 +441,30 @@ export const AdminProductFormPage: React.FC = () => {
 
   const updateVariantRow = (idx: number, field: string, val: any) => {
     setVariants((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row))
+      prev.map((row, i) => (i === idx ? { ...row, [field]: val } : row)),
     );
+  };
+
+  const regenerateVariantSku = (idx: number) => {
+    setVariants((prev) =>
+      prev.map((row, i) => {
+        if (i !== idx) return row;
+        const used = getCombinedUsedSkus(idx);
+        const nextSku = buildVariantSku(sku, row.name_en, idx, used);
+        return { ...row, sku: nextSku };
+      }),
+    );
+    setSkuError(null);
   };
 
   // Form Submission
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    setSkuError(null);
 
-    if (!nameEn.trim() || !sku.trim() || price <= 0) {
+    const trimmedSku = sku.trim();
+    if (!nameEn.trim() || !trimmedSku || price <= 0) {
       showToast({
         type: 'error',
         title: 'Validation Error',
@@ -309,6 +475,55 @@ export const AdminProductFormPage: React.FC = () => {
 
     setSaving(true);
     try {
+      const client = supabase;
+
+      // Fresh uniqueness check against DB (products.sku & product_variants.sku) + sibling variants
+      const [{ data: prodSkus }, { data: varSkus }] = await Promise.all([
+        client.from('products').select('id, sku'),
+        client.from('product_variants').select('product_id, sku'),
+      ]);
+
+      const dbUsedUpper = new Set<string>();
+      (prodSkus ?? []).forEach((r: { id: string; sku: string | null }) => {
+        if (r.sku && (!isEditMode || r.id !== id)) {
+          dbUsedUpper.add(r.sku.trim().toUpperCase());
+        }
+      });
+      (varSkus ?? []).forEach((r: { product_id: string; sku: string | null }) => {
+        if (r.sku && (!isEditMode || r.product_id !== id)) {
+          dbUsedUpper.add(r.sku.trim().toUpperCase());
+        }
+      });
+      setExistingSkusUpper(dbUsedUpper);
+
+      if (dbUsedUpper.has(trimmedSku.toUpperCase())) {
+        const msg = at('productForm.skuDuplicateDesc', { sku: trimmedSku });
+        setSkuError(msg);
+        showToast({ type: 'error', title: at('productForm.skuDuplicateTitle'), description: msg });
+        setSaving(false);
+        return;
+      }
+
+      const formSkusUpper = new Set<string>([trimmedSku.toUpperCase()]);
+      const resolvedVariants = variants.map((v, idx) => {
+        const vSku =
+          v.sku.trim() ||
+          buildVariantSku(trimmedSku, v.name_en, idx, new Set([...dbUsedUpper, ...formSkusUpper]));
+        return { ...v, resolvedSku: vSku };
+      });
+
+      for (const v of resolvedVariants) {
+        const upper = v.resolvedSku.toUpperCase();
+        if (dbUsedUpper.has(upper) || formSkusUpper.has(upper)) {
+          const msg = at('productForm.variantSkuDuplicateDesc', { sku: v.resolvedSku });
+          setSkuError(msg);
+          showToast({ type: 'error', title: at('productForm.skuDuplicateTitle'), description: msg });
+          setSaving(false);
+          return;
+        }
+        formSkusUpper.add(upper);
+      }
+
       const finalSlug =
         slug.trim() ||
         nameEn
@@ -331,7 +546,7 @@ export const AdminProductFormPage: React.FC = () => {
         sale_starts_at: saleStartsAt ? new Date(saleStartsAt).toISOString() : null,
         sale_ends_at: saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
         cost_price: Number(costPrice) || 0,
-        sku: sku.trim(),
+        sku: trimmedSku,
         barcode: barcode.trim() || null,
         stock: Number(stock) || 0,
         low_stock_threshold: Number(lowStockThreshold) || 5,
@@ -356,13 +571,10 @@ export const AdminProductFormPage: React.FC = () => {
 
       let productId = id;
 
-      const client = supabase;
       if (isEditMode && id) {
-        // Update existing
         const { error: updErr } = await client.from('products').update(payload).eq('id', id);
         if (updErr) throw updErr;
       } else {
-        // Insert new real product (is_demo = false)
         const { data: newProd, error: insErr } = await insertOrUpdateWithOptionalIsDemo<Product>(
           (includeIsDemo) =>
             client
@@ -377,7 +589,7 @@ export const AdminProductFormPage: React.FC = () => {
 
       if (productId) {
         // 1. Save Images
-        await supabase.from('product_images').delete().eq('product_id', productId);
+        await client.from('product_images').delete().eq('product_id', productId);
         if (uploadedImages.length > 0) {
           const imgInserts = uploadedImages.map((url, idx) => ({
             product_id: productId,
@@ -386,31 +598,48 @@ export const AdminProductFormPage: React.FC = () => {
             alt_bn: `${nameBn || nameEn} - ছবি ${idx + 1}`,
             sort_order: idx,
           }));
-          await supabase.from('product_images').insert(imgInserts);
+          const { error: imgErr } = await client.from('product_images').insert(imgInserts);
+          if (imgErr) throw imgErr;
         }
 
-        // 2. Save Variants
-        await supabase.from('product_variants').delete().eq('product_id', productId);
-        if (variants.length > 0) {
-          const variantInserts = variants.map((v) => ({
+        // 2. Save Variants (supporting multi-image image_urls with fallback if column pending)
+        await client.from('product_variants').delete().eq('product_id', productId);
+        if (resolvedVariants.length > 0) {
+          const baseVariantInserts = resolvedVariants.map((v) => ({
             product_id: productId,
             name_en: v.name_en || 'Default',
             name_bn: v.name_bn || v.name_en || 'ডিফল্ট',
-            sku: v.sku || `${sku}-${Math.random().toString().slice(2, 6)}`,
+            sku: v.resolvedSku,
             price_override: v.price_override ? Number(v.price_override) : null,
             cost_override: v.cost_override ? Number(v.cost_override) : null,
             stock: Number(v.stock) || 0,
-            image_url: v.image_url || null,
+            image_url: v.image_urls[0] || v.image_url || null,
             is_active: true,
           }));
-          await supabase.from('product_variants').insert(variantInserts);
+
+          const withMultiImages = resolvedVariants.map((v, idx) => ({
+            ...baseVariantInserts[idx],
+            image_urls: v.image_urls,
+          }));
+
+          const { error: varErr } = await client.from('product_variants').insert(withMultiImages);
+          if (varErr) {
+            if (isMissingColumnError(varErr, 'image_urls')) {
+              const { error: fallbackVarErr } = await client
+                .from('product_variants')
+                .insert(baseVariantInserts);
+              if (fallbackVarErr) throw fallbackVarErr;
+            } else {
+              throw varErr;
+            }
+          }
         }
 
         await logActivity(
           isEditMode ? 'UPDATE_PRODUCT' : 'CREATE_PRODUCT',
           'products',
           productId,
-          { name: nameEn, sku }
+          { name: nameEn, sku: trimmedSku },
         );
       }
 
@@ -422,11 +651,22 @@ export const AdminProductFormPage: React.FC = () => {
       });
       navigate('/admin/products');
     } catch (err: unknown) {
-      showToast({
-        type: 'error',
-        title: 'Save Failed',
-        description: (err as Error)?.message || 'Database error occurred',
-      });
+      const pgErr = err as { code?: string; message?: string };
+      if (pgErr?.code === '23505' || pgErr?.message?.toLowerCase().includes('duplicate')) {
+        const msg = at('productForm.skuDuplicateDesc', { sku: trimmedSku });
+        setSkuError(msg);
+        showToast({
+          type: 'error',
+          title: at('productForm.skuDuplicateTitle'),
+          description: msg,
+        });
+      } else {
+        showToast({
+          type: 'error',
+          title: 'Save Failed',
+          description: pgErr?.message || 'Database error occurred',
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -724,14 +964,21 @@ export const AdminProductFormPage: React.FC = () => {
 
           {/* Section 3: Product Images Gallery */}
           <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
-              {at('productForm.sec3')}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
+                {at('productForm.sec3')}
+              </h2>
+              <span className="text-[11px] font-semibold text-[#5B6577] dark:text-slate-400 tabular-nums">
+                {at('uploader.countLabel', { count: uploadedImages.length })} / 20
+              </span>
+            </div>
             <ImageUploader
               bucket="products"
+              multiple
               images={uploadedImages}
               onChange={setUploadedImages}
-              maxImages={8}
+              maxImages={20}
+              helperText={at('productForm.productImagesHint')}
             />
           </div>
 
@@ -753,62 +1000,160 @@ export const AdminProductFormPage: React.FC = () => {
                 No variants configured. This product sells as a single standard item.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {variants.map((v, i) => (
                   <div
                     key={i}
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] p-3 text-xs bg-gray-50/50 dark:bg-[#0E1729]"
+                    className="space-y-3 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] p-3.5 text-xs bg-gray-50/60 dark:bg-[#0E1729]"
                   >
-                    <input
-                      type="text"
-                      placeholder="Variant EN (e.g. Black)"
-                      value={v.name_en}
-                      onChange={(e) => updateVariantRow(i, 'name_en', e.target.value)}
-                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-28 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Variant BN (কালো)"
-                      value={v.name_bn}
-                      onChange={(e) => updateVariantRow(i, 'name_bn', e.target.value)}
-                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-28 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Variant SKU"
-                      value={v.sku}
-                      onChange={(e) => updateVariantRow(i, 'sku', e.target.value)}
-                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-28 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Price (৳)"
-                      value={v.price_override ?? ''}
-                      onChange={(e) =>
-                        updateVariantRow(
-                          i,
-                          'price_override',
-                          e.target.value ? Number(e.target.value) : null
-                        )
-                      }
-                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-20 bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Stock"
-                      value={v.stock}
-                      onChange={(e) =>
-                        updateVariantRow(i, 'stock', Number(e.target.value))
-                      }
-                      className="rounded border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 text-xs w-16 bg-white dark:bg-[#131E33] font-bold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeVariantRow(i)}
-                      className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 p-1 ml-auto cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex flex-wrap items-end gap-2.5">
+                      <div className="min-w-[120px] flex-1">
+                        <label className="block text-[10px] font-bold uppercase text-[#5B6577] dark:text-slate-400 mb-1">
+                          Name (EN)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Black"
+                          value={v.name_en}
+                          onChange={(e) => updateVariantRow(i, 'name_en', e.target.value)}
+                          className="w-full rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2.5 py-1.5 text-xs bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="min-w-[120px] flex-1">
+                        <label className="block text-[10px] font-bold uppercase text-[#5B6577] dark:text-slate-400 mb-1">
+                          Name (BN)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="যেমন: কালো"
+                          value={v.name_bn}
+                          onChange={(e) => updateVariantRow(i, 'name_bn', e.target.value)}
+                          className="w-full rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2.5 py-1.5 text-xs bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="min-w-[180px] flex-1">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <label className="text-[10px] font-bold uppercase text-[#5B6577] dark:text-slate-400">
+                            Variant SKU
+                          </label>
+                          <div className="inline-flex rounded-md border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-0.5 text-[10px] font-bold">
+                            <button
+                              type="button"
+                              onClick={() => updateVariantRow(i, 'skuMode', 'auto')}
+                              className={`rounded px-1.5 py-0.5 transition-colors cursor-pointer ${
+                                v.skuMode === 'auto'
+                                  ? 'bg-[#F47125] text-white'
+                                  : 'text-[#5B6577] dark:text-slate-400'
+                              }`}
+                            >
+                              {at('productForm.skuModeAuto')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateVariantRow(i, 'skuMode', 'manual')}
+                              className={`rounded px-1.5 py-0.5 transition-colors cursor-pointer ${
+                                v.skuMode === 'manual'
+                                  ? 'bg-[#17263E] dark:bg-slate-600 text-white'
+                                  : 'text-[#5B6577] dark:text-slate-400'
+                              }`}
+                            >
+                              {at('productForm.skuModeManual')}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            placeholder="Variant SKU"
+                            value={v.sku}
+                            onChange={(e) => {
+                              updateVariantRow(i, 'sku', e.target.value);
+                              setSkuError(null);
+                            }}
+                            className="w-full rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2.5 py-1.5 font-mono text-xs font-semibold bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                          />
+                          {v.skuMode === 'auto' && (
+                            <button
+                              type="button"
+                              onClick={() => regenerateVariantSku(i)}
+                              title={at('productForm.generateNewSku')}
+                              aria-label={at('productForm.generateNewSku')}
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] text-[#F47125] hover:bg-[#F47125]/10 cursor-pointer"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="w-24">
+                        <label className="block text-[10px] font-bold uppercase text-[#5B6577] dark:text-slate-400 mb-1">
+                          Price (৳)
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Price (৳)"
+                          value={v.price_override ?? ''}
+                          onChange={(e) =>
+                            updateVariantRow(
+                              i,
+                              'price_override',
+                              e.target.value ? Number(e.target.value) : null,
+                            )
+                          }
+                          className="w-full rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1.5 text-xs bg-white dark:bg-[#131E33] text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="w-20">
+                        <label className="block text-[10px] font-bold uppercase text-[#5B6577] dark:text-slate-400 mb-1">
+                          Stock
+                        </label>
+                        <input
+                          type="number"
+                          placeholder="Stock"
+                          value={v.stock}
+                          onChange={(e) => updateVariantRow(i, 'stock', Number(e.target.value))}
+                          className="w-full rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1.5 text-xs bg-white dark:bg-[#131E33] font-bold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeVariantRow(i)}
+                        aria-label={at('common.delete')}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-rose-500/15 dark:hover:text-red-300 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Variant Multi-Image Gallery */}
+                    <div className="border-t border-[#E1E4EA]/70 dark:border-[#23334F] pt-3">
+                      <ImageUploader
+                        compact
+                        multiple
+                        maxImages={15}
+                        bucket="products"
+                        label={at('productForm.variantImagesLabel')}
+                        images={v.image_urls}
+                        onChange={(urls: string[]) => {
+                          setVariants((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i
+                                ? {
+                                    ...row,
+                                    image_urls: urls,
+                                    image_url: urls[0] ?? null,
+                                  }
+                                : row,
+                            ),
+                          );
+                        }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -929,7 +1274,13 @@ export const AdminProductFormPage: React.FC = () => {
               </label>
               <select
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => {
+                  const nextCat = e.target.value;
+                  setCategoryId(nextCat);
+                  if (!isEditMode && skuMode === 'auto' && !skuManuallyEdited) {
+                    regenerateMainSku(nextCat, brandId);
+                  }
+                }}
                 className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('productForm.selectCategory')}</option>
@@ -945,7 +1296,13 @@ export const AdminProductFormPage: React.FC = () => {
               <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('nav.brands')}</label>
               <select
                 value={brandId}
-                onChange={(e) => setBrandId(e.target.value)}
+                onChange={(e) => {
+                  const nextBrand = e.target.value;
+                  setBrandId(nextBrand);
+                  if (!isEditMode && skuMode === 'auto' && !skuManuallyEdited) {
+                    regenerateMainSku(categoryId, nextBrand);
+                  }
+                }}
                 className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('productForm.selectBrand')}</option>
@@ -964,18 +1321,94 @@ export const AdminProductFormPage: React.FC = () => {
               {at('productForm.invTracking')}
             </h2>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                SKU *
-              </label>
-              <Input
-                type="text"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
-                placeholder="e.g. MB-WATCH-001"
-                required
-                className="font-mono text-xs font-bold"
-              />
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
+                  SKU *
+                </label>
+
+                <div
+                  role="radiogroup"
+                  aria-label="SKU Mode"
+                  className="inline-flex rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] p-0.5 text-[11px] font-bold"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={skuMode === 'auto'}
+                    onClick={() => {
+                      setSkuMode('auto');
+                      if (!sku.trim()) {
+                        regenerateMainSku();
+                      }
+                    }}
+                    className={`rounded-md px-2.5 py-0.5 transition-colors cursor-pointer ${
+                      skuMode === 'auto'
+                        ? 'bg-[#F47125] text-white'
+                        : 'text-[#5B6577] dark:text-slate-400'
+                    }`}
+                  >
+                    {at('productForm.skuModeAuto')}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={skuMode === 'manual'}
+                    onClick={() => setSkuMode('manual')}
+                    className={`rounded-md px-2.5 py-0.5 transition-colors cursor-pointer ${
+                      skuMode === 'manual'
+                        ? 'bg-[#17263E] dark:bg-slate-600 text-white'
+                        : 'text-[#5B6577] dark:text-slate-400'
+                    }`}
+                  >
+                    {at('productForm.skuModeManual')}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <Input
+                    type="text"
+                    value={sku}
+                    onChange={(e) => {
+                      setSku(e.target.value);
+                      setSkuManuallyEdited(true);
+                      setSkuError(null);
+                    }}
+                    placeholder="e.g. MB-EB-001"
+                    required
+                    className="font-mono text-xs font-bold"
+                  />
+                </div>
+                {skuMode === 'auto' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSkuManuallyEdited(false);
+                      regenerateMainSku();
+                    }}
+                    title={at('productForm.generateNewSku')}
+                    aria-label={at('productForm.generateNewSku')}
+                    className="min-h-[38px] shrink-0 px-2.5 text-xs"
+                    leftIcon={<RefreshCw className="h-3.5 w-3.5 text-[#F47125]" />}
+                  >
+                    <span className="hidden xl:inline">{at('productForm.generateNewSku')}</span>
+                  </Button>
+                )}
+              </div>
+
+              <p className="text-[11px] text-[#5B6577] dark:text-slate-400">
+                {skuMode === 'auto' ? at('productForm.skuAutoHint') : at('productForm.skuManualHint')}
+              </p>
+
+              {skuError && (
+                <p className="text-xs font-semibold text-[#DC2626] dark:text-rose-400">
+                  {skuError}
+                </p>
+              )}
             </div>
 
             <div>

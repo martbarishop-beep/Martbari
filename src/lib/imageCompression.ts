@@ -47,6 +47,25 @@ function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   });
 }
 
+const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
+const ALLOWED_EXT_REGEX = /\.(png|jpe?g|webp)$/i;
+
+export interface UploadProgressInfo {
+  stage: 'validating' | 'compressing' | 'uploading' | 'done';
+  percent: number;
+}
+
+export function validateImageFile(file: File): void {
+  const mime = (file.type || '').toLowerCase();
+  const isAllowedType = mime ? ALLOWED_MIME_TYPES.has(mime) : ALLOWED_EXT_REGEX.test(file.name);
+  if (!isAllowedType) {
+    throw new Error('Only PNG, JPG, and WebP image files are allowed.');
+  }
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    throw new Error('Image size exceeds the 5MB limit.');
+  }
+}
+
 /**
  * Resizes an image file on the client side using HTML5 Canvas and compresses it
  * to WebP format, iteratively fitting within targetMaxBytes if specified.
@@ -55,13 +74,7 @@ export async function compressImageToWebp(
   file: File,
   options: CompressOptions = {},
 ): Promise<CompressResult> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Only image files (PNG, JPG, WebP) are allowed.');
-  }
-
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error('Image size exceeds the 5MB limit.');
-  }
+  validateImageFile(file);
 
   const maxWidth = options.maxWidth ?? MAX_WIDTH;
   const targetMaxBytes = options.targetMaxBytes ?? 240 * 1024;
@@ -120,8 +133,9 @@ export async function compressImageToWebp(
     throw new Error('Failed to compress image to WebP.');
   }
 
-  const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const fileName = `${cleanBase}_${Date.now()}.webp`;
+  const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'img';
+  const uniqueSuffix = Math.random().toString(36).slice(2, 6);
+  const fileName = `${cleanBase}_${Date.now()}_${uniqueSuffix}.webp`;
   return { blob: bestBlob, fileName };
 }
 
@@ -132,10 +146,14 @@ export async function uploadToStorage(
   file: File,
   bucket: 'product-images' | 'site-assets' | 'category-images' = 'product-images',
   compressOptions?: CompressOptions,
+  onProgress?: (info: UploadProgressInfo) => void,
 ): Promise<string> {
   if (!supabase) {
     throw new Error('Supabase client is not configured.');
   }
+
+  onProgress?.({ stage: 'validating', percent: 15 });
+  validateImageFile(file);
 
   const resolvedOptions: CompressOptions =
     compressOptions ??
@@ -143,8 +161,10 @@ export async function uploadToStorage(
       ? { maxWidth: 1920, targetMaxBytes: 340 * 1024, initialQuality: 0.86 }
       : { maxWidth: 1200, targetMaxBytes: 220 * 1024, initialQuality: 0.84 });
 
+  onProgress?.({ stage: 'compressing', percent: 45 });
   const { blob, fileName } = await compressImageToWebp(file, resolvedOptions);
 
+  onProgress?.({ stage: 'uploading', percent: 78 });
   const { data, error } = await supabase.storage
     .from(bucket)
     .upload(fileName, blob, {
@@ -157,6 +177,7 @@ export async function uploadToStorage(
     throw new Error(error?.message ?? 'Storage upload failed.');
   }
 
+  onProgress?.({ stage: 'done', percent: 100 });
   const { data: publicData } = supabase.storage.from(bucket).getPublicUrl(data.path);
   return publicData.publicUrl;
 }

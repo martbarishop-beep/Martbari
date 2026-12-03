@@ -362,14 +362,25 @@ export const ProductDetailPage: React.FC = () => {
   const isLowStock = availableStock > 0 && availableStock <= (product?.low_stock_threshold ?? 5);
   const isOutOfStock = availableStock <= 0;
 
+  // Combined active gallery: selected variant images first, followed by product images (deduplicated)
+  const galleryImages = useMemo(() => {
+    const vImgs =
+      Array.isArray(selectedVariant?.image_urls) && selectedVariant.image_urls.length > 0
+        ? selectedVariant.image_urls.filter(Boolean)
+        : selectedVariant?.image_url
+        ? [selectedVariant.image_url]
+        : [];
+    const baseImgs = product?.images ?? [];
+    return Array.from(new Set([...vImgs, ...baseImgs].filter(Boolean)));
+  }, [selectedVariant, product]);
+
   // Primary active image
   const displayImage = useMemo(() => {
-    if (selectedVariant?.image_url) return selectedVariant.image_url;
-    if (product?.images && product.images.length > 0) {
-      return product.images[activeImageIndex] ?? product.images[0];
+    if (galleryImages.length > 0) {
+      return galleryImages[activeImageIndex] ?? galleryImages[0];
     }
     return null;
-  }, [selectedVariant, product, activeImageIndex]);
+  }, [galleryImages, activeImageIndex]);
 
   // Add to cart & Buy now
   const handleAddToCart = (redirectCheckout = false) => {
@@ -669,16 +680,17 @@ export const ProductDetailPage: React.FC = () => {
             </div>
 
             {/* Thumbnails list */}
-            {product.images.length > 1 && (
+            {galleryImages.length > 1 && (
               <div className="flex gap-3 overflow-x-auto pb-2">
-                {product.images.map((img, idx) => {
-                  const thumbAltMeta = product.imageAlts[idx];
+                {galleryImages.map((img, idx) => {
+                  const baseIdx = product.images.indexOf(img);
+                  const thumbAltMeta = baseIdx >= 0 ? product.imageAlts[baseIdx] : undefined;
                   const thumbAlt =
                     (lang === 'bn' ? thumbAltMeta?.alt_bn : thumbAltMeta?.alt_en) ||
                     `${productName} - ${idx + 1}`;
                   return (
                     <button
-                      key={idx}
+                      key={`${img}-${idx}`}
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
                       className={`h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border transition-all cursor-pointer ${
@@ -800,7 +812,10 @@ export const ProductDetailPage: React.FC = () => {
                         key={v.id}
                         type="button"
                         disabled={!vStock}
-                        onClick={() => setSelectedVariantId(v.id)}
+                        onClick={() => {
+                          setSelectedVariantId(v.id);
+                          setActiveImageIndex(0);
+                        }}
                         className={`min-h-[44px] rounded-[10px] border px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
                           isSelected
                             ? 'border-[#F47125] bg-[#F47125] text-white shadow-sm'
