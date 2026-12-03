@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ProductImage } from '../components/ProductImage';
 import { ProductShelf } from '../components/ProductShelf';
+import { RichDescription } from '../components/RichDescription';
 import type { ProductReviewStats, StorefrontProduct } from '../components/QuickViewModal';
 import { Badge, Breadcrumb, Button, ErrorState, Input, Skeleton, Textarea } from '../components/ui';
 import { isDemoBrand, isDemoProduct, isDemoReview } from '../config/demoCatalog';
@@ -1041,11 +1042,23 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           <div className="py-6">
-            {activeTab === 'desc' && (
-              <div className="prose max-w-none text-base leading-relaxed text-[#5B6577] whitespace-pre-line">
-                {tField(product, 'description') || tField(product, 'short_desc')}
-              </div>
-            )}
+            {activeTab === 'desc' && (() => {
+              const hasVisibleText = (raw: string | null | undefined) =>
+                Boolean(
+                  raw &&
+                    raw
+                      .replace(/<[^>]*>/g, '')
+                      .replace(/&nbsp;|&#160;/gi, ' ')
+                      .trim().length > 0,
+                );
+              const primaryDesc = lang === 'bn' ? product.description_bn : product.description_en;
+              const alternateDesc = lang === 'bn' ? product.description_en : product.description_bn;
+              const resolvedDesc =
+                (hasVisibleText(primaryDesc) ? primaryDesc : null) ||
+                (hasVisibleText(alternateDesc) ? alternateDesc : null) ||
+                tField(product, 'short_desc');
+              return <RichDescription content={resolvedDesc} />;
+            })()}
 
             {activeTab === 'specs' && (
               <div>

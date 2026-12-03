@@ -64,7 +64,12 @@ export function buildHreflangUrls(
 export function cleanMetaDescription(raw: string | null | undefined, maxLength = 158): string {
   if (!raw) return '';
   const stripped = raw
+    .replace(/&lt;[^&]*&gt;/g, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, '$1')
+    .replace(/(^|\s)#{1,6}\s*/gm, '$1')
+    .replace(/[*_`~>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (stripped.length <= maxLength) return stripped;
