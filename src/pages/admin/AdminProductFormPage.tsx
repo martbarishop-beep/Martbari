@@ -34,6 +34,7 @@ import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import {
   AdminFieldError,
   AdminFieldLabel,
+  AdminFieldWrapper,
   InfoTipButton,
 } from '../../components/admin/AdminFieldHint';
 import { QuickGuideBanner } from '../../components/admin/QuickGuideBanner';
@@ -120,6 +121,14 @@ function buildVariantSku(
   return candidate;
 }
 
+function parseYouTubeVideoId(url: string | null | undefined): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = trimmed.match(regExp);
+  return match && match[2].length === 11 ? match[2] : null;
+}
+
 export const AdminProductFormPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id && id !== 'new');
@@ -171,6 +180,10 @@ export const AdminProductFormPage: React.FC = () => {
   const [supplierProductUrl, setSupplierProductUrl] = useState('');
   const [supplierPrice, setSupplierPrice] = useState<number | null>(null);
   const [estimatedDeliveryDays, setEstimatedDeliveryDays] = useState<number>(3);
+
+  // Video
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoError, setVideoError] = useState<string | undefined>(undefined);
 
   // Images
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
@@ -314,7 +327,7 @@ export const AdminProductFormPage: React.FC = () => {
 
           if (pErr) throw pErr;
           if (prod) {
-            const p = prod as Product;
+            const p = prod as Product & { video_url?: string | null };
             setNameBn(p.name_bn || '');
             setNameEn(p.name_en || '');
             setSlug(p.slug || '');
@@ -349,6 +362,7 @@ export const AdminProductFormPage: React.FC = () => {
             setIsActive(p.is_active ?? true);
             setIsFeatured(p.is_featured ?? false);
             setIsNew(p.is_new ?? false);
+            setVideoUrl(p.video_url || '');
             setSpecifications(p.specifications || []);
 
             // Fetch images
@@ -597,16 +611,23 @@ export const AdminProductFormPage: React.FC = () => {
         is_active: isActive,
         is_featured: isFeatured,
         is_new: isNew,
+        video_url: videoUrl.trim() || null,
         updated_at: new Date().toISOString(),
       };
 
       let productId = id;
 
       if (isEditMode && id) {
-        const { error: updErr } = await client.from('products').update(payload).eq('id', id);
+        let { error: updErr } = await client.from('products').update(payload).eq('id', id);
+        if (updErr && isMissingColumnError(updErr, 'video_url')) {
+          const fallbackPayload = { ...payload };
+          delete (fallbackPayload as any).video_url;
+          const retryRes = await client.from('products').update(fallbackPayload).eq('id', id);
+          updErr = retryRes.error;
+        }
         if (updErr) throw updErr;
       } else {
-        const { data: newProd, error: insErr } = await insertOrUpdateWithOptionalIsDemo<Product>(
+        let { data: newProd, error: insErr } = await insertOrUpdateWithOptionalIsDemo<Product>(
           (includeIsDemo) =>
             client
               .from('products')
@@ -614,6 +635,20 @@ export const AdminProductFormPage: React.FC = () => {
               .select()
               .single(),
         );
+        if ((insErr && isMissingColumnError(insErr, 'video_url')) || (!newProd && insErr)) {
+          const fallbackPayload = { ...payload };
+          delete (fallbackPayload as any).video_url;
+          const retryRes = await insertOrUpdateWithOptionalIsDemo<Product>(
+            (includeIsDemo) =>
+              client
+                .from('products')
+                .insert({ ...fallbackPayload, ...(includeIsDemo ? { is_demo: false } : {}) })
+                .select()
+                .single(),
+          );
+          newProd = retryRes.data;
+          insErr = retryRes.error;
+        }
         if (insErr || !newProd) throw insErr || new Error('Failed to create product');
         productId = newProd.id;
       }
@@ -1065,6 +1100,62 @@ export const AdminProductFormPage: React.FC = () => {
               maxImages={20}
               helperText={at('productForm.productImagesHint')}
             />
+          </div>
+
+          {/* Section 3.5: Product Video (YouTube Link) */}
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] dark:border-[#23334F] pb-2.5">
+              <div className="flex items-center gap-1.5">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
+                  {at('productForm.videoTitle')}
+                </h2>
+                <InfoTipButton tip={at('productForm.videoTip')} label={at('productForm.videoTitle')} />
+              </div>
+              <span className="inline-flex items-center rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] dark:bg-[#1A2844] dark:text-[#B8C5D8]">
+                {at('guide.optionalTag')}
+              </span>
+            </div>
+
+            <AdminFieldWrapper
+              label={at('productForm.videoFieldLabel')}
+              optional
+              hint={at('productForm.videoFieldHint')}
+              error={videoError}
+            >
+              <Input
+                type="url"
+                value={videoUrl}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setVideoUrl(val);
+                  if (val.trim() && !parseYouTubeVideoId(val)) {
+                    setVideoError(at('productForm.videoError'));
+                  } else {
+                    setVideoError(undefined);
+                  }
+                }}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="text-xs font-mono"
+              />
+            </AdminFieldWrapper>
+
+            {videoUrl.trim() && parseYouTubeVideoId(videoUrl) && (
+              <div className="flex items-center gap-3 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] p-3">
+                <img
+                  src={`https://img.youtube.com/vi/${parseYouTubeVideoId(videoUrl)}/mqdefault.jpg`}
+                  alt="YouTube Preview"
+                  className="h-16 w-28 rounded-lg object-cover border"
+                />
+                <div>
+                  <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
+                    {at('productForm.videoPreviewReady')}
+                  </p>
+                  <p className="text-[11px] font-mono text-[#5B6577] dark:text-slate-400">
+                    Video ID: {parseYouTubeVideoId(videoUrl)}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Section 4: Product Variants */}

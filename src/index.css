@@ -44,17 +44,55 @@
   --section-navy-tint: #EEF3FA;
   --shadow-card: 0 4px 16px -6px rgba(15, 26, 44, 0.07), 0 1px 4px -1px rgba(15, 26, 44, 0.04);
   --shadow-card-hover: 0 14px 28px -10px rgba(15, 26, 44, 0.13), 0 4px 10px -4px rgba(15, 26, 44, 0.05);
-  --admin-bg: #F4F6FA;
-  --admin-surface: #FFFFFF;
-  --admin-surface-subtle: #F1F5F9;
-  --admin-border: #CBD5E1;
-  --admin-border-subtle: rgba(15, 26, 44, 0.14);
-  --admin-text: #0F1A2C;
-  --admin-text-secondary: #334155;
-  --admin-text-muted: #475569;
-  --admin-placeholder: #64748B;
+  --admin-bg: #F3F1EC;
+  --admin-surface: #FAF9F6;
+  --admin-surface-subtle: #F7F5F0;
+  --admin-border: #E3DFD6;
+  --admin-border-subtle: rgba(227, 223, 214, 0.8);
+  --admin-text: #2B2A28;
+  --admin-text-secondary: #5F5B53;
+  --admin-text-muted: #7A756B;
+  --admin-placeholder: #8A857B;
   --admin-accent-text: #C2410C;
-  --admin-input-bg: #FFFFFF;
+  --admin-input-bg: #FBFAF7;
+}
+
+html:not(.dark) .admin-shell {
+  background-color: var(--admin-bg) !important;
+  color: var(--admin-text) !important;
+}
+
+html:not(.dark) .admin-shell .bg-white {
+  background-color: var(--admin-surface) !important;
+}
+
+html:not(.dark) .admin-shell .bg-slate-50,
+html:not(.dark) .admin-shell .bg-gray-50 {
+  background-color: var(--admin-surface-subtle) !important;
+}
+
+html:not(.dark) .admin-shell input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) .admin-shell select,
+html:not(.dark) .admin-shell textarea {
+  background-color: var(--admin-input-bg) !important;
+  border-color: var(--admin-border) !important;
+  color: var(--admin-text) !important;
+}
+
+html:not(.dark) .admin-shell th {
+  background-color: #EFECE5 !important;
+  color: var(--admin-text-secondary) !important;
+}
+
+html:not(.dark) .admin-shell tr:hover td {
+  background-color: #F0EDE6 !important;
+}
+
+html:not(.dark) .admin-shell .border-slate-200,
+html:not(.dark) .admin-shell .border-gray-200,
+html:not(.dark) .admin-shell .border-\[\#CBD5E1\],
+html:not(.dark) .admin-shell .border-\[\#E1E4EA\] {
+  border-color: var(--admin-border) !important;
 }
 
 html.dark[data-admin-theme="dark"] {

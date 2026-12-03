@@ -54,9 +54,18 @@ interface ProductWithMeta extends PublicProduct {
   variants: PublicProductVariant[];
   brand?: Brand | null;
   category?: Category | null;
+  video_url?: string | null;
 }
 
 const RECENTLY_VIEWED_KEY = 'martbari_recently_viewed';
+
+function parseYouTubeVideoId(url: string | null | undefined): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = trimmed.match(regExp);
+  return match && match[2].length === 11 ? match[2] : null;
+}
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -374,6 +383,10 @@ export const ProductDetailPage: React.FC = () => {
     return Array.from(new Set([...vImgs, ...baseImgs].filter(Boolean)));
   }, [selectedVariant, product]);
 
+  const videoEmbedId = useMemo(() => {
+    return parseYouTubeVideoId(product?.video_url);
+  }, [product?.video_url]);
+
   // Primary active image
   const displayImage = useMemo(() => {
     if (galleryImages.length > 0) {
@@ -633,54 +646,66 @@ export const ProductDetailPage: React.FC = () => {
         <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
           {/* Left Column: Image Gallery (Thumbnails, Desktop Zoom) */}
           <div className="lg:col-span-6 space-y-4">
-            <div
-              ref={imageContainerRef}
-              onMouseEnter={() => setIsZooming(true)}
-              onMouseLeave={() => setIsZooming(false)}
-              onMouseMove={handleMouseMove}
-              className="relative aspect-square w-full overflow-hidden rounded-[12px] border border-[#17263E]/10 bg-[#F5F7FA] shadow-soft cursor-crosshair"
-            >
-              <ProductImage
-                src={displayImage}
-                alt={primaryImageAlt}
-                aspectClassName="aspect-square"
-                width={800}
-                height={800}
-                eager
-                categoryKey={product.category?.slug || product.slug}
-                className="h-full w-full object-cover"
-              />
-
-              {/* Hover Zoom Overlay (Desktop) */}
-              {isZooming && displayImage && (
-                <div
-                  className="pointer-events-none absolute inset-0 hidden lg:block"
-                  style={{
-                    backgroundImage: `url(${displayImage})`,
-                    backgroundPosition: `${zoomPos.x}% ${zoomPos.y}%`,
-                    backgroundSize: '220%',
-                    backgroundRepeat: 'no-repeat',
-                  }}
+            {videoEmbedId && activeImageIndex === galleryImages.length ? (
+              <div className="relative aspect-square w-full overflow-hidden rounded-[12px] bg-black flex items-center justify-center shadow-soft">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${videoEmbedId}?autoplay=1`}
+                  title="Product Video"
+                  className="h-full w-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
                 />
-              )}
-
-              {/* Wishlist Heart on top-right */}
-              <button
-                type="button"
-                onClick={() => toggleWishlist(product.id)}
-                aria-label="Wishlist"
-                className={`absolute right-3.5 top-3.5 z-10 inline-flex h-10 w-10 items-center justify-center rounded-[10px] border shadow-sm transition-colors cursor-pointer ${
-                  isWishlisted
-                    ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                    : 'border-white/80 bg-white/90 text-[#5B6577] hover:text-[#DC2626]'
-                }`}
+              </div>
+            ) : (
+              <div
+                ref={imageContainerRef}
+                onMouseEnter={() => setIsZooming(true)}
+                onMouseLeave={() => setIsZooming(false)}
+                onMouseMove={handleMouseMove}
+                className="relative aspect-square w-full overflow-hidden rounded-[12px] border border-[#17263E]/10 bg-[#F5F7FA] shadow-soft cursor-crosshair"
               >
-                <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
-              </button>
-            </div>
+                <ProductImage
+                  src={displayImage}
+                  alt={primaryImageAlt}
+                  aspectClassName="aspect-square"
+                  width={800}
+                  height={800}
+                  eager
+                  categoryKey={product.category?.slug || product.slug}
+                  className="h-full w-full object-cover"
+                />
+
+                {/* Hover Zoom Overlay (Desktop) */}
+                {isZooming && displayImage && (
+                  <div
+                    className="pointer-events-none absolute inset-0 hidden lg:block"
+                    style={{
+                      backgroundImage: `url(${displayImage})`,
+                      backgroundPosition: `${zoomPos.x}% ${zoomPos.y}%`,
+                      backgroundSize: '220%',
+                      backgroundRepeat: 'no-repeat',
+                    }}
+                  />
+                )}
+
+                {/* Wishlist Heart on top-right */}
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.id)}
+                  aria-label="Wishlist"
+                  className={`absolute right-3.5 top-3.5 z-10 inline-flex h-10 w-10 items-center justify-center rounded-[10px] border shadow-sm transition-colors cursor-pointer ${
+                    isWishlisted
+                      ? 'border-[#DC2626] bg-[#DC2626] text-white'
+                      : 'border-white/80 bg-white/90 text-[#5B6577] hover:text-[#DC2626]'
+                  }`}
+                >
+                  <Heart className={`h-5 w-5 ${isWishlisted ? 'fill-current' : ''}`} />
+                </button>
+              </div>
+            )}
 
             {/* Thumbnails list */}
-            {galleryImages.length > 1 && (
+            {(galleryImages.length > 1 || videoEmbedId) && (
               <div className="flex gap-3 overflow-x-auto pb-2">
                 {galleryImages.map((img, idx) => {
                   const baseIdx = product.images.indexOf(img);
@@ -707,6 +732,29 @@ export const ProductDetailPage: React.FC = () => {
                     </button>
                   );
                 })}
+
+                {videoEmbedId && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIndex(galleryImages.length)}
+                    className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border bg-black transition-all cursor-pointer flex items-center justify-center ${
+                      activeImageIndex === galleryImages.length
+                        ? 'border-[#F47125] ring-2 ring-[#F47125]/20'
+                        : 'border-[#17263E]/10 hover:border-[#17263E]/30'
+                    }`}
+                  >
+                    <img
+                      src={`https://img.youtube.com/vi/${videoEmbedId}/hqdefault.jpg`}
+                      alt="Video thumbnail"
+                      className="h-full w-full object-cover opacity-85"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <div className="h-6 w-6 rounded-full bg-[#F47125] text-white flex items-center justify-center shadow text-[10px] font-bold">
+                        ▶
+                      </div>
+                    </div>
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -97,6 +97,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     };
   }, []);
 
+  const [imageSizes, setImageSizes] = useState<Record<string, { originalSize: number; compressedSize: number }>>({});
+
+  function formatBytes(bytes: number): string {
+    if (!bytes || bytes === 0) return '0 KB';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
   const uploadSingleQueueItem = async (item: UploadQueueItem): Promise<boolean> => {
     setQueue((prev) =>
       prev.map((q) =>
@@ -105,7 +115,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     );
 
     try {
-      const url = await uploadToStorage(item.file, targetBucket, undefined, (info) => {
+      const res = await uploadToStorage(item.file, targetBucket, undefined, (info) => {
         const mappedStage =
           info.stage === 'validating' || info.stage === 'compressing'
             ? 'compressing'
@@ -118,6 +128,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           ),
         );
       });
+
+      const url = res.url;
+      setImageSizes((prev) => ({
+        ...prev,
+        [url]: { originalSize: res.originalSize, compressedSize: res.compressedSize },
+      }));
 
       if (isMultiple) {
         const current = latestImagesRef.current;
@@ -369,6 +385,10 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         <p className="mt-1.5 text-xs font-semibold text-[#DC2626] dark:text-rose-400">{globalError}</p>
       )}
 
+      <p className="mt-1.5 text-[11px] text-[#5B6577] dark:text-slate-400 italic">
+        {at('uploader.webpGuidance')}
+      </p>
+
       {/* Active Queue & Per-File Errors / Progress */}
       {queue.length > 0 && (
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -526,6 +546,17 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
+
+                {imageSizes[url] && (
+                  <div className="px-1 py-0.5 text-center bg-emerald-50 dark:bg-emerald-950/30 border-t border-emerald-100 dark:border-emerald-900/40">
+                    <span className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                      {at('uploader.sizeBadge', {
+                        orig: formatBytes(imageSizes[url].originalSize),
+                        comp: formatBytes(imageSizes[url].compressedSize),
+                      })}
+                    </span>
+                  </div>
+                )}
 
                 {/* Bottom Action Strip: Mobile-friendly Reorder + Set as Main */}
                 {isMultiple && imagesList.length > 1 && (

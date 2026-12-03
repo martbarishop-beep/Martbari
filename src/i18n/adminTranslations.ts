@@ -1889,6 +1889,21 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'Translation failed. You can edit it manually via View/Edit Translation.',
     bn: 'অনুবাদ করা যায়নি, পরে "অনুবাদ দেখুন/এডিট করুন" থেকে ঠিক করতে পারবেন।',
   },
+
+  'productForm.videoTitle': { en: 'Product Video (YouTube Link)', bn: 'পণ্যের ভিডিও (YouTube লিংক)' },
+  'productForm.videoTip': { en: 'Optional YouTube review or unboxing video link.', bn: 'পণ্যের ভিডিও রিভিউ বা আনবক্সিংয়ের ঐচ্ছিক ইউটিউব লিংক।' },
+  'productForm.videoFieldLabel': { en: 'YouTube Video URL', bn: 'ইউটিউব ভিডিও URL' },
+  'productForm.videoFieldHint': { en: 'Paste any YouTube watch, shorts, or embed URL (e.g. https://youtu.be/...)', bn: 'যেকোনো ইউটিউব লিংক (watch, shorts, embed বা youtu.be) দিন।' },
+  'productForm.videoError': { en: 'Invalid YouTube URL. Please provide a valid video link.', bn: 'সঠিক YouTube লিংক দিন (যেমন: https://youtu.be/...)' },
+  'productForm.videoPreviewReady': { en: 'YouTube video preview verified', bn: 'ইউটিউব ভিডিও প্রিভিউ সফল' },
+  'uploader.webpGuidance': {
+    en: 'Upload any image. It is automatically converted to WebP, keeping your website fast and saving storage.',
+    bn: 'যেকোনো ছবি আপলোড করুন। সিস্টেম স্বয়ংক্রিয়ভাবে WebP ফরম্যাটে ছোট করে সেভ করবে, ফলে ওয়েবসাইট দ্রুত থাকবে ও স্টোরেজ কম লাগবে।',
+  },
+  'uploader.sizeBadge': {
+    en: 'Before {{orig}} → Now {{comp}}',
+    bn: 'আগে {{orig}} → এখন {{comp}}',
+  },
 };
 
 
