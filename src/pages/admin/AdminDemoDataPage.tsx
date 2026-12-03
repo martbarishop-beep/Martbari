@@ -252,6 +252,8 @@ export const AdminDemoDataPage: React.FC = () => {
   const [resetConfirmText, setResetConfirmText] = useState('');
   const [backupBusy, setBackupBusy] = useState<'json' | 'csv' | null>(null);
   const [schemaPending, setSchemaPending] = useState(false);
+  const [factoryResetMissing, setFactoryResetMissing] = useState(false);
+  const [showFixGuide, setShowFixGuide] = useState(false);
   const [hasPurgeColumn, setHasPurgeColumn] = useState(true);
   const [localPurgedFlag, setLocalPurgedFlag] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -319,6 +321,7 @@ export const AdminDemoDataPage: React.FC = () => {
         revRes,
         banRes,
         schemaCheck,
+        resetReadyRes,
       ] = await Promise.all([
         supabase.from('categories').select('*'),
         supabase.from('brands').select('*'),
@@ -329,11 +332,16 @@ export const AdminDemoDataPage: React.FC = () => {
         supabase.from('reviews').select('*'),
         supabase.from('banners').select('*'),
         detectMissingDemoColumns(supabase),
+        supabase.rpc('check_factory_reset_ready'),
       ]);
 
       const isSchemaMissing = schemaCheck.missingShowDemoData || schemaCheck.missingIsDemo;
       setSchemaPending(isSchemaMissing);
       setHasPurgeColumn(!schemaCheck.missingDemoPurged);
+      const isResetReady =
+        !resetReadyRes.error &&
+        Boolean((resetReadyRes.data as { ready?: boolean } | null)?.ready);
+      setFactoryResetMissing(!isResetReady);
 
       const catsAll = (catRes.data ?? []) as Array<{
         id: string;
@@ -1144,7 +1152,7 @@ export const AdminDemoDataPage: React.FC = () => {
       if (archCustIds.length > 0) {
         const { error: aCustErr } = await client
           .from('customers')
-          .update({ is_archived: true })
+          .update({ is_archived: true, total_orders: 0, total_spent: 0 })
           .in('id', archCustIds);
         if (aCustErr) checkMigrationErr(aCustErr);
         archived.customers = archCustIds.length;
@@ -1335,22 +1343,6 @@ export const AdminDemoDataPage: React.FC = () => {
       }
     }
 
-    const { error: settingsErr } = await client
-      .from('settings')
-      .update({
-        show_demo_data: false,
-        ...(hasPurgeColumn ? { demo_data_purged: true } : {}),
-        updated_at: nowIso,
-      })
-      .eq('id', 1);
-
-    if (settingsErr && isMissingColumnError(settingsErr, 'demo_data_purged')) {
-      await client
-        .from('settings')
-        .update({ show_demo_data: false, updated_at: nowIso })
-        .eq('id', 1);
-    }
-
     return { deleted, voided, archived, archiveReasons };
   };
 
@@ -1400,19 +1392,10 @@ export const AdminDemoDataPage: React.FC = () => {
         };
       }
 
-      if (typeof window !== 'undefined') {
-        try {
-          window.localStorage.setItem(LOCAL_PURGED_FALLBACK_KEY, '1');
-        } catch {
-          // Ignore storage quota errors
-        }
-      }
-      setLocalPurgedFlag(true);
       setShowFactoryResetModal(false);
       setResetConfirmText('');
 
       invalidateStorefrontCaches();
-      await refreshSettings();
       await loadCounts();
       await logActivity('FACTORY_RESET', 'settings', '1', {
         targets: resetTargets,
@@ -1961,7 +1944,7 @@ export const AdminDemoDataPage: React.FC = () => {
       </div>
 
       {/* Factory Reset Section — Clear All Demo & Test Data for Production Launch */}
-      <div className="rounded-2xl border-2 border-[#DC2626]/45 dark:border-rose-500/45 bg-gradient-to-br from-red-50/70 via-white to-red-50/30 dark:from-rose-950/35 dark:via-[#131E33] dark:to-rose-950/20 p-5 sm:p-6 shadow-xs">
+      <div className="rounded-2xl border-2 border-[#DC2626]/45 dark:border-rose-500/45 bg-gradient-to-br from-red-50/70 via-white to-red-50/30 dark:from-rose-950/35 dark:via-[#131E33] dark:to-rose-950/20 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2.5">
             <div className="flex items-center gap-2.5 text-[#B91C1C] dark:text-rose-300">
@@ -2002,6 +1985,43 @@ export const AdminDemoDataPage: React.FC = () => {
               : at('demoData.factoryResetBtn')}
           </Button>
         </div>
+
+        {/* Friendly Non-Code Database Migration Notice when Migration Has Not Been Applied Yet */}
+        {factoryResetMissing && (
+          <div className="rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/35 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-2.5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="space-y-1">
+                  <p className="font-bold text-amber-900 dark:text-amber-200">
+                    {at('demoData.migrationMissingTitle')}
+                  </p>
+                  <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+                    {at('demoData.migrationMissingDesc')}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setShowFixGuide((prev) => !prev)}
+                className="shrink-0 border-amber-400 bg-white dark:bg-[#131E33] text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+              >
+                {showFixGuide ? at('demoData.hideFixBtn') : at('demoData.howToFixBtn')}
+              </Button>
+            </div>
+
+            {showFixGuide && (
+              <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-white/80 dark:bg-[#0E1729]/70 p-3.5 text-xs space-y-1.5 text-[#0F1A2C] dark:text-slate-200">
+                <p>{at('demoData.howToFixStep1')}</p>
+                <p>{at('demoData.howToFixStep2')}</p>
+                <p>{at('demoData.howToFixStep3')}</p>
+                <p>{at('demoData.howToFixStep4')}</p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Confirmation Modal for Permanently Deleting Demo Data */}

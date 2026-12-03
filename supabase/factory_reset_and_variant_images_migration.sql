@@ -1,5 +1,5 @@
 -- ============================================================================
--- MartBari — Factory Reset (Void-Aware Financial Audit) & Variant Multi-Images
+-- MartBari — Complete Factory Reset (Void-Aware Financial Audit) Migration
 -- Safe & idempotent: can be executed multiple times in Supabase SQL Editor.
 -- Preserves all financial delete-immutability triggers (prevent_financial_record_delete).
 -- ============================================================================
@@ -14,8 +14,29 @@ WHERE image_url IS NOT NULL
   AND btrim(image_url) <> ''
   AND (image_urls IS NULL OR jsonb_array_length(image_urls) = 0);
 
--- 2. Audit-safe Soft-Void columns on orders & financial junction tables
+-- 2. Ensure demo & test isolation columns exist (safe no-op if already present)
+ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.brands     ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.suppliers  ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.products   ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.coupons    ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.reviews    ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+ALTER TABLE public.banners    ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
+
+-- 3. Audit-safe Soft-Void columns on orders & financial ledger/junction tables
 ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS is_void boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS void_reason text,
+  ADD COLUMN IF NOT EXISTS voided_at timestamptz,
+  ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.supplier_orders
+  ADD COLUMN IF NOT EXISTS is_void boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS void_reason text,
+  ADD COLUMN IF NOT EXISTS voided_at timestamptz,
+  ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.courier_settlements
   ADD COLUMN IF NOT EXISTS is_void boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS void_reason text,
   ADD COLUMN IF NOT EXISTS voided_at timestamptz,
@@ -27,7 +48,19 @@ ALTER TABLE public.settlement_orders
   ADD COLUMN IF NOT EXISTS voided_at timestamptz,
   ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
 
+ALTER TABLE public.supplier_payments
+  ADD COLUMN IF NOT EXISTS is_void boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS void_reason text,
+  ADD COLUMN IF NOT EXISTS voided_at timestamptz,
+  ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
 ALTER TABLE public.supplier_payment_orders
+  ADD COLUMN IF NOT EXISTS is_void boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS void_reason text,
+  ADD COLUMN IF NOT EXISTS voided_at timestamptz,
+  ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.expenses
   ADD COLUMN IF NOT EXISTS is_void boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS void_reason text,
   ADD COLUMN IF NOT EXISTS voided_at timestamptz,
@@ -49,22 +82,69 @@ BEGIN
   END IF;
 END $$;
 
--- 3. Archive columns for catalog & customer entities linked to kept voided financial records
+-- 4. Archive columns for catalog & customer entities linked to kept voided financial records
 ALTER TABLE public.products   ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
 ALTER TABLE public.suppliers  ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
 ALTER TABLE public.categories ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
 ALTER TABLE public.brands     ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
 ALTER TABLE public.customers  ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
 
-CREATE INDEX IF NOT EXISTS idx_orders_is_void        ON public.orders (is_void);
-CREATE INDEX IF NOT EXISTS idx_products_is_archived  ON public.products (is_archived);
-CREATE INDEX IF NOT EXISTS idx_suppliers_is_archived ON public.suppliers (is_archived);
-CREATE INDEX IF NOT EXISTS idx_categories_is_archived ON public.categories (is_archived);
-CREATE INDEX IF NOT EXISTS idx_brands_is_archived    ON public.brands (is_archived);
-CREATE INDEX IF NOT EXISTS idx_customers_is_archived ON public.customers (is_archived);
+-- Performance indexes for void & archive filtering
+CREATE INDEX IF NOT EXISTS idx_orders_is_void                    ON public.orders (is_void);
+CREATE INDEX IF NOT EXISTS idx_supplier_orders_is_void           ON public.supplier_orders (is_void);
+CREATE INDEX IF NOT EXISTS idx_courier_settlements_is_void       ON public.courier_settlements (is_void);
+CREATE INDEX IF NOT EXISTS idx_settlement_orders_is_void         ON public.settlement_orders (is_void);
+CREATE INDEX IF NOT EXISTS idx_supplier_payments_is_void         ON public.supplier_payments (is_void);
+CREATE INDEX IF NOT EXISTS idx_supplier_payment_orders_is_void   ON public.supplier_payment_orders (is_void);
+CREATE INDEX IF NOT EXISTS idx_expenses_is_void                  ON public.expenses (is_void);
+CREATE INDEX IF NOT EXISTS idx_products_is_archived              ON public.products (is_archived);
+CREATE INDEX IF NOT EXISTS idx_suppliers_is_archived             ON public.suppliers (is_archived);
+CREATE INDEX IF NOT EXISTS idx_categories_is_archived            ON public.categories (is_archived);
+CREATE INDEX IF NOT EXISTS idx_brands_is_archived                ON public.brands (is_archived);
+CREATE INDEX IF NOT EXISTS idx_customers_is_archived             ON public.customers (is_archived);
 
--- 4. Update public storefront views (exclude archived & inactive items cleanly)
-CREATE OR REPLACE VIEW public.public_products AS
+-- 5. Update Public Storefront RLS Policies & Views (strictly hide archived items)
+DROP POLICY IF EXISTS "categories_public_select_active" ON public.categories;
+CREATE POLICY "categories_public_select_active"
+  ON public.categories FOR SELECT
+  TO anon, authenticated
+  USING (is_active = true AND COALESCE(is_archived, false) = false);
+
+DROP POLICY IF EXISTS "brands_public_select_active" ON public.brands;
+CREATE POLICY "brands_public_select_active"
+  ON public.brands FOR SELECT
+  TO anon, authenticated
+  USING (is_active = true AND COALESCE(is_archived, false) = false);
+
+DROP POLICY IF EXISTS "product_variants_public_select_active" ON public.product_variants;
+CREATE POLICY "product_variants_public_select_active"
+  ON public.product_variants FOR SELECT
+  TO anon, authenticated
+  USING (
+    is_active = true
+    AND EXISTS (
+      SELECT 1 FROM public.products p
+      WHERE p.id = product_variants.product_id
+        AND p.is_active = true
+        AND COALESCE(p.is_archived, false) = false
+    )
+  );
+
+DROP POLICY IF EXISTS "product_images_public_select" ON public.product_images;
+CREATE POLICY "product_images_public_select"
+  ON public.product_images FOR SELECT
+  TO anon, authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.products p
+      WHERE p.id = product_images.product_id
+        AND p.is_active = true
+        AND COALESCE(p.is_archived, false) = false
+    )
+  );
+
+DROP VIEW IF EXISTS public.public_products;
+CREATE VIEW public.public_products AS
 SELECT
   id,
   name_bn,
@@ -106,7 +186,8 @@ WHERE is_active = true
 
 GRANT SELECT ON public.public_products TO anon, authenticated;
 
-CREATE OR REPLACE VIEW public.public_product_variants AS
+DROP VIEW IF EXISTS public.public_product_variants;
+CREATE VIEW public.public_product_variants AS
 SELECT
   pv.id,
   pv.product_id,
@@ -116,8 +197,8 @@ SELECT
   pv.price_override,
   pv.stock,
   pv.image_url,
-  pv.image_urls,
-  pv.is_active
+  pv.is_active,
+  pv.image_urls
 FROM public.product_variants pv
 JOIN public.products p ON p.id = pv.product_id
 WHERE pv.is_active = true
@@ -126,7 +207,14 @@ WHERE pv.is_active = true
 
 GRANT SELECT ON public.public_product_variants TO anon, authenticated;
 
--- 5. Update ALL Financial & Accounting Views to strictly exclude voided records
+-- 6. Update ALL Financial & Accounting Views to strictly exclude voided records
+DROP VIEW IF EXISTS public.v_cash_position;
+DROP VIEW IF EXISTS public.v_monthly_profit_loss;
+DROP VIEW IF EXISTS public.v_supplier_payables_summary;
+DROP VIEW IF EXISTS public.v_supplier_payables;
+DROP VIEW IF EXISTS public.v_courier_receivables;
+DROP VIEW IF EXISTS public.v_order_financials;
+
 CREATE OR REPLACE VIEW public.v_order_financials
 WITH (security_invoker = true) AS
 WITH item_totals AS (
@@ -356,13 +444,419 @@ GRANT SELECT ON
   public.v_cash_position
 TO authenticated;
 
--- 6. Super-Admin Factory Reset RPC (Void-Aware & Immutability-Compliant)
---    - NEVER disables or bypasses prevent_financial_record_delete() triggers!
+-- 7. Storefront RPC updates: exclude voided orders & archived products/customers cleanly
+CREATE OR REPLACE FUNCTION public.track_order(
+  p_order_number text,
+  p_phone text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_order public.orders%ROWTYPE;
+  v_items jsonb;
+  v_timeline jsonb;
+  v_clean_order text := upper(btrim(COALESCE(p_order_number, '')));
+  v_clean_phone text := regexp_replace(btrim(COALESCE(p_phone, '')), '\s+', '', 'g');
+BEGIN
+  IF v_clean_order = '' OR v_clean_phone = '' THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT * INTO v_order
+  FROM public.orders
+  WHERE upper(order_number) = v_clean_order
+    AND regexp_replace(btrim(phone), '\s+', '', 'g') = v_clean_phone
+    AND COALESCE(is_void, false) = false
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'product_name', oi.product_name,
+        'quantity', oi.quantity,
+        'unit_price', oi.unit_price
+      )
+    ),
+    '[]'::jsonb
+  ) INTO v_items
+  FROM public.order_items oi
+  WHERE oi.order_id = v_order.id;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'status', h.status,
+        'note', h.note,
+        'created_at', h.created_at
+      )
+      ORDER BY h.created_at ASC
+    ),
+    '[]'::jsonb
+  ) INTO v_timeline
+  FROM public.order_status_history h
+  WHERE h.order_id = v_order.id;
+
+  RETURN jsonb_build_object(
+    'order_number', v_order.order_number,
+    'status', v_order.status,
+    'payment_method', v_order.payment_method,
+    'payment_status', v_order.payment_status,
+    'subtotal', v_order.subtotal,
+    'discount_amount', v_order.discount_amount,
+    'delivery_charge', v_order.delivery_charge,
+    'total', v_order.total,
+    'district', v_order.district,
+    'courier_name', v_order.courier_name,
+    'tracking_code', v_order.tracking_code,
+    'tracking_url', v_order.tracking_url,
+    'created_at', v_order.created_at,
+    'items', v_items,
+    'timeline', v_timeline
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.track_order(text, text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.create_order(
+  p_customer_name text,
+  p_phone text,
+  p_email text DEFAULT NULL,
+  p_address text DEFAULT '',
+  p_district text DEFAULT 'Dhaka',
+  p_items jsonb DEFAULT '[]'::jsonb,
+  p_coupon_code text DEFAULT NULL,
+  p_payment_method text DEFAULT 'cod',
+  p_payment_sender_number text DEFAULT NULL,
+  p_payment_trx_id text DEFAULT NULL,
+  p_customer_note text DEFAULT NULL
+)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_clean_phone text := regexp_replace(btrim(COALESCE(p_phone, '')), '\s+', '', 'g');
+  v_clean_name text := btrim(COALESCE(p_customer_name, ''));
+  v_clean_address text := btrim(COALESCE(p_address, ''));
+  v_clean_district text := btrim(COALESCE(p_district, 'Dhaka'));
+  v_settings public.settings%ROWTYPE;
+  v_customer public.customers%ROWTYPE;
+  v_customer_id uuid;
+  v_recent_count integer := 0;
+  v_item jsonb;
+  v_product public.products%ROWTYPE;
+  v_variant public.product_variants%ROWTYPE;
+  v_qty integer;
+  v_unit_price numeric(12, 2);
+  v_unit_cost numeric(12, 2);
+  v_item_name text;
+  v_subtotal numeric(12, 2) := 0;
+  v_discount numeric(12, 2) := 0;
+  v_coupon_res jsonb;
+  v_coupon_code text := NULL;
+  v_delivery numeric(12, 2) := 0;
+  v_total numeric(12, 2) := 0;
+  v_order_id uuid;
+  v_order_number text;
+  v_sale_active boolean;
+BEGIN
+  IF v_clean_name = '' OR v_clean_phone = '' OR v_clean_address = '' THEN
+    RAISE EXCEPTION 'Customer name, phone, and address are required.';
+  END IF;
+
+  IF p_payment_method NOT IN ('cod', 'bkash', 'nagad') THEN
+    RAISE EXCEPTION 'Invalid payment method.';
+  END IF;
+
+  IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'Order must contain at least one item.';
+  END IF;
+
+  SELECT * INTO v_settings FROM public.settings WHERE id = 1;
+  IF v_settings.maintenance_mode THEN
+    RAISE EXCEPTION 'Store is currently in maintenance mode.';
+  END IF;
+
+  SELECT * INTO v_customer FROM public.customers WHERE phone = v_clean_phone LIMIT 1;
+  IF FOUND AND v_customer.is_blocked THEN
+    RAISE EXCEPTION 'Orders cannot be placed with this phone number.';
+  END IF;
+
+  SELECT count(*) INTO v_recent_count
+  FROM public.orders
+  WHERE phone = v_clean_phone
+    AND COALESCE(is_void, false) = false
+    AND created_at >= now() - interval '1 hour';
+
+  IF v_recent_count >= 5 THEN
+    RAISE EXCEPTION 'Too many orders placed recently. Please try again later.';
+  END IF;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_qty := COALESCE((v_item ->> 'quantity')::integer, 0);
+    IF v_qty <= 0 THEN
+      RAISE EXCEPTION 'Item quantity must be greater than zero.';
+    END IF;
+
+    SELECT * INTO v_product
+    FROM public.products
+    WHERE id = (v_item ->> 'product_id')::uuid
+      AND is_active = true
+      AND COALESCE(is_archived, false) = false
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Product not found or inactive.';
+    END IF;
+
+    v_sale_active := (
+      v_product.sale_price IS NOT NULL
+      AND (v_product.sale_starts_at IS NULL OR now() >= v_product.sale_starts_at)
+      AND (v_product.sale_ends_at IS NULL OR now() <= v_product.sale_ends_at)
+    );
+
+    v_unit_price := CASE WHEN v_sale_active THEN v_product.sale_price ELSE v_product.price END;
+    v_unit_cost := v_product.cost_price;
+
+    IF (v_item ->> 'variant_id') IS NOT NULL AND btrim(v_item ->> 'variant_id') <> '' THEN
+      SELECT * INTO v_variant
+      FROM public.product_variants
+      WHERE id = (v_item ->> 'variant_id')::uuid
+        AND product_id = v_product.id
+        AND is_active = true
+      FOR UPDATE;
+
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Selected product variant is unavailable.';
+      END IF;
+
+      IF v_product.track_stock AND v_variant.stock < v_qty THEN
+        RAISE EXCEPTION 'Insufficient stock for % (%).', v_product.name_en, v_variant.name_en;
+      END IF;
+
+      IF v_variant.price_override IS NOT NULL THEN
+        v_unit_price := v_variant.price_override;
+      END IF;
+      IF v_variant.cost_override IS NOT NULL THEN
+        v_unit_cost := v_variant.cost_override;
+      END IF;
+    ELSE
+      IF v_product.track_stock AND v_product.stock < v_qty THEN
+        RAISE EXCEPTION 'Insufficient stock for %.', v_product.name_en;
+      END IF;
+    END IF;
+
+    v_subtotal := v_subtotal + (v_unit_price * v_qty);
+  END LOOP;
+
+  IF v_settings.min_order_amount IS NOT NULL AND v_subtotal < v_settings.min_order_amount THEN
+    RAISE EXCEPTION 'Minimum order amount is %.', v_settings.min_order_amount;
+  END IF;
+
+  IF p_coupon_code IS NOT NULL AND btrim(p_coupon_code) <> '' THEN
+    v_coupon_res := public.validate_coupon(p_coupon_code, v_subtotal);
+    IF COALESCE((v_coupon_res ->> 'valid')::boolean, false) THEN
+      v_coupon_code := v_coupon_res ->> 'code';
+      v_discount := COALESCE((v_coupon_res ->> 'discount_amount')::numeric, 0);
+    ELSE
+      RAISE EXCEPTION 'Invalid or inapplicable coupon code.';
+    END IF;
+  END IF;
+
+  IF lower(v_clean_district) = 'dhaka' THEN
+    v_delivery := COALESCE(v_settings.delivery_charge_dhaka, 70);
+  ELSE
+    v_delivery := COALESCE(v_settings.delivery_charge_outside, 130);
+  END IF;
+
+  IF v_settings.free_delivery_above IS NOT NULL AND v_subtotal >= v_settings.free_delivery_above THEN
+    v_delivery := 0;
+  END IF;
+
+  v_total := GREATEST(0, v_subtotal - v_discount) + v_delivery;
+
+  -- Upsert customer by phone; if customer was archived during reset, reactivate cleanly with fresh stats
+  INSERT INTO public.customers (name, phone, email, default_address, district, total_orders, total_spent, is_archived)
+  VALUES (v_clean_name, v_clean_phone, NULLIF(btrim(COALESCE(p_email, '')), ''), v_clean_address, v_clean_district, 1, v_total, false)
+  ON CONFLICT (phone) DO UPDATE
+  SET
+    name = EXCLUDED.name,
+    email = COALESCE(EXCLUDED.email, public.customers.email),
+    default_address = EXCLUDED.default_address,
+    district = EXCLUDED.district,
+    is_archived = false,
+    total_orders = CASE
+      WHEN COALESCE(public.customers.is_archived, false) THEN 1
+      ELSE public.customers.total_orders + 1
+    END,
+    total_spent = CASE
+      WHEN COALESCE(public.customers.is_archived, false) THEN v_total
+      ELSE public.customers.total_spent + v_total
+    END
+  RETURNING id INTO v_customer_id;
+
+  INSERT INTO public.orders (
+    order_number,
+    customer_id,
+    customer_name,
+    phone,
+    email,
+    address,
+    district,
+    delivery_charge,
+    subtotal,
+    discount_amount,
+    coupon_code,
+    total,
+    payment_method,
+    payment_status,
+    payment_sender_number,
+    payment_trx_id,
+    status,
+    source,
+    customer_note
+  )
+  VALUES (
+    '',
+    v_customer_id,
+    v_clean_name,
+    v_clean_phone,
+    NULLIF(btrim(COALESCE(p_email, '')), ''),
+    v_clean_address,
+    v_clean_district,
+    v_delivery,
+    v_subtotal,
+    v_discount,
+    v_coupon_code,
+    v_total,
+    p_payment_method,
+    'unpaid',
+    NULLIF(btrim(COALESCE(p_payment_sender_number, '')), ''),
+    NULLIF(btrim(COALESCE(p_payment_trx_id, '')), ''),
+    'pending',
+    'website',
+    NULLIF(btrim(COALESCE(p_customer_note, '')), '')
+  )
+  RETURNING id, order_number INTO v_order_id, v_order_number;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_qty := (v_item ->> 'quantity')::integer;
+
+    SELECT * INTO v_product
+    FROM public.products
+    WHERE id = (v_item ->> 'product_id')::uuid;
+
+    v_sale_active := (
+      v_product.sale_price IS NOT NULL
+      AND (v_product.sale_starts_at IS NULL OR now() >= v_product.sale_starts_at)
+      AND (v_product.sale_ends_at IS NULL OR now() <= v_product.sale_ends_at)
+    );
+
+    v_unit_price := CASE WHEN v_sale_active THEN v_product.sale_price ELSE v_product.price END;
+    v_unit_cost := v_product.cost_price;
+    v_item_name := v_product.name_en;
+
+    IF (v_item ->> 'variant_id') IS NOT NULL AND btrim(v_item ->> 'variant_id') <> '' THEN
+      SELECT * INTO v_variant
+      FROM public.product_variants
+      WHERE id = (v_item ->> 'variant_id')::uuid;
+
+      v_item_name := v_product.name_en || ' - ' || v_variant.name_en;
+      IF v_variant.price_override IS NOT NULL THEN
+        v_unit_price := v_variant.price_override;
+      END IF;
+      IF v_variant.cost_override IS NOT NULL THEN
+        v_unit_cost := v_variant.cost_override;
+      END IF;
+
+      IF v_product.track_stock THEN
+        UPDATE public.product_variants
+        SET stock = stock - v_qty
+        WHERE id = v_variant.id;
+      END IF;
+    ELSE
+      IF v_product.track_stock THEN
+        UPDATE public.products
+        SET stock = stock - v_qty
+        WHERE id = v_product.id;
+      END IF;
+    END IF;
+
+    INSERT INTO public.order_items (
+      order_id,
+      product_id,
+      variant_id,
+      product_name,
+      unit_price,
+      cost_price,
+      supplier_id,
+      quantity
+    )
+    VALUES (
+      v_order_id,
+      v_product.id,
+      CASE WHEN (v_item ->> 'variant_id') IS NOT NULL AND btrim(v_item ->> 'variant_id') <> ''
+           THEN (v_item ->> 'variant_id')::uuid ELSE NULL END,
+      v_item_name,
+      v_unit_price,
+      v_unit_cost,
+      v_product.supplier_id,
+      v_qty
+    );
+  END LOOP;
+
+  IF v_coupon_code IS NOT NULL THEN
+    UPDATE public.coupons
+    SET used_count = used_count + 1
+    WHERE code = v_coupon_code;
+  END IF;
+
+  INSERT INTO public.order_status_history (order_id, status, note)
+  VALUES (v_order_id, 'pending', 'Order placed via storefront');
+
+  RETURN v_order_number;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.create_order(text, text, text, text, text, jsonb, text, text, text, text, text) TO anon, authenticated;
+
+-- 8. Read-only Migration Status Check RPC (used by Admin Demo & Factory Reset page)
+CREATE OR REPLACE FUNCTION public.check_factory_reset_ready()
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT jsonb_build_object(
+    'ready', true,
+    'version', 2
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.check_factory_reset_ready() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.check_factory_reset_ready() TO authenticated;
+
+-- 9. Super-Admin Factory Reset RPC (Single Transaction, Void-Aware & Immutability-Compliant)
+--    - NEVER drops, disables, or bypasses prevent_financial_record_delete() triggers!
 --    - Financial ledger tables & financial-linked orders are marked is_void = true.
---    - Non-financial test/demo rows are permanently deleted.
+--    - Non-financial test/demo rows are permanently deleted in child-before-parent FK order.
 --    - Products, suppliers, categories, brands, or customers referenced by kept voided
---      financial records are cleanly archived (is_active = false, is_archived = true).
---    - Strictly preserves profiles, settings, pages, couriers config & schema.
+--      financial records are cleanly archived (is_active = false, is_archived = true)
+--      and slug-suffixed so new real items never collide on unique constraints.
+--    - Strictly preserves profiles, settings (including show_demo_data), pages, couriers & schema.
 CREATE OR REPLACE FUNCTION public.factory_reset_data(
   p_targets jsonb DEFAULT '{}'::jsonb
 )
@@ -393,6 +887,11 @@ DECLARE
   v_financial_order_ids uuid[] := ARRAY[]::uuid[];
   v_legacy_pay_order_ids uuid[] := ARRAY[]::uuid[];
   v_linked_product_ids  uuid[] := ARRAY[]::uuid[];
+
+  -- Sequence sync trackers
+  v_max_order_seq      bigint := 0;
+  v_max_cs_seq         bigint := 0;
+  v_max_sp_seq         bigint := 0;
 
   -- Voided counts
   v_void_settlement_orders int := 0;
@@ -518,15 +1017,13 @@ BEGIN
       GET DIAGNOSTICS v_void_legacy_payments = ROW_COUNT;
     END IF;
 
-    SELECT COALESCE(array_agg(DISTINCT order_id), ARRAY[]::uuid[])
-    INTO v_legacy_pay_order_ids
-    FROM public.payments;
+    EXECUTE 'SELECT COALESCE(array_agg(DISTINCT order_id), ARRAY[]::uuid[]) FROM public.payments WHERE order_id IS NOT NULL'
+      INTO v_legacy_pay_order_ids;
   END IF;
 
   -- 5. Orders:
-  --    Orders linked to any financial ledger record (supplier_orders, settlement_orders,
-  --    supplier_payment_orders, or legacy payments) are VOIDED (is_void = true).
-  --    Purely non-financial orders (and their order_items & history) are permanently DELETED.
+  --    Orders linked to any financial ledger record are VOIDED (is_void = true).
+  --    Purely non-financial orders (and their order_items & history) are permanently DELETED (children first).
   IF v_orders THEN
     SELECT COALESCE(array_agg(DISTINCT id_val), ARRAY[]::uuid[])
     INTO v_financial_order_ids
@@ -554,21 +1051,21 @@ BEGIN
     END IF;
 
     DELETE FROM public.order_status_history
-    WHERE NOT (order_id = ANY(v_financial_order_ids));
+    WHERE NOT COALESCE(order_id = ANY(v_financial_order_ids), false);
     GET DIAGNOSTICS c_order_history = ROW_COUNT;
 
     DELETE FROM public.order_items
-    WHERE NOT (order_id = ANY(v_financial_order_ids));
+    WHERE NOT COALESCE(order_id = ANY(v_financial_order_ids), false);
     GET DIAGNOSTICS c_order_items = ROW_COUNT;
 
     DELETE FROM public.orders
-    WHERE NOT (id = ANY(v_financial_order_ids));
+    WHERE NOT COALESCE(id = ANY(v_financial_order_ids), false);
     GET DIAGNOSTICS c_orders = ROW_COUNT;
   END IF;
 
   -- 6. Customers:
   --    Delete customers not referenced by any remaining (voided/kept) orders;
-  --    Archive customers referenced by kept/voided orders so history remains valid.
+  --    Archive customers referenced by kept/voided orders and zero their counters.
   IF v_customers THEN
     DELETE FROM public.customers c
     WHERE NOT EXISTS (
@@ -577,8 +1074,11 @@ BEGIN
     GET DIAGNOSTICS c_customers = ROW_COUNT;
 
     UPDATE public.customers c
-    SET is_archived = true
-    WHERE COALESCE(c.is_archived, false) = false
+    SET
+      is_archived = true,
+      total_orders = 0,
+      total_spent = 0
+    WHERE (COALESCE(c.is_archived, false) = false OR c.total_orders <> 0 OR c.total_spent <> 0)
       AND EXISTS (SELECT 1 FROM public.orders o WHERE o.customer_id = c.id);
     GET DIAGNOSTICS a_customers = ROW_COUNT;
 
@@ -594,7 +1094,7 @@ BEGIN
     END IF;
   END IF;
 
-  -- 7. Reviews, Coupons, Banners (non-financial promotional content -> safe hard delete)
+  -- 7. Reviews, Coupons, Banners (non-financial promotional content -> safe hard delete before products)
   IF v_reviews THEN
     DELETE FROM public.reviews;
     GET DIAGNOSTICS c_reviews = ROW_COUNT;
@@ -610,8 +1110,8 @@ BEGIN
     GET DIAGNOSTICS c_banners = ROW_COUNT;
   END IF;
 
-  -- 8. Products, Variants & Images:
-  --    Delete unreferenced products cleanly; archive products still referenced by kept order_items.
+  -- 8. Products, Variants & Images (children before parent):
+  --    Delete unreferenced products cleanly; archive products referenced by kept order_items.
   IF v_products THEN
     SELECT COALESCE(array_agg(DISTINCT oi.product_id), ARRAY[]::uuid[])
     INTO v_linked_product_ids
@@ -619,16 +1119,16 @@ BEGIN
     WHERE oi.product_id IS NOT NULL;
 
     DELETE FROM public.product_images
-    WHERE NOT (product_id = ANY(v_linked_product_ids));
+    WHERE NOT COALESCE(product_id = ANY(v_linked_product_ids), false);
     GET DIAGNOSTICS c_product_images = ROW_COUNT;
 
     DELETE FROM public.product_variants pv
-    WHERE NOT (pv.product_id = ANY(v_linked_product_ids))
+    WHERE NOT COALESCE(pv.product_id = ANY(v_linked_product_ids), false)
       AND NOT EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.variant_id = pv.id);
     GET DIAGNOSTICS c_product_variants = ROW_COUNT;
 
     DELETE FROM public.products
-    WHERE NOT (id = ANY(v_linked_product_ids));
+    WHERE NOT COALESCE(id = ANY(v_linked_product_ids), false);
     GET DIAGNOSTICS c_products = ROW_COUNT;
 
     IF array_length(v_linked_product_ids, 1) IS NOT NULL THEN
@@ -641,6 +1141,10 @@ BEGIN
       SET
         is_active = false,
         is_archived = true,
+        slug = CASE
+          WHEN slug LIKE '%-archived-%' THEN slug
+          ELSE slug || '-archived-' || left(id::text, 6)
+        END,
         updated_at = v_now
       WHERE id = ANY(v_linked_product_ids)
         AND (is_active = true OR COALESCE(is_archived, false) = false);
@@ -667,7 +1171,13 @@ BEGIN
     GET DIAGNOSTICS c_categories = ROW_COUNT;
 
     UPDATE public.categories c
-    SET is_active = false, is_archived = true
+    SET
+      is_active = false,
+      is_archived = true,
+      slug = CASE
+        WHEN c.slug LIKE '%-archived-%' THEN c.slug
+        ELSE c.slug || '-archived-' || left(c.id::text, 6)
+      END
     WHERE (c.is_active = true OR COALESCE(c.is_archived, false) = false)
       AND EXISTS (SELECT 1 FROM public.products p WHERE p.category_id = c.id);
     GET DIAGNOSTICS a_categories = ROW_COUNT;
@@ -691,7 +1201,13 @@ BEGIN
     GET DIAGNOSTICS c_brands = ROW_COUNT;
 
     UPDATE public.brands b
-    SET is_active = false, is_archived = true
+    SET
+      is_active = false,
+      is_archived = true,
+      slug = CASE
+        WHEN b.slug LIKE '%-archived-%' THEN b.slug
+        ELSE b.slug || '-archived-' || left(b.id::text, 6)
+      END
     WHERE (b.is_active = true OR COALESCE(b.is_archived, false) = false)
       AND EXISTS (SELECT 1 FROM public.products p WHERE p.brand_id = b.id);
     GET DIAGNOSTICS a_brands = ROW_COUNT;
@@ -738,13 +1254,42 @@ BEGIN
     END IF;
   END IF;
 
-  -- Mark demo visibility OFF & purged while keeping ALL store branding/payment/delivery settings intact
-  UPDATE public.settings
-  SET
-    show_demo_data = false,
-    demo_data_purged = true,
-    updated_at = v_now
-  WHERE id = 1;
+  -- 12. Safely sync sequences so new real orders & vouchers NEVER collide with existing unique numbers
+  SELECT COALESCE(MAX((substring(order_number from '(\d+)$'))::bigint), 0)
+  INTO v_max_order_seq
+  FROM public.orders
+  WHERE order_number ~ '^MB-\d{4}-\d+$';
+
+  IF v_max_order_seq <= 0 THEN
+    PERFORM setval('public.order_number_seq', 1, false);
+  ELSE
+    PERFORM setval('public.order_number_seq', v_max_order_seq, true);
+  END IF;
+
+  SELECT COALESCE(MAX((substring(voucher_no from '(\d+)$'))::bigint), 0)
+  INTO v_max_cs_seq
+  FROM public.courier_settlements
+  WHERE voucher_no ~ '^CS-\d{4}-\d+$';
+
+  IF v_max_cs_seq <= 0 THEN
+    PERFORM setval('public.courier_settlement_voucher_seq', 1, false);
+  ELSE
+    PERFORM setval('public.courier_settlement_voucher_seq', v_max_cs_seq, true);
+  END IF;
+
+  SELECT COALESCE(MAX((substring(voucher_no from '(\d+)$'))::bigint), 0)
+  INTO v_max_sp_seq
+  FROM public.supplier_payments
+  WHERE voucher_no ~ '^SP-\d{4}-\d+$';
+
+  IF v_max_sp_seq <= 0 THEN
+    PERFORM setval('public.supplier_payment_voucher_seq', 1, false);
+  ELSE
+    PERFORM setval('public.supplier_payment_voucher_seq', v_max_sp_seq, true);
+  END IF;
+
+  -- Note: public.settings (including show_demo_data), public.profiles, public.pages,
+  -- and public.couriers remain completely untouched.
 
   -- Log factory reset audit event
   INSERT INTO public.activity_logs (user_id, action, entity, entity_id, details)

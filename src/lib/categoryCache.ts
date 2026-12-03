@@ -75,7 +75,7 @@ export async function getCachedActiveCategories(limit = 20): Promise<Category[]>
         .then(({ data, error }) => {
           categoriesInFlight = null;
           if (!error && data) {
-            cachedCategories = data as unknown as Category[];
+            cachedCategories = (data as unknown as Category[]).filter((c) => !c.is_archived);
             categoriesTimestamp = Date.now();
             writeSessionCache(CATEGORIES_STORAGE_KEY, cachedCategories);
             return cachedCategories;
@@ -116,7 +116,7 @@ export async function getCachedActiveBrands(): Promise<Brand[]> {
         .then(({ data, error }) => {
           brandsInFlight = null;
           if (!error && data) {
-            cachedBrands = data as unknown as Brand[];
+            cachedBrands = (data as unknown as Brand[]).filter((b) => !b.is_archived);
             brandsTimestamp = Date.now();
             writeSessionCache(BRANDS_STORAGE_KEY, cachedBrands);
             return cachedBrands;

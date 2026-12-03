@@ -1046,4 +1046,36 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'This order was voided to preserve accounting audit history and is excluded from all totals, receivables, and reports. Edits are disabled.',
     bn: 'হিসাবের অডিট সুরক্ষার জন্য এই অর্ডারটি ভয়েড করা হয়েছে এবং সব হিসাব, বকেয়া ও রিপোর্ট থেকে বাদ দেওয়া হয়েছে। এখানে কোনো পরিবর্তন করা যাবে না।',
   },
+  'demoData.migrationMissingTitle': {
+    en: 'Database Update Required Before Running Factory Reset',
+    bn: 'ফ্যাক্টরি রিসেট চালানোর আগে ডেটাবেস আপডেট প্রয়োজন',
+  },
+  'demoData.migrationMissingDesc': {
+    en: 'The void-safe Factory Reset system is not installed in your Supabase database yet. Financial ledger records are protected from deletion, so please run the Factory Reset SQL migration script once in your database first.',
+    bn: 'আপনার Supabase ডেটাবেসে এখনো ফ্যাক্টরি রিসেট সিস্টেমটি যুক্ত হয়নি। আর্থিক হিসাবের সুরক্ষার জন্য সরাসরি ডিলিট বন্ধ আছে — তাই আগে Supabase SQL Editor-এ একবার ফ্যাক্টরি রিসেট মাইগ্রেশন স্ক্রিপ্টটি রান করতে হবে।',
+  },
+  'demoData.howToFixBtn': {
+    en: 'How to Fix This',
+    bn: 'কীভাবে ঠিক করব',
+  },
+  'demoData.hideFixBtn': {
+    en: 'Hide Instructions',
+    bn: 'নির্দেশনা লুকান',
+  },
+  'demoData.howToFixStep1': {
+    en: '1. First download a safety backup from the Backup & Export page (or Supabase Dashboard → Database → Backups).',
+    bn: '১. নিরাপত্তার জন্য আগে অ্যাডমিন প্যানেলের "ব্যাকআপ ও এক্সপোর্ট" পেজ (অথবা Supabase Dashboard → Database → Backups) থেকে একটি ব্যাকআপ নিয়ে নিন।',
+  },
+  'demoData.howToFixStep2': {
+    en: '2. Open your Supabase project dashboard and go to SQL Editor → New query.',
+    bn: '২. আপনার Supabase প্রজেক্ট ড্যাশবোর্ডে গিয়ে বাম পাশের মেনু থেকে SQL Editor → New query খুলুন।',
+  },
+  'demoData.howToFixStep3': {
+    en: '3. Paste the complete Factory Reset Migration SQL script provided for your project and click Run (Ctrl + Enter).',
+    bn: '৩. প্রজেক্টের জন্য দেওয়া সম্পূর্ণ ফ্যাক্টরি রিসেট মাইগ্রেশন SQL স্ক্রিপ্টটি পেস্ট করে Run বাটনে চাপুন।',
+  },
+  'demoData.howToFixStep4': {
+    en: '4. Once it completes successfully, refresh this page — this notice will disappear and Factory Reset will run smoothly.',
+    bn: '৪. সফলভাবে রান হওয়ার পর এই পেজটি রিলোড দিন — তখন এই বার্তাটি আর দেখাবে না এবং ফ্যাক্টরি রিসেট কোনো এরর ছাড়াই কাজ করবে।',
+  },
 };

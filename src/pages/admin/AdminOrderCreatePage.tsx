@@ -246,23 +246,37 @@ export const AdminOrderCreatePage: React.FC = () => {
       let customerId: string | null = null;
       const { data: custData } = await supabase
         .from('customers')
-        .select('id, total_orders, total_spent')
+        .select('*')
         .eq('phone', normalizedPhone)
         .maybeSingle();
 
       if (custData) {
         customerId = custData.id;
         if (!isTestOrder) {
-          await supabase
+          const wasArchived = Boolean((custData as { is_archived?: boolean | null }).is_archived);
+          const { error: custUpdErr } = await supabase
             .from('customers')
             .update({
               name: customerName.trim(),
               default_address: address.trim(),
               district,
-              total_orders: (custData.total_orders || 0) + 1,
-              total_spent: (custData.total_spent || 0) + total,
+              is_archived: false,
+              total_orders: wasArchived ? 1 : (custData.total_orders || 0) + 1,
+              total_spent: wasArchived ? total : (custData.total_spent || 0) + total,
             })
             .eq('id', custData.id);
+          if (custUpdErr && custUpdErr.message?.toLowerCase().includes('is_archived')) {
+            await supabase
+              .from('customers')
+              .update({
+                name: customerName.trim(),
+                default_address: address.trim(),
+                district,
+                total_orders: (custData.total_orders || 0) + 1,
+                total_spent: (custData.total_spent || 0) + total,
+              })
+              .eq('id', custData.id);
+          }
         }
       } else {
         const { data: newCust } = await supabase
