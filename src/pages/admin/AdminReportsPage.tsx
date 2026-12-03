@@ -71,7 +71,7 @@ export const AdminReportsPage: React.FC = () => {
       }
       const { data: oData, error: oErr } = await q;
       if (oErr) throw oErr;
-      const realOrders = ((oData || []) as Order[]).filter((o) => !o.is_test);
+      const realOrders = ((oData || []) as Order[]).filter((o) => !o.is_test && !o.is_void);
       setOrders(realOrders);
 
       const orderIds = realOrders.map((o) => o.id);

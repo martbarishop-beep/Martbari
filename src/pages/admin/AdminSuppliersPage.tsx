@@ -30,6 +30,7 @@ export const AdminSuppliersPage: React.FC = () => {
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [productCounts, setProductCounts] = useState<Record<string, number>>({});
+  const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Modal State
@@ -55,7 +56,7 @@ export const AdminSuppliersPage: React.FC = () => {
     try {
       const [sRes, pRes] = await Promise.all([
         supabase.from('suppliers').select('*').order('name'),
-        supabase.from('products').select('supplier_id'),
+        supabase.from('products').select('*'),
       ]);
 
       if (sRes.error) throw sRes.error;
@@ -63,8 +64,10 @@ export const AdminSuppliersPage: React.FC = () => {
 
       const counts: Record<string, number> = {};
       if (pRes.data) {
-        pRes.data.forEach((p) => {
-          if (p.supplier_id) counts[p.supplier_id] = (counts[p.supplier_id] || 0) + 1;
+        (pRes.data as Array<{ supplier_id: string | null; is_archived?: boolean }>).forEach((p) => {
+          if (!p.is_archived && p.supplier_id) {
+            counts[p.supplier_id] = (counts[p.supplier_id] || 0) + 1;
+          }
         });
       }
       setProductCounts(counts);
@@ -188,9 +191,11 @@ export const AdminSuppliersPage: React.FC = () => {
     }
   };
 
+  const visibleSuppliers = suppliers.filter((s) => showArchived || !s.is_archived);
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('suppliers.title')}
@@ -200,14 +205,25 @@ export const AdminSuppliersPage: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          onClick={() => openModal()}
-          className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
-        >
-          <Plus className="h-4 w-4" />
-          {at('suppliers.add')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+            />
+            <span>{at('common.showArchived')}</span>
+          </label>
+          <Button
+            size="sm"
+            onClick={() => openModal()}
+            className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
+          >
+            <Plus className="h-4 w-4" />
+            {at('suppliers.add')}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -215,22 +231,31 @@ export const AdminSuppliersPage: React.FC = () => {
           <div className="col-span-full flex h-48 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
-        ) : suppliers.length === 0 ? (
+        ) : visibleSuppliers.length === 0 ? (
           <div className="col-span-full rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('suppliers.noneFound')}
           </div>
         ) : (
-          suppliers.map((s) => {
+          visibleSuppliers.map((s) => {
             const count = productCounts[s.id] || 0;
             return (
               <div
                 key={s.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
+                className={`flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4 ${
+                  s.is_archived ? 'opacity-65' : ''
+                }`}
               >
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-bold text-[#0F1A2C] dark:text-slate-100 text-base">{s.name}</h3>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h3 className="font-bold text-[#0F1A2C] dark:text-slate-100 text-base">{s.name}</h3>
+                        {s.is_archived && (
+                          <span className="rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                            {at('common.archivedBadge')}
+                          </span>
+                        )}
+                      </div>
                       <span className="text-[10px] bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-full font-bold mt-1 inline-block">
                         {at('suppliers.linkedCount', { count })}
                       </span>

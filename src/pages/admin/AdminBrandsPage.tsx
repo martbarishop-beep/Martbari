@@ -22,6 +22,7 @@ export const AdminBrandsPage: React.FC = () => {
 
   const [brands, setBrands] = useState<Brand[]>([]);
   const [productCounts, setProductCounts] = useState<Record<string, number>>({});
+  const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Modal State
@@ -43,7 +44,7 @@ export const AdminBrandsPage: React.FC = () => {
     try {
       const [bRes, pRes] = await Promise.all([
         supabase.from('brands').select('*').order('name'),
-        supabase.from('products').select('brand_id'),
+        supabase.from('products').select('*'),
       ]);
 
       if (bRes.error) throw bRes.error;
@@ -51,8 +52,8 @@ export const AdminBrandsPage: React.FC = () => {
 
       const counts: Record<string, number> = {};
       if (pRes.data) {
-        pRes.data.forEach((p) => {
-          if (p.brand_id) counts[p.brand_id] = (counts[p.brand_id] || 0) + 1;
+        (pRes.data as Array<{ brand_id: string | null; is_archived?: boolean }>).forEach((p) => {
+          if (!p.is_archived && p.brand_id) counts[p.brand_id] = (counts[p.brand_id] || 0) + 1;
         });
       }
       setProductCounts(counts);
@@ -180,6 +181,8 @@ export const AdminBrandsPage: React.FC = () => {
     }
   };
 
+  const visibleBrands = brands.filter((b) => showArchived || !b.is_archived);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -188,14 +191,25 @@ export const AdminBrandsPage: React.FC = () => {
           <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('brands.subtitle')}</p>
         </div>
 
-        <Button
-          size="sm"
-          onClick={() => openModal()}
-          className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
-        >
-          <Plus className="h-4 w-4" />
-          {at('brands.add')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+            />
+            <span>{at('common.showArchived')}</span>
+          </label>
+          <Button
+            size="sm"
+            onClick={() => openModal()}
+            className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
+          >
+            <Plus className="h-4 w-4" />
+            {at('brands.add')}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -203,17 +217,19 @@ export const AdminBrandsPage: React.FC = () => {
           <div className="col-span-full flex h-48 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
-        ) : brands.length === 0 ? (
+        ) : visibleBrands.length === 0 ? (
           <div className="col-span-full py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
             {at('brands.noneFound')}
           </div>
         ) : (
-          brands.map((b) => {
+          visibleBrands.map((b) => {
             const count = productCounts[b.id] || 0;
             return (
               <div
                 key={b.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs"
+                className={`flex flex-col justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs ${
+                  b.is_archived ? 'opacity-65' : ''
+                }`}
               >
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] flex items-center justify-center p-1">
@@ -224,7 +240,14 @@ export const AdminBrandsPage: React.FC = () => {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold text-[#0F1A2C] dark:text-slate-100">{b.name}</h3>
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="truncate font-bold text-[#0F1A2C] dark:text-slate-100">{b.name}</h3>
+                      {b.is_archived && (
+                        <span className="shrink-0 rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 dark:text-slate-200">
+                          {at('common.archivedBadge')}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] font-mono text-gray-400 dark:text-slate-500">/{b.slug}</p>
                     <span className="text-[10px] text-[#5B6577] dark:text-slate-300 bg-gray-100 dark:bg-[#182640] px-1.5 py-0.2 rounded mt-1 inline-block">
                       {at('categories.productCount', { count })}

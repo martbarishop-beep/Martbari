@@ -34,6 +34,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [productCounts, setProductCounts] = useState<Record<string, number>>({});
+  const [showArchived, setShowArchived] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Modal State
@@ -64,18 +65,18 @@ export const AdminCategoriesPage: React.FC = () => {
     try {
       const [catRes, prodRes] = await Promise.all([
         supabase.from('categories').select('*').order('sort_order', { ascending: true }),
-        supabase.from('products').select('category_id'),
+        supabase.from('products').select('*'),
       ]);
 
       if (catRes.error) throw catRes.error;
       const cats = (catRes.data || []) as Category[];
       setCategories(cats);
 
-      // Count products per category
+      // Count active/non-archived products per category
       const counts: Record<string, number> = {};
       if (prodRes.data) {
-        prodRes.data.forEach((p) => {
-          if (p.category_id) {
+        (prodRes.data as Array<{ category_id: string | null; is_archived?: boolean }>).forEach((p) => {
+          if (!p.is_archived && p.category_id) {
             counts[p.category_id] = (counts[p.category_id] || 0) + 1;
           }
         });
@@ -238,10 +239,11 @@ export const AdminCategoriesPage: React.FC = () => {
     }
   };
 
-  // Group into Parents and Subcategories
-  const parentCategories = categories.filter((c) => !c.parent_id);
+  // Group visible categories into Parents and Subcategories
+  const visibleCategories = categories.filter((c) => showArchived || !c.is_archived);
+  const parentCategories = visibleCategories.filter((c) => !c.parent_id);
   const subCategoriesByParent: Record<string, Category[]> = {};
-  categories
+  visibleCategories
     .filter((c) => c.parent_id)
     .forEach((sub) => {
       if (sub.parent_id) {
@@ -263,14 +265,25 @@ export const AdminCategoriesPage: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          onClick={() => openModal()}
-          className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
-        >
-          <Plus className="h-4 w-4" />
-          {at('categories.add')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+            />
+            <span>{at('common.showArchived')}</span>
+          </label>
+          <Button
+            size="sm"
+            onClick={() => openModal()}
+            className="gap-1.5 min-h-[40px] sm:min-h-0 bg-[#F47125] text-white hover:bg-[#e05e13]"
+          >
+            <Plus className="h-4 w-4" />
+            {at('categories.add')}
+          </Button>
+        </div>
       </div>
 
       {/* Categories Tree Grid */}
@@ -306,6 +319,11 @@ export const AdminCategoriesPage: React.FC = () => {
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-bold text-[#0F1A2C] dark:text-slate-100">{tAdminField(parent, 'name')}</h3>
+                          {parent.is_archived && (
+                            <span className="rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                              {at('common.archivedBadge')}
+                            </span>
+                          )}
                           <span className="text-xs text-[#5B6577] dark:text-slate-400">({parent.name_bn === tAdminField(parent, 'name') ? parent.name_en : parent.name_bn})</span>
                           <span className="rounded-full bg-gray-100 dark:bg-[#182640] px-2 py-0.5 text-[10px] font-bold text-[#5B6577] dark:text-slate-300">
                             {at('categories.productCount', { count: pCount })}
@@ -345,6 +363,11 @@ export const AdminCategoriesPage: React.FC = () => {
                           >
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-semibold text-[#0F1A2C] dark:text-slate-100">{tAdminField(sub, 'name')}</span>
+                              {sub.is_archived && (
+                                <span className="rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                                  {at('common.archivedBadge')}
+                                </span>
+                              )}
                               <span className="text-gray-400 dark:text-slate-400">({sub.name_bn === tAdminField(sub, 'name') ? sub.name_en : sub.name_bn})</span>
                               <span className="text-[10px] text-[#5B6577] dark:text-slate-300 bg-white dark:bg-[#131E33] border border-[#E1E4EA] dark:border-[#23334F] px-1.5 py-0.2 rounded">
                                 {at('categories.productCount', { count: sCount })}

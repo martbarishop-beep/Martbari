@@ -82,6 +82,7 @@ export const AdminOrdersPage: React.FC = () => {
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
   const [hideTestOrders, setHideTestOrders] = useState<boolean>(true);
+  const [showVoidedOrders, setShowVoidedOrders] = useState<boolean>(false);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   // Bulk Selection
@@ -129,8 +130,13 @@ export const AdminOrdersPage: React.FC = () => {
   }, []);
 
   const baseVisibleOrders = useMemo(
-    () => (hideTestOrders ? orders.filter((o) => !o.is_test) : orders),
-    [orders, hideTestOrders],
+    () =>
+      orders.filter((o) => {
+        if (hideTestOrders && o.is_test) return false;
+        if (!showVoidedOrders && o.is_void) return false;
+        return true;
+      }),
+    [orders, hideTestOrders, showVoidedOrders],
   );
 
   // Compute status counts for tabs
@@ -266,7 +272,10 @@ export const AdminOrdersPage: React.FC = () => {
     if (!supabase || !bulkStatus || selectedIds.size === 0) return;
     setIsBulkUpdating(true);
     try {
-      const ids = Array.from(selectedIds);
+      const ids = Array.from(selectedIds).filter(
+        (oid) => !orders.find((o) => o.id === oid)?.is_void,
+      );
+      if (ids.length === 0) return;
       const payload = buildUpdatePayloadForStatus(bulkStatus);
       const { error } = await supabase.from('orders').update(payload).in('id', ids);
 
@@ -307,6 +316,7 @@ export const AdminOrdersPage: React.FC = () => {
   // Single Order Next Status / Approve / Reject
   const handleSingleStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
     if (!supabase) return;
+    if (orders.find((o) => o.id === orderId)?.is_void) return;
     setUpdatingOrderId(orderId);
     try {
       const payload = buildUpdatePayloadForStatus(newStatus);
@@ -565,11 +575,13 @@ export const AdminOrdersPage: React.FC = () => {
             className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
           >
             <option value="all">{at('orders.allSuppliers')}</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
+            {suppliers
+              .filter((s) => !s.is_archived || s.id === supplierFilter)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
           </select>
 
           <select
@@ -654,15 +666,27 @@ export const AdminOrdersPage: React.FC = () => {
             title={at('orders.dateTo')}
           />
 
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={hideTestOrders}
-              onChange={(e) => setHideTestOrders(e.target.checked)}
-              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
-            />
-            <span className="truncate">{at('orders.testOnly')}</span>
-          </label>
+          <div className="col-span-2 sm:col-span-3 lg:col-span-7 flex flex-wrap items-center gap-4 pt-1">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideTestOrders}
+                onChange={(e) => setHideTestOrders(e.target.checked)}
+                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              />
+              <span>{at('orders.testOnly')}</span>
+            </label>
+
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showVoidedOrders}
+                onChange={(e) => setShowVoidedOrders(e.target.checked)}
+                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              />
+              <span>{at('common.showVoided')}</span>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -739,12 +763,14 @@ export const AdminOrdersPage: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={
-                        filteredOrders.length > 0 &&
-                        filteredOrders.every((o) => selectedIds.has(o.id))
+                        filteredOrders.some((o) => !o.is_void) &&
+                        filteredOrders.filter((o) => !o.is_void).every((o) => selectedIds.has(o.id))
                       }
                       onChange={(e) => {
                         if (e.target.checked) {
-                          setSelectedIds(new Set(filteredOrders.map((o) => o.id)));
+                          setSelectedIds(
+                            new Set(filteredOrders.filter((o) => !o.is_void).map((o) => o.id)),
+                          );
                         } else {
                           setSelectedIds(new Set());
                         }
@@ -767,21 +793,27 @@ export const AdminOrdersPage: React.FC = () => {
                   return (
                     <tr
                       key={order.id}
-                      className={`hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors ${
-                        selectedIds.has(order.id) ? 'bg-orange-50/40 dark:bg-[#F47125]/10' : ''
+                      className={`transition-colors ${
+                        order.is_void
+                          ? 'bg-slate-50/80 dark:bg-[#0E1729]/60 opacity-65'
+                          : selectedIds.has(order.id)
+                            ? 'bg-orange-50/40 dark:bg-[#F47125]/10 hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
+                            : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
                       }`}
                     >
                       <td className="py-3 px-3">
                         <input
                           type="checkbox"
+                          disabled={Boolean(order.is_void)}
                           checked={selectedIds.has(order.id)}
                           onChange={(e) => {
+                            if (order.is_void) return;
                             const newSet = new Set(selectedIds);
                             if (e.target.checked) newSet.add(order.id);
                             else newSet.delete(order.id);
                             setSelectedIds(newSet);
                           }}
-                          className="rounded border-[#E1E4EA] dark:border-[#23334F]"
+                          className="rounded border-[#E1E4EA] dark:border-[#23334F] disabled:opacity-40"
                         />
                       </td>
 
@@ -793,6 +825,14 @@ export const AdminOrdersPage: React.FC = () => {
                           >
                             {order.order_number}
                           </Link>
+                          {order.is_void && (
+                            <span
+                              title={order.void_reason || undefined}
+                              className="rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 dark:text-rose-300"
+                            >
+                              {at('common.voidedBadge')}
+                            </span>
+                          )}
                           {order.is_test && (
                             <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">
                               {at('orders.testBadge')}
@@ -802,6 +842,11 @@ export const AdminOrdersPage: React.FC = () => {
                         <div className="text-[11px] text-[#5B6577] dark:text-slate-400">
                           {formatAdminDate(order.created_at, true)}
                         </div>
+                        {order.is_void && order.void_reason && (
+                          <div className="mt-0.5 max-w-[180px] truncate text-[10px] text-rose-600 dark:text-rose-400" title={order.void_reason}>
+                            {order.void_reason}
+                          </div>
+                        )}
                         {order.source === 'ai_chat' ? (
                           <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-500/30 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300">
                             <Sparkles className="h-2.5 w-2.5 text-purple-600 dark:text-purple-300" />
@@ -861,7 +906,19 @@ export const AdminOrdersPage: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-3 text-right whitespace-nowrap">
-                        {order.status === 'pending' ? (
+                        {order.is_void ? (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <span className="rounded-md bg-slate-100 dark:bg-[#182640] px-2 py-0.5 text-[10px] font-semibold text-[#5B6577] dark:text-slate-400">
+                              {at('common.readOnly')}
+                            </span>
+                            <Link
+                              to={`/admin/orders/${order.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] px-2 py-1 font-bold text-[#17263E] dark:text-slate-200 hover:border-[#F47125] hover:text-[#F47125]"
+                            >
+                              {at('common.details')} <ChevronRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
+                        ) : order.status === 'pending' ? (
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"

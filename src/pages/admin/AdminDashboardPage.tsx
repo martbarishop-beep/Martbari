@@ -126,7 +126,7 @@ export const AdminDashboardPage: React.FC = () => {
       const { data: ordersData, error: ordersError } = await ordersQuery;
       if (ordersError) throw ordersError;
       const allFetchedOrders = (ordersData || []) as Order[];
-      const orders = allFetchedOrders.filter((o) => !o.is_test);
+      const orders = allFetchedOrders.filter((o) => !o.is_test && !o.is_void);
 
       // 2. Fetch Order Items for accurate dropshipping profit calculation
       const orderIds = orders.map((o) => o.id);
@@ -210,12 +210,15 @@ export const AdminDashboardPage: React.FC = () => {
       const aov = activeOrders.length > 0 ? Math.round(totalRevenue / activeOrders.length) : 0;
       const cancelRate = totalOrdersCount > 0 ? Math.round((cancelledCount / totalOrdersCount) * 100) : 0;
 
-      // 4. Fetch New Customers count
-      let customersQuery = supabase.from('customers').select('id', { count: 'exact', head: true });
+      // 4. Fetch New Customers count (excluding archived customers)
+      let customersQuery = supabase.from('customers').select('*');
       if (startDate) {
         customersQuery = customersQuery.gte('created_at', startDate.toISOString());
       }
-      const { count: customersCount } = await customersQuery;
+      const { data: customerRows } = await customersQuery;
+      const customersCount = ((customerRows || []) as Array<{ is_archived?: boolean }>).filter(
+        (c) => !c.is_archived,
+      ).length;
 
       setMetrics({
         totalRevenue,
@@ -223,7 +226,7 @@ export const AdminDashboardPage: React.FC = () => {
         pendingOrders: pendingCount,
         totalProfit,
         averageOrderValue: aov,
-        newCustomers: customersCount || 0,
+        newCustomers: customersCount,
         cancelledOrders: cancelledCount,
         cancellationRate: cancelRate,
       });
@@ -258,18 +261,19 @@ export const AdminDashboardPage: React.FC = () => {
       });
       setStatusDistribution(distribution);
 
-      // 7. Recent Orders (store up to 10; display max 4 compactly)
-      setRecentOrders(allFetchedOrders.slice(0, 10));
+      // 7. Recent Orders (exclude voided; store up to 10; display max 4 compactly)
+      setRecentOrders(allFetchedOrders.filter((o) => !o.is_void).slice(0, 10));
 
-      // 8. Low stock alert products
+      // 8. Low stock alert products (exclude inactive/archived)
       const { data: stockData } = await supabase
         .from('products')
         .select('*')
+        .eq('is_active', true)
         .filter('stock', 'lte', 5)
         .order('stock', { ascending: true })
-        .limit(6);
+        .limit(20);
       if (stockData) {
-        setLowStockProducts(stockData as Product[]);
+        setLowStockProducts((stockData as Product[]).filter((p) => !p.is_archived).slice(0, 6));
       }
     } catch (err: unknown) {
       console.error('Dashboard load error:', err);

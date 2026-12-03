@@ -189,7 +189,7 @@ export const AdminOrderDetailPage: React.FC = () => {
 
   // Update Status handler
   const handleUpdateStatus = async (newStatus: OrderStatus) => {
-    if (!supabase || !order) return;
+    if (!supabase || !order || order.is_void) return;
     setIsUpdatingStatus(true);
     try {
       const nowIso = new Date().toISOString();
@@ -274,7 +274,7 @@ export const AdminOrderDetailPage: React.FC = () => {
 
   // Save inline supplier cost on an order item
   const handleSaveItemCost = async (item: OrderItem) => {
-    if (!supabase) return;
+    if (!supabase || order?.is_void) return;
     if (!isNonNegativeNumber(editingCostValue)) {
       showToast({
         type: 'error',
@@ -328,7 +328,7 @@ export const AdminOrderDetailPage: React.FC = () => {
   };
 
   const handleSavePayment = async () => {
-    if (!supabase || !order) return;
+    if (!supabase || !order || order.is_void) return;
     setIsSavingPayment(true);
     try {
       const payload = {
@@ -373,7 +373,7 @@ export const AdminOrderDetailPage: React.FC = () => {
   };
 
   const handleSaveCourier = async () => {
-    if (!supabase || !order) return;
+    if (!supabase || !order || order.is_void) return;
 
     if (
       !isNonNegativeNumber(courierCharge) ||
@@ -442,7 +442,7 @@ export const AdminOrderDetailPage: React.FC = () => {
   };
 
   const handleSaveAdminNote = async () => {
-    if (!supabase || !order) return;
+    if (!supabase || !order || order.is_void) return;
     setIsSavingNote(true);
     try {
       const { error } = await supabase
@@ -462,7 +462,7 @@ export const AdminOrderDetailPage: React.FC = () => {
   };
 
   const handleBlockCustomer = async () => {
-    if (!supabase || !order) return;
+    if (!supabase || !order || order.is_void) return;
     try {
       if (customer) {
         await supabase
@@ -530,7 +530,7 @@ Please confirm & share tracking code once dispatched.`;
   };
 
   const handleMarkSupplierOrdered = async () => {
-    if (!supabase || !order) return;
+    if (!supabase || !order || order.is_void) return;
     try {
       await supabase
         .from('order_items')
@@ -619,6 +619,7 @@ Please confirm & share tracking code once dispatched.`;
       ? -(actualCourierCharge + actualCodFee + returnAdj)
       : itemsRevenue - discountAmt + customerDeliveryCharge - supplierCost - actualCourierCharge - actualCodFee;
 
+  const isVoided = Boolean(order.is_void);
   const courierOptionsList =
     couriers.length > 0 ? couriers.map((c) => c.name) : FALLBACK_COURIERS;
 
@@ -643,6 +644,11 @@ Please confirm & share tracking code once dispatched.`;
               </h1>
               <StatusBadge type="order" status={order.status} />
               <StatusBadge type="payment" status={order.payment_status} />
+              {isVoided && (
+                <span className="rounded bg-rose-100 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                  {at('common.voidedBadge')} ({at('common.readOnly')})
+                </span>
+              )}
               {order.is_test && (
                 <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
                   {at('orders.testBadge')}
@@ -675,6 +681,21 @@ Please confirm & share tracking code once dispatched.`;
         </div>
       </div>
 
+      {isVoided && (
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-500/35 bg-rose-50/90 dark:bg-rose-950/30 p-4 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+          <div className="font-bold text-sm flex items-center gap-2">
+            <Ban className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span>{at('orderDetail.voidedBannerTitle')}</span>
+          </div>
+          <p>{at('orderDetail.voidedBannerDesc')}</p>
+          {order.void_reason && (
+            <p className="font-semibold pt-0.5">
+              {adminLang === 'bn' ? 'কারণ:' : 'Reason:'} {order.void_reason}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* 7-Step Lifecycle Transition Action Bar */}
       <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -704,9 +725,9 @@ Please confirm & share tracking code once dispatched.`;
             <button
               key={btn.status}
               type="button"
-              disabled={isUpdatingStatus || order.status === btn.status}
+              disabled={isVoided || isUpdatingStatus || order.status === btn.status}
               onClick={() => void handleUpdateStatus(btn.status)}
-              className={`rounded-xl px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors disabled:opacity-40 cursor-pointer ${btn.color}`}
+              className={`rounded-xl px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed ${btn.color}`}
             >
               {btn.label}
             </button>
@@ -716,10 +737,11 @@ Please confirm & share tracking code once dispatched.`;
         <div className="pt-1">
           <input
             type="text"
+            disabled={isVoided}
             placeholder={at('orderDetail.auditPlaceholder')}
             value={statusNote}
             onChange={(e) => setStatusNote(e.target.value)}
-            className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-1.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+            className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-1.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none disabled:opacity-50"
           />
         </div>
       </div>
@@ -813,6 +835,8 @@ Please confirm & share tracking code once dispatched.`;
                                 ✕
                               </button>
                             </div>
+                          ) : isVoided ? (
+                            <span>{formatAdminPrice(item.cost_price || 0)}</span>
                           ) : (
                             <button
                               type="button"
@@ -921,8 +945,9 @@ Please confirm & share tracking code once dispatched.`;
               <Button
                 type="button"
                 size="sm"
+                disabled={isVoided}
                 onClick={() => void handleMarkSupplierOrdered()}
-                className="bg-purple-700 text-white hover:bg-purple-800"
+                className="bg-purple-700 text-white hover:bg-purple-800 disabled:opacity-40"
               >
                 {at('orderDetail.markSupplierOrdered')}
               </Button>
@@ -1093,7 +1118,7 @@ Please confirm & share tracking code once dispatched.`;
               </div>
             )}
 
-            {!customer?.is_blocked && (
+            {!isVoided && !customer?.is_blocked && (
               <button
                 type="button"
                 onClick={() => setIsBlockModalOpen(true)}
@@ -1114,7 +1139,7 @@ Please confirm & share tracking code once dispatched.`;
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={isSavingCourier}
+                disabled={isVoided || isSavingCourier}
                 onClick={() => void handleSaveCourier()}
               >
                 {isSavingCourier ? at('common.saving') : at('common.save')}
@@ -1230,7 +1255,7 @@ Please confirm & share tracking code once dispatched.`;
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={isSavingPayment}
+                disabled={isVoided || isSavingPayment}
                 onClick={() => void handleSavePayment()}
               >
                 {isSavingPayment ? at('common.saving') : at('common.save')}
@@ -1289,7 +1314,7 @@ Please confirm & share tracking code once dispatched.`;
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={isSavingNote}
+                disabled={isVoided || isSavingNote}
                 onClick={() => void handleSaveAdminNote()}
               >
                 {isSavingNote ? at('common.saving') : at('common.save')}
@@ -1297,10 +1322,11 @@ Please confirm & share tracking code once dispatched.`;
             </div>
             <textarea
               rows={3}
+              disabled={isVoided}
               value={adminNote}
               onChange={(e) => setAdminNote(e.target.value)}
               placeholder={at('orderDetail.staffNotePlaceholder')}
-              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none disabled:opacity-50"
             />
           </div>
         </div>

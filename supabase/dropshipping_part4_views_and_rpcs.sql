@@ -69,7 +69,8 @@ SELECT
 FROM public.orders o
 LEFT JOIN item_totals it ON it.order_id = o.id
 LEFT JOIN active_supplier_orders aso ON aso.order_id = o.id
-LEFT JOIN public.couriers c ON c.id = o.courier_id;
+LEFT JOIN public.couriers c ON c.id = o.courier_id
+WHERE COALESCE(o.is_void, false) = false;
 
 -- 2. View: Courier Receivables (Delivered COD orders not yet settled via courier_settlements)
 CREATE OR REPLACE VIEW public.v_courier_receivables
@@ -101,7 +102,8 @@ SELECT
   )::numeric(12, 2) AS expected_cod_fee
 FROM public.orders o
 LEFT JOIN public.couriers c ON c.id = o.courier_id
-WHERE o.status = 'delivered'
+WHERE COALESCE(o.is_void, false) = false
+  AND o.status = 'delivered'
   AND o.payment_method = 'cod'
   AND o.payment_status <> 'paid'
   AND o.courier_settlement_status <> 'received'
@@ -110,6 +112,7 @@ WHERE o.status = 'delivered'
     FROM public.settlement_orders so
     JOIN public.courier_settlements cs ON cs.id = so.settlement_id
     WHERE so.order_id = o.id
+      AND COALESCE(so.is_void, false) = false
       AND cs.is_void = false
   );
 
@@ -137,6 +140,7 @@ FROM public.supplier_orders so
 JOIN public.orders o ON o.id = so.order_id
 LEFT JOIN public.suppliers s ON s.id = so.supplier_id
 WHERE so.is_void = false
+  AND COALESCE(o.is_void, false) = false
   AND so.status <> 'cancelled'
   AND o.status IN ('delivered', 'courier_paid')
   AND GREATEST(0, so.supplier_amount - so.paid_amount - so.return_adjustment) > 0;
@@ -205,7 +209,8 @@ SELECT
   COALESCE((SELECT SUM(net_received) FROM public.courier_settlements WHERE is_void = false AND is_test = false), 0)::numeric(12, 2) AS total_courier_settled_in,
   COALESCE((
     SELECT SUM(total) FROM public.orders
-    WHERE is_test = false
+    WHERE COALESCE(is_void, false) = false
+      AND is_test = false
       AND payment_method IN ('bkash', 'nagad', 'advance')
       AND payment_status = 'paid'
       AND status NOT IN ('cancelled', 'rejected', 'returned')

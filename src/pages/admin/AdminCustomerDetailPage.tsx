@@ -26,6 +26,7 @@ export const AdminCustomerDetailPage: React.FC = () => {
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [showVoided, setShowVoided] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Notes
@@ -136,7 +137,11 @@ export const AdminCustomerDetailPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{customer.name}</h1>
-              {customer.is_blocked ? (
+              {customer.is_archived ? (
+                <span className="rounded-full bg-slate-200 dark:bg-slate-700/60 px-2 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {at('common.archivedBadge')}
+                </span>
+              ) : customer.is_blocked ? (
                 <span className="rounded-full bg-red-100 dark:bg-rose-500/20 px-2 py-0.5 text-xs font-bold text-red-700 dark:text-rose-300">
                   {at('orderDetail.blockedBadge')}
                 </span>
@@ -176,63 +181,89 @@ export const AdminCustomerDetailPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left 2 Cols: Order History Table */}
         <div className="space-y-6 lg:col-span-2">
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
-            <div className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
-              <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
-                {at('customerDetail.orderHistory', { count: orders.length })}
-              </h2>
-            </div>
+          {(() => {
+            const visibleOrders = showVoided ? orders : orders.filter((o) => !o.is_void);
+            return (
+              <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
+                  <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
+                    {at('customerDetail.orderHistory', { count: visibleOrders.length })}
+                  </h2>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showVoided}
+                      onChange={(e) => setShowVoided(e.target.checked)}
+                      className="rounded text-[#F47125]"
+                    />
+                    {at('common.showVoided')}
+                  </label>
+                </div>
 
-            {orders.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
-                {at('customerDetail.noOrders')}
-              </div>
-            ) : (
-              <div className="overflow-x-auto admin-scrollbar">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
-                    <tr>
-                      <th className="py-2.5 px-4 font-semibold">{at('dashboard.col.order')}</th>
-                      <th className="py-2.5 px-4 font-semibold">{at('activity.col.timestamp')}</th>
-                      <th className="py-2.5 px-4 font-semibold">{at('orders.col.total')}</th>
-                      <th className="py-2.5 px-4 font-semibold">{at('orders.col.payment')}</th>
-                      <th className="py-2.5 px-4 font-semibold">{at('common.status')}</th>
-                      <th className="py-2.5 px-4 text-right font-semibold">{at('orders.col.action')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
-                    {orders.map((o) => (
-                      <tr key={o.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
-                          {o.order_number}
-                        </td>
-                        <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">
-                          {formatAdminDate(o.created_at)}
-                        </td>
-                        <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
-                          {formatAdminPrice(o.total)}
-                        </td>
-                        <td className="py-3 px-4">
-                          <StatusBadge type="payment" status={o.payment_status} />
-                        </td>
-                        <td className="py-3 px-4">
-                          <StatusBadge type="order" status={o.status} />
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <Link
-                            to={`/admin/orders/${o.id}`}
-                            className="inline-flex items-center gap-1 font-bold text-[#17263E] dark:text-slate-200 hover:text-[#F47125] dark:hover:text-[#FF8A47]"
+                {visibleOrders.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
+                    {at('customerDetail.noOrders')}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto admin-scrollbar">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+                        <tr>
+                          <th className="py-2.5 px-4 font-semibold">{at('dashboard.col.order')}</th>
+                          <th className="py-2.5 px-4 font-semibold">{at('activity.col.timestamp')}</th>
+                          <th className="py-2.5 px-4 font-semibold">{at('orders.col.total')}</th>
+                          <th className="py-2.5 px-4 font-semibold">{at('orders.col.payment')}</th>
+                          <th className="py-2.5 px-4 font-semibold">{at('common.status')}</th>
+                          <th className="py-2.5 px-4 text-right font-semibold">{at('orders.col.action')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
+                        {visibleOrders.map((o) => (
+                          <tr
+                            key={o.id}
+                            className={`transition-colors ${
+                              o.is_void
+                                ? 'bg-gray-50/70 dark:bg-[#0E1729]/60 opacity-65'
+                                : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
+                            }`}
                           >
-                            {at('common.view')} <ChevronRight className="h-3 w-3" />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                            <td className="py-3 px-4 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
+                              <span className={o.is_void ? 'line-through' : ''}>{o.order_number}</span>
+                              {o.is_void && (
+                                <span className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                                  {at('common.voidedBadge')}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">
+                              {formatAdminDate(o.created_at)}
+                            </td>
+                            <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
+                              {formatAdminPrice(o.total)}
+                            </td>
+                            <td className="py-3 px-4">
+                              <StatusBadge type="payment" status={o.payment_status} />
+                            </td>
+                            <td className="py-3 px-4">
+                              <StatusBadge type="order" status={o.status} />
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <Link
+                                to={`/admin/orders/${o.id}`}
+                                className="inline-flex items-center gap-1 font-bold text-[#17263E] dark:text-slate-200 hover:text-[#F47125] dark:hover:text-[#FF8A47]"
+                              >
+                                {at('common.view')} <ChevronRight className="h-3 w-3" />
+                              </Link>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
 
         {/* Right 1 Col: Profile details & notes */}

@@ -58,7 +58,7 @@ export const AdminCouriersPage: React.FC = () => {
     try {
       const [cRes, oRes] = await Promise.all([
         supabase.from('couriers').select('*').order('name'),
-        supabase.from('orders').select('courier_id, courier_name'),
+        supabase.from('orders').select('*'),
       ]);
 
       if (cRes.error) {
@@ -78,7 +78,8 @@ export const AdminCouriersPage: React.FC = () => {
 
       const counts: Record<string, number> = {};
       if (oRes.data) {
-        for (const o of oRes.data as Array<{ courier_id?: string | null; courier_name?: string | null }>) {
+        for (const o of oRes.data as Array<{ courier_id?: string | null; courier_name?: string | null; is_void?: boolean | null }>) {
+          if (o.is_void) continue;
           if (o.courier_id) {
             counts[o.courier_id] = (counts[o.courier_id] || 0) + 1;
           } else if (o.courier_name) {

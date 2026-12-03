@@ -43,7 +43,7 @@ export const AdminInventoryPage: React.FC = () => {
       ]);
 
       if (pRes.error) throw pRes.error;
-      setProducts((pRes.data || []) as Product[]);
+      setProducts(((pRes.data || []) as Product[]).filter((p) => !p.is_archived));
 
       const sMap: Record<string, Supplier> = {};
       if (sRes.data) {

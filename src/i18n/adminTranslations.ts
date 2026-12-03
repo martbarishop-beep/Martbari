@@ -1002,4 +1002,48 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'Upload 10-12+ product photos via drag & drop or file picker. Reorder or set main image anytime.',
     bn: 'ড্র্যাগ-অ্যান্ড-ড্রপ বা ক্লিক করে ১০-১২টির বেশি ছবি আপলোড করুন। প্রধান ছবি পরিবর্তন বা ক্রম সাজান।',
   },
+
+  // Void-Aware Factory Reset, Show Voided / Archived & Read-Only Badges
+  'demoData.actionBadgeDelete': { en: 'Delete', bn: 'ডিলিট হবে' },
+  'demoData.actionBadgeVoid': {
+    en: 'Voided, not deleted (excluded from totals)',
+    bn: 'ডিলিট নয়, ভয়েড করা হবে (হিসাবে ধরা হবে না)',
+  },
+  'demoData.actionBadgeArchive': {
+    en: 'Delete unused / Archive linked',
+    bn: 'অব্যবহৃত ডিলিট / যুক্ত থাকলে আর্কাইভ',
+  },
+  'demoData.voidNoticeBanner': {
+    en: 'Financial ledger records (Supplier Orders, Courier Settlements, Supplier Payments, Expenses & Financial Orders) are protected by audit immutability. Factory Reset marks them Void (excluded from all totals, reports & default lists) instead of deleting.',
+    bn: 'আর্থিক লেজার রেকর্ডগুলো (সাপ্লায়ার অর্ডার, কুরিয়ার সেটেলমেন্ট, সাপ্লায়ার পেমেন্ট, খরচ ও আর্থিক অর্ডার) ডেটাবেসের অডিট সুরক্ষা দ্বারা সুরক্ষিত। ফ্যাক্টরি রিসেট এগুলো ডিলিট না করে ভয়েড (is_void = true) করবে — ফলে কোনো হিসাব, রিপোর্ট বা ডিফল্ট তালিকায় ধরা হবে না।',
+  },
+  'demoData.previewDeleteCount': { en: 'Delete: {{count}}', bn: 'ডিলিট: {{count}}' },
+  'demoData.previewVoidCount': { en: 'Void: {{count}}', bn: 'ভয়েড: {{count}}' },
+  'demoData.previewArchiveCount': { en: 'Archive: {{count}}', bn: 'আর্কাইভ: {{count}}' },
+  'demoData.factoryResetErrorTitle': { en: 'Factory Reset Failed', bn: 'ফ্যাক্টরি রিসেট ব্যর্থ হয়েছে' },
+  'demoData.factoryResetSqlUpdateRequired': {
+    en: 'Database update required: please run the latest Factory Reset migration script in Supabase SQL Editor first so financial records can be voided and linked items archived safely.',
+    bn: 'ডেটাবেস আপডেট প্রয়োজন: আর্থিক রেকর্ড ভয়েড এবং যুক্ত পণ্য/সাপ্লায়ার আর্কাইভ করতে অনুগ্রহ করে আগে Supabase SQL Editor-এ নতুন ফ্যাক্টরি রিসেট মাইগ্রেশন স্ক্রিপ্টটি রান করুন।',
+  },
+  'demoData.factoryResetPermissionError': {
+    en: 'Only the primary Super Admin account is permitted to run a Factory Reset.',
+    bn: 'শুধুমাত্র মূল সুপার অ্যাডমিন অ্যাকাউন্ট থেকে ফ্যাক্টরি রিসেট করা যাবে।',
+  },
+  'demoData.factoryResetGenericError': {
+    en: 'Unable to complete Factory Reset right now. Please try again after verifying your database setup.',
+    bn: 'এই মুহূর্তে ফ্যাক্টরি রিসেট সম্পন্ন করা যায়নি। ডেটাবেস সেটআপ যাচাই করে আবার চেষ্টা করুন।',
+  },
+  'common.showVoided': { en: 'Show Voided', bn: 'ভয়েড দেখান' },
+  'common.showArchived': { en: 'Show Archived', bn: 'আর্কাইভ দেখান' },
+  'common.voidedBadge': { en: 'VOIDED', bn: 'ভয়েডকৃত' },
+  'common.archivedBadge': { en: 'ARCHIVED', bn: 'আর্কাইভ' },
+  'common.readOnly': { en: 'Read-only', bn: 'শুধুমাত্র দেখার জন্য' },
+  'orderDetail.voidedBannerTitle': {
+    en: 'Voided Order — Read-Only Record',
+    bn: 'ভয়েডকৃত অর্ডার — শুধুমাত্র দেখার জন্য',
+  },
+  'orderDetail.voidedBannerDesc': {
+    en: 'This order was voided to preserve accounting audit history and is excluded from all totals, receivables, and reports. Edits are disabled.',
+    bn: 'হিসাবের অডিট সুরক্ষার জন্য এই অর্ডারটি ভয়েড করা হয়েছে এবং সব হিসাব, বকেয়া ও রিপোর্ট থেকে বাদ দেওয়া হয়েছে। এখানে কোনো পরিবর্তন করা যাবে না।',
+  },
 };

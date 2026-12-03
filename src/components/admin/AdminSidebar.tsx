@@ -74,12 +74,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     let active = true;
     const fetchPending = async () => {
       try {
-        const { count } = await client
+        const { data } = await client
           .from('orders')
-          .select('id', { count: 'exact', head: true })
+          .select('*')
           .eq('status', 'pending');
-        if (active && typeof count === 'number') {
-          setPendingOrdersCount(count);
+        if (active && data) {
+          const validCount = (data as Array<{ is_void?: boolean; is_test?: boolean }>).filter(
+            (o) => !o.is_void && !o.is_test,
+          ).length;
+          setPendingOrdersCount(validCount);
         }
       } catch {
         // Ignore

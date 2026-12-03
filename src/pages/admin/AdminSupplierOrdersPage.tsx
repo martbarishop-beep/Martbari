@@ -91,7 +91,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
 
       if (ordRes.error) throw ordRes.error;
 
-      const confList = (ordRes.data || []) as Order[];
+      const confList = ((ordRes.data || []) as Order[]).filter((o) => !o.is_void);
       setConfirmedOrders(confList);
 
       const sMap: Record<string, Supplier> = {};
@@ -528,7 +528,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                 onChange={(e) => setShowVoidedLedger(e.target.checked)}
                 className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
               />
-              {adminLang === 'bn' ? 'Void দেখাও' : 'Show Voided'}
+              {at('common.showVoided')}
             </label>
           )}
           <div className="relative w-full sm:w-72">

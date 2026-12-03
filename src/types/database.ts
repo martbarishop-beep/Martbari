@@ -58,6 +58,7 @@ export interface Category {
   seo_desc_bn: string | null;
   seo_desc_en: string | null;
   is_demo?: boolean;
+  is_archived?: boolean;
   created_at: string;
 }
 
@@ -68,6 +69,7 @@ export interface Brand {
   logo_url: string | null;
   is_active: boolean;
   is_demo?: boolean;
+  is_archived?: boolean;
   created_at: string;
 }
 
@@ -83,6 +85,7 @@ export interface Supplier {
   is_active: boolean;
   is_test?: boolean;
   is_demo?: boolean;
+  is_archived?: boolean;
   created_at: string;
 }
 
@@ -133,6 +136,7 @@ export interface PublicProduct {
   seo_desc_en: string | null;
   estimated_delivery_days: number | null;
   is_demo?: boolean;
+  is_archived?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -186,6 +190,7 @@ export interface Customer {
   is_blocked: boolean;
   block_reason: string | null;
   notes: string | null;
+  is_archived?: boolean;
   created_at: string;
 }
 
@@ -230,6 +235,10 @@ export interface Order {
   courier_fee?: number;
   cod_charge?: number;
   is_test?: boolean;
+  is_void?: boolean;
+  void_reason?: string | null;
+  voided_at?: string | null;
+  voided_by?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -310,6 +319,10 @@ export interface SettlementOrder {
   cod_fee: number;
   net_amount: number;
   is_test: boolean;
+  is_void?: boolean;
+  void_reason?: string | null;
+  voided_at?: string | null;
+  voided_by?: string | null;
   created_at: string;
 }
 
@@ -338,6 +351,10 @@ export interface SupplierPaymentOrder {
   order_id: string;
   amount_allocated: number;
   is_test: boolean;
+  is_void?: boolean;
+  void_reason?: string | null;
+  voided_at?: string | null;
+  voided_by?: string | null;
   created_at: string;
 }
 

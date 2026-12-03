@@ -50,6 +50,7 @@ export const AdminProductsPage: React.FC = () => {
   const [brandFilter, setBrandFilter] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [showArchived, setShowArchived] = useState(false);
 
   // Bulk Selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -119,6 +120,8 @@ export const AdminProductsPage: React.FC = () => {
   // Filter products
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
+      if (!showArchived && p.is_archived) return false;
+
       // Search
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -146,7 +149,12 @@ export const AdminProductsPage: React.FC = () => {
 
       return true;
     });
-  }, [products, searchQuery, categoryFilter, brandFilter, stockFilter, statusFilter]);
+  }, [products, showArchived, searchQuery, categoryFilter, brandFilter, stockFilter, statusFilter]);
+
+  const activeCatalogTotal = useMemo(
+    () => (showArchived ? products.length : products.filter((p) => !p.is_archived).length),
+    [products, showArchived],
+  );
 
   // Lookup helpers
   const categoryMap = useMemo(
@@ -697,11 +705,13 @@ export const AdminProductsPage: React.FC = () => {
               className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="">{at('products.allCategories')}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {tAdminField(c, 'name')}
-                </option>
-              ))}
+              {categories
+                .filter((c) => !c.is_archived || c.id === categoryFilter)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {tAdminField(c, 'name')}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -713,11 +723,13 @@ export const AdminProductsPage: React.FC = () => {
               className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="">{at('products.allBrands')}</option>
-              {brands.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
+              {brands
+                .filter((b) => !b.is_archived || b.id === brandFilter)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -761,7 +773,16 @@ export const AdminProductsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#5B6577] dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#5B6577] dark:text-slate-400">
+            <label className="flex items-center gap-1.5 font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => setShowArchived(e.target.checked)}
+                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              />
+              <span>{at('common.showArchived')}</span>
+            </label>
             {(searchQuery || categoryFilter || brandFilter || stockFilter !== 'all' || statusFilter !== 'all') && (
               <button
                 type="button"
@@ -777,7 +798,7 @@ export const AdminProductsPage: React.FC = () => {
                 {at('products.clearFilters')}
               </button>
             )}
-            <span>{at('products.showingOf', { shown: filteredProducts.length, total: products.length })}</span>
+            <span>{at('products.showingOf', { shown: filteredProducts.length, total: activeCatalogTotal })}</span>
           </div>
         </div>
       </div>
@@ -946,11 +967,18 @@ export const AdminProductsPage: React.FC = () => {
                             <p className="truncate text-[11px] text-[#5B6577] dark:text-slate-400" title={p.name_bn}>
                               {p.name_bn}
                             </p>
-                            {p.is_featured && (
-                              <span className="inline-block mt-0.5 rounded-sm bg-purple-50 dark:bg-purple-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-purple-600 dark:text-purple-300">
-                                Featured
-                              </span>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                              {p.is_archived && (
+                                <span className="inline-block rounded-sm bg-slate-200 dark:bg-slate-700 px-1.5 py-0.2 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                                  {at('common.archivedBadge')}
+                                </span>
+                              )}
+                              {p.is_featured && (
+                                <span className="inline-block rounded-sm bg-purple-50 dark:bg-purple-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-purple-600 dark:text-purple-300">
+                                  Featured
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>

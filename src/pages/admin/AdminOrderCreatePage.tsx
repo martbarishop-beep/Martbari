@@ -80,7 +80,7 @@ export const AdminOrderCreatePage: React.FC = () => {
           supabase.from('product_variants').select('*').eq('is_active', true),
           supabase.from('couriers').select('*').eq('is_active', true).order('name'),
         ]);
-        setProducts((pRes.data || []) as Product[]);
+        setProducts(((pRes.data || []) as Product[]).filter((p) => !p.is_archived));
         setVariants((vRes.data || []) as ProductVariant[]);
         if (!cRes.error && cRes.data) {
           setCouriers(cRes.data as Courier[]);

@@ -185,7 +185,8 @@ export const AdminSettingsPage: React.FC = () => {
       const { data } = await supabase.from('products').select('*').eq('is_active', true);
       if (!data) return;
 
-      const rows = data.map((p) => ({
+      const activeProducts = data.filter((p) => !p.is_archived);
+      const rows = activeProducts.map((p) => ({
         id: p.sku,
         title: p.name_en,
         description: p.short_desc_en || p.name_en,

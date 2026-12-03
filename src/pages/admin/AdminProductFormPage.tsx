@@ -267,11 +267,12 @@ export const AdminProductFormPage: React.FC = () => {
           supabase.from('products').select('id, sku'),
           supabase.from('product_variants').select('product_id, sku'),
         ]);
-        const loadedCats = (cRes.data || []) as Category[];
-        const loadedBrands = (bRes.data || []) as Brand[];
+        const loadedCats = ((cRes.data || []) as Category[]).filter((c) => !c.is_archived);
+        const loadedBrands = ((bRes.data || []) as Brand[]).filter((b) => !b.is_archived);
+        const loadedSuppliers = ((sRes.data || []) as Supplier[]).filter((s) => !s.is_archived);
         setCategories(loadedCats);
         setBrands(loadedBrands);
-        setSuppliers((sRes.data || []) as Supplier[]);
+        setSuppliers(loadedSuppliers);
 
         const used = new Set<string>();
         (prodSkuRes.data || []).forEach((row: { id: string; sku: string | null }) => {

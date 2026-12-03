@@ -158,24 +158,25 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
     const client = supabase;
     async function loadAlertCounts() {
       try {
-        const [{ count: pendingCount }, { data: prods }] = await Promise.all([
+        const [{ data: pendingOrders }, { data: prods }] = await Promise.all([
           client
             .from('orders')
-            .select('*', { count: 'exact', head: true })
+            .select('*')
             .eq('status', 'pending'),
           client
             .from('products')
-            .select('id, stock, low_stock_threshold, track_stock')
+            .select('*')
             .eq('is_active', true),
         ]);
 
-        if (typeof pendingCount === 'number') {
-          setPendingOrdersCount(pendingCount);
+        if (pendingOrders) {
+          const validPending = (pendingOrders as Order[]).filter((o) => !o.is_void && !o.is_test);
+          setPendingOrdersCount(validPending.length);
         }
 
         if (prods) {
-          const low = prods.filter(
-            (p) => p.track_stock && p.stock <= p.low_stock_threshold,
+          const low = (prods as PublicProduct[]).filter(
+            (p) => !p.is_archived && p.track_stock && p.stock <= p.low_stock_threshold,
           ).length;
           setLowStockCount(low);
         }
@@ -216,8 +217,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
         ]);
 
         setSearchResults({
-          orders: (orderData ?? []) as Order[],
-          products: (prodData ?? []) as PublicProduct[],
+          orders: ((orderData ?? []) as Order[]).filter((o) => !o.is_void),
+          products: ((prodData ?? []) as PublicProduct[]).filter((p) => !p.is_archived),
         });
       } catch {
         setSearchResults({ orders: [], products: [] });

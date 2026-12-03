@@ -93,6 +93,67 @@ interface AllEntityCounts {
   expenses: number;
 }
 
+interface FactoryResetBreakdown {
+  deleted: Record<string, number>;
+  voided: Record<string, number>;
+  archived: Record<string, number>;
+  archiveReasons: string[];
+}
+
+interface TargetPreviewCounts {
+  deleteCount: number;
+  voidCount: number;
+  archiveCount: number;
+}
+
+interface RawResetSnapshot {
+  products: Array<{
+    id: string;
+    category_id?: string | null;
+    brand_id?: string | null;
+    supplier_id?: string | null;
+    is_archived?: boolean | null;
+  }>;
+  variantsCount: number;
+  imagesCount: number;
+  categories: Array<{ id: string; is_archived?: boolean | null }>;
+  brands: Array<{ id: string; is_archived?: boolean | null }>;
+  suppliers: Array<{ id: string; is_archived?: boolean | null }>;
+  couponsCount: number;
+  reviewsCount: number;
+  bannersCount: number;
+  orders: Array<{ id: string; customer_id?: string | null; is_void?: boolean | null }>;
+  orderItems: Array<{ order_id: string; product_id?: string | null }>;
+  customers: Array<{ id: string; is_archived?: boolean | null }>;
+  supplierOrders: Array<{ id: string; order_id: string; supplier_id?: string | null; is_void?: boolean | null }>;
+  settlements: Array<{ id: string; is_void?: boolean | null }>;
+  settlementOrders: Array<{ order_id: string; is_void?: boolean | null }>;
+  supplierPayments: Array<{ id: string; supplier_id?: string | null; is_void?: boolean | null }>;
+  supplierPaymentOrders: Array<{ order_id: string; is_void?: boolean | null }>;
+  expenses: Array<{ id: string; is_void?: boolean | null }>;
+}
+
+const EMPTY_SNAPSHOT: RawResetSnapshot = {
+  products: [],
+  variantsCount: 0,
+  imagesCount: 0,
+  categories: [],
+  brands: [],
+  suppliers: [],
+  couponsCount: 0,
+  reviewsCount: 0,
+  bannersCount: 0,
+  orders: [],
+  orderItems: [],
+  customers: [],
+  supplierOrders: [],
+  settlements: [],
+  settlementOrders: [],
+  supplierPayments: [],
+  supplierPaymentOrders: [],
+  expenses: [],
+};
+
 const DEFAULT_RESET_TARGETS: FactoryResetTargets = {
   products: true,
   categories: true,
@@ -141,8 +202,30 @@ function isRpcMissingError(err: unknown, fnName = 'purge_demo_data'): boolean {
   );
 }
 
+function mapFactoryResetErrorMessage(
+  err: unknown,
+  at: (key: string, vars?: Record<string, string | number>) => string,
+): string {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const lower = msg.toLowerCase();
+  if (
+    msg === 'SQL_MIGRATION_REQUIRED' ||
+    lower.includes('column') ||
+    lower.includes('does not exist') ||
+    lower.includes('schema cache') ||
+    lower.includes('prevent_financial_record_delete') ||
+    lower.includes('financial ledger records cannot be deleted')
+  ) {
+    return at('demoData.factoryResetSqlUpdateRequired');
+  }
+  if (lower.includes('primary admin') || lower.includes('super_admin') || lower.includes('permission')) {
+    return at('demoData.factoryResetPermissionError');
+  }
+  return at('demoData.factoryResetGenericError');
+}
+
 export const AdminDemoDataPage: React.FC = () => {
-  const { role } = useAdminAuth();
+  const { role, user } = useAdminAuth();
   const { at, adminLang } = useAdminLanguage();
   const { settings, refreshSettings } = useSettingsContext();
   const { showToast } = useToast();
@@ -155,28 +238,13 @@ export const AdminDemoDataPage: React.FC = () => {
     supplierPayments: 0,
     expenses: 0,
   });
-  const [allCounts, setAllCounts] = useState<AllEntityCounts>({
-    products: 0,
-    variants: 0,
-    images: 0,
-    categories: 0,
-    brands: 0,
-    suppliers: 0,
-    coupons: 0,
-    reviews: 0,
-    banners: 0,
-    orders: 0,
-    customers: 0,
-    supplier_orders: 0,
-    courier_settlements: 0,
-    supplier_payments: 0,
-    expenses: 0,
-  });
+  const [snapshot, setSnapshot] = useState<RawResetSnapshot>(EMPTY_SNAPSHOT);
   const [busyMode, setBusyMode] = useState<
     'toggle' | 'remove' | 'purge_test' | 'factory_reset' | null
   >(null);
   const [optimisticShowDemo, setOptimisticShowDemo] = useState<boolean | null>(null);
   const [lastResult, setLastResult] = useState<string | null>(null);
+  const [lastResetBreakdown, setLastResetBreakdown] = useState<FactoryResetBreakdown | null>(null);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
   const [showPurgeTestModal, setShowPurgeTestModal] = useState(false);
   const [showFactoryResetModal, setShowFactoryResetModal] = useState(false);
@@ -203,14 +271,25 @@ export const AdminDemoDataPage: React.FC = () => {
   const safeCountTest = async (table: string): Promise<number> => {
     if (!supabase) return 0;
     try {
-      const { count, error } = await supabase
+      const { data, error } = await supabase
         .from(table)
-        .select('id', { count: 'exact', head: true })
+        .select('*')
         .eq('is_test', true);
-      if (error) return 0;
-      return count ?? 0;
+      if (error || !data) return 0;
+      return (data as Array<{ is_void?: boolean | null }>).filter((r) => !r.is_void).length;
     } catch {
       return 0;
+    }
+  };
+
+  const safeSelectAll = async <T,>(table: string): Promise<T[]> => {
+    if (!supabase) return [];
+    try {
+      const { data, error } = await supabase.from(table).select('*');
+      if (error || !data) return [];
+      return data as T[];
+    } catch {
+      return [];
     }
   };
 
@@ -256,11 +335,39 @@ export const AdminDemoDataPage: React.FC = () => {
       setSchemaPending(isSchemaMissing);
       setHasPurgeColumn(!schemaCheck.missingDemoPurged);
 
-      const cats = (catRes.data ?? []) as Array<{ is_demo?: boolean | null }>;
-      const brands = (brandRes.data ?? []) as Array<{ is_demo?: boolean | null }>;
-      const sups = (supRes.data ?? []) as Array<{ is_demo?: boolean | null }>;
-      const prods = (prodRes.data ?? []) as Array<{ id: string; is_demo?: boolean | null }>;
-      const imgs = (imgRes.data ?? []) as Array<{ id: string; product_id: string }>;
+      const catsAll = (catRes.data ?? []) as Array<{
+        id: string;
+        is_demo?: boolean | null;
+        is_archived?: boolean | null;
+      }>;
+      const brandsAll = (brandRes.data ?? []) as Array<{
+        id: string;
+        is_demo?: boolean | null;
+        is_archived?: boolean | null;
+      }>;
+      const supsAll = (supRes.data ?? []) as Array<{
+        id: string;
+        is_demo?: boolean | null;
+        is_archived?: boolean | null;
+      }>;
+      const prodsAll = (prodRes.data ?? []) as Array<{
+        id: string;
+        category_id?: string | null;
+        brand_id?: string | null;
+        supplier_id?: string | null;
+        is_demo?: boolean | null;
+        is_archived?: boolean | null;
+      }>;
+
+      const cats = catsAll.filter((c) => !c.is_archived);
+      const brands = brandsAll.filter((b) => !b.is_archived);
+      const sups = supsAll.filter((s) => !s.is_archived);
+      const prods = prodsAll.filter((p) => !p.is_archived);
+      const activeProdIds = new Set(prods.map((p) => p.id));
+
+      const imgs = ((imgRes.data ?? []) as Array<{ id: string; product_id: string }>).filter(
+        (img) => activeProdIds.has(img.product_id),
+      );
       const coupons = (couponRes.data ?? []) as Array<{ is_demo?: boolean | null }>;
       const revs = (revRes.data ?? []) as Array<{ is_demo?: boolean | null }>;
       const bans = (banRes.data ?? []) as Array<{ is_demo?: boolean | null }>;
@@ -294,27 +401,34 @@ export const AdminDemoDataPage: React.FC = () => {
         tCourierSettle,
         tSupPay,
         tExpenses,
-        allOrders,
-        allCustomers,
-        allVariants,
-        allSupOrders,
-        allCourierSettle,
-        allSupPay,
-        allExpenses,
+        allOrdersRows,
+        allOrderItemsRows,
+        allCustomersRows,
+        allVariantsRows,
+        allSupOrdersRows,
+        allCourierSettleRows,
+        allSettlementOrdersRows,
+        allSupPayRows,
+        allSupPayOrdersRows,
+        allExpensesRows,
       ] = await Promise.all([
         safeCountTest('orders'),
         safeCountTest('supplier_orders'),
         safeCountTest('courier_settlements'),
         safeCountTest('supplier_payments'),
         safeCountTest('expenses'),
-        safeCountAll('orders'),
-        safeCountAll('customers'),
-        safeCountAll('product_variants'),
-        safeCountAll('supplier_orders'),
-        safeCountAll('courier_settlements'),
-        safeCountAll('supplier_payments'),
-        safeCountAll('expenses'),
+        safeSelectAll<{ id: string; customer_id?: string | null; is_void?: boolean | null }>('orders'),
+        safeSelectAll<{ order_id: string; product_id?: string | null }>('order_items'),
+        safeSelectAll<{ id: string; is_archived?: boolean | null }>('customers'),
+        safeSelectAll<{ id: string; product_id: string }>('product_variants'),
+        safeSelectAll<{ id: string; order_id: string; supplier_id?: string | null; is_void?: boolean | null }>('supplier_orders'),
+        safeSelectAll<{ id: string; is_void?: boolean | null }>('courier_settlements'),
+        safeSelectAll<{ order_id: string; is_void?: boolean | null }>('settlement_orders'),
+        safeSelectAll<{ id: string; supplier_id?: string | null; is_void?: boolean | null }>('supplier_payments'),
+        safeSelectAll<{ order_id: string; is_void?: boolean | null }>('supplier_payment_orders'),
+        safeSelectAll<{ id: string; is_void?: boolean | null }>('expenses'),
       ]);
+
       setTestCounts({
         orders: tOrders,
         supplierOrders: tSupOrders,
@@ -322,23 +436,31 @@ export const AdminDemoDataPage: React.FC = () => {
         supplierPayments: tSupPay,
         expenses: tExpenses,
       });
-      setAllCounts({
-        products: prods.length,
-        variants: allVariants,
-        images: imgs.length,
-        categories: cats.length,
-        brands: brands.length,
-        suppliers: sups.length,
-        coupons: coupons.length,
-        reviews: revs.length,
-        banners: bans.length,
-        orders: allOrders,
-        customers: allCustomers,
-        supplier_orders: allSupOrders,
-        courier_settlements: allCourierSettle,
-        supplier_payments: allSupPay,
-        expenses: allExpenses,
+
+      const activeVariantsCount = allVariantsRows.filter((v) => activeProdIds.has(v.product_id)).length;
+
+      setSnapshot({
+        products: prods,
+        variantsCount: activeVariantsCount,
+        imagesCount: imgs.length,
+        categories: cats,
+        brands,
+        suppliers: sups,
+        couponsCount: coupons.length,
+        reviewsCount: revs.length,
+        bannersCount: bans.length,
+        orders: allOrdersRows,
+        orderItems: allOrderItemsRows,
+        customers: allCustomersRows.filter((c) => !c.is_archived),
+        supplierOrders: allSupOrdersRows,
+        settlements: allCourierSettleRows,
+        settlementOrders: allSettlementOrdersRows,
+        supplierPayments: allSupPayRows,
+        supplierPaymentOrders: allSupPayOrdersRows,
+        expenses: allExpensesRows,
       });
+
+      void safeCountAll;
     } catch {
       // Keep page resilient if any table query fails
     }
@@ -627,23 +749,82 @@ export const AdminDemoDataPage: React.FC = () => {
     setShowPurgeTestModal(false);
     setBusyMode('purge_test');
     setLastResult(null);
+    setLastResetBreakdown(null);
 
     try {
       const { data: rpcData, error: rpcErr } = await supabase.rpc('purge_test_data');
       if (rpcErr) {
+        const nowIso = new Date().toISOString();
+        const voidReason = 'টেস্ট ডেটা পরিষ্কার (is_test = true)';
+        await supabase
+          .from('supplier_orders')
+          .update({
+            is_void: true,
+            status: 'cancelled',
+            void_reason: voidReason,
+            voided_at: nowIso,
+            voided_by: user?.id || null,
+          })
+          .eq('is_test', true)
+          .eq('is_void', false);
+        await supabase
+          .from('supplier_payments')
+          .update({
+            is_void: true,
+            void_reason: voidReason,
+            voided_at: nowIso,
+            voided_by: user?.id || null,
+          })
+          .eq('is_test', true)
+          .eq('is_void', false);
+        await supabase
+          .from('courier_settlements')
+          .update({
+            is_void: true,
+            void_reason: voidReason,
+            voided_at: nowIso,
+            voided_by: user?.id || null,
+          })
+          .eq('is_test', true)
+          .eq('is_void', false);
+        await supabase
+          .from('expenses')
+          .update({
+            is_void: true,
+            void_reason: voidReason,
+            voided_at: nowIso,
+            voided_by: user?.id || null,
+          })
+          .eq('is_test', true)
+          .eq('is_void', false);
+
         const testOrderIdsRes = await supabase.from('orders').select('id').eq('is_test', true);
-        const testOrderIds = (testOrderIdsRes.data ?? []).map((r) => r.id);
+        const testOrderIds = (testOrderIdsRes.data ?? []).map((r) => r.id as string);
 
         if (testOrderIds.length > 0) {
-          await supabase.from('supplier_orders').delete().in('order_id', testOrderIds);
-          await supabase.from('order_status_history').delete().in('order_id', testOrderIds);
-          await supabase.from('order_items').delete().in('order_id', testOrderIds);
-          await supabase.from('orders').delete().in('id', testOrderIds);
+          const { data: finRefs } = await supabase
+            .from('supplier_orders')
+            .select('order_id')
+            .in('order_id', testOrderIds);
+          const finIds = new Set((finRefs ?? []).map((r) => r.order_id as string));
+          const deletableIds = testOrderIds.filter((id) => !finIds.has(id));
+          if (deletableIds.length > 0) {
+            await supabase.from('order_status_history').delete().in('order_id', deletableIds);
+            await supabase.from('order_items').delete().in('order_id', deletableIds);
+            await supabase.from('orders').delete().in('id', deletableIds);
+          }
+          if (finIds.size > 0) {
+            await supabase
+              .from('orders')
+              .update({
+                is_void: true,
+                void_reason: voidReason,
+                voided_at: nowIso,
+                voided_by: user?.id || null,
+              })
+              .in('id', Array.from(finIds));
+          }
         }
-        await supabase.from('supplier_orders').delete().eq('is_test', true);
-        await supabase.from('supplier_payments').delete().eq('is_test', true);
-        await supabase.from('courier_settlements').delete().eq('is_test', true);
-        await supabase.from('expenses').delete().eq('is_test', true);
       }
 
       await loadCounts();
@@ -651,8 +832,8 @@ export const AdminDemoDataPage: React.FC = () => {
 
       const msg =
         adminLang === 'bn'
-          ? 'সব টেস্ট/ডামি (is_test = true) অর্ডার, সেটেলমেন্ট, পেমেন্ট ও খরচ সফলভাবে মুছে ফেলা হয়েছে।'
-          : 'All test records marked with is_test = true have been permanently deleted.';
+          ? 'সব টেস্ট/ডামি (is_test = true) অর্ডার, সেটেলমেন্ট, পেমেন্ট ও খরচ পরিষ্কার/ভয়েড করা হয়েছে।'
+          : 'All test records marked with is_test = true have been cleared or voided.';
       setLastResult(msg);
       showToast({
         type: 'success',
@@ -663,7 +844,7 @@ export const AdminDemoDataPage: React.FC = () => {
       showToast({
         type: 'error',
         title: adminLang === 'bn' ? 'টেস্ট ডেটা মুছতে ব্যর্থ' : 'Failed to purge test data',
-        description: (err as Error)?.message,
+        description: mapFactoryResetErrorMessage(err, at),
       });
     } finally {
       setBusyMode(null);
@@ -805,12 +986,178 @@ export const AdminDemoDataPage: React.FC = () => {
     }
   };
 
-  const runClientFactoryResetFallback = async (targets: FactoryResetTargets) => {
-    if (!supabase) return {};
+  const runClientFactoryResetFallback = async (
+    targets: FactoryResetTargets,
+  ): Promise<FactoryResetBreakdown> => {
+    if (!supabase) {
+      return { deleted: {}, voided: {}, archived: {}, archiveReasons: [] };
+    }
     const client = supabase;
-    const summary: Record<string, number> = {};
+    const nowIso = new Date().toISOString();
+    const voidReason = 'ফ্যাক্টরি রিসেট: টেস্ট/ডেমো ডেটা';
 
-    const wipeTable = async (table: string) => {
+    const deleted: Record<string, number> = {};
+    const voided: Record<string, number> = {};
+    const archived: Record<string, number> = {};
+    const archiveReasons: string[] = [];
+
+    const checkMigrationErr = (err: unknown) => {
+      if (!err) return;
+      const msg = ((err as { message?: string }).message || '').toLowerCase();
+      if (
+        isMissingColumnError(err, 'is_void') ||
+        isMissingColumnError(err, 'is_archived') ||
+        msg.includes('column') ||
+        msg.includes('does not exist')
+      ) {
+        throw new Error('SQL_MIGRATION_REQUIRED');
+      }
+      throw err;
+    };
+
+    const voidTableRows = async (
+      table: string,
+      extraPatch: Record<string, unknown> = {},
+    ): Promise<number> => {
+      const { data: rows, error: selErr } = await client.from(table).select('*');
+      if (selErr) throw selErr;
+      const activeIds = (rows ?? [])
+        .filter((r) => !(r as { is_void?: boolean | null }).is_void)
+        .map((r) => (r as { id: string }).id);
+      if (activeIds.length === 0) return 0;
+
+      const { error: updErr } = await client
+        .from(table)
+        .update({
+          is_void: true,
+          void_reason: voidReason,
+          voided_at: nowIso,
+          voided_by: user?.id || null,
+          ...extraPatch,
+        })
+        .in('id', activeIds);
+      if (updErr) checkMigrationErr(updErr);
+      return activeIds.length;
+    };
+
+    // 1–4. Void financial ledger tables strictly (NEVER call .delete() on trigger-protected tables)
+    if (targets.courier_settlements) {
+      await voidTableRows('settlement_orders').catch((e) => {
+        checkMigrationErr(e);
+        return 0;
+      });
+      voided.courier_settlements = await voidTableRows('courier_settlements');
+    }
+    if (targets.supplier_payments) {
+      await voidTableRows('supplier_payment_orders').catch((e) => {
+        checkMigrationErr(e);
+        return 0;
+      });
+      voided.supplier_payments = await voidTableRows('supplier_payments');
+    }
+    if (targets.supplier_orders) {
+      voided.supplier_orders = await voidTableRows('supplier_orders', {
+        status: 'cancelled',
+        updated_at: nowIso,
+      });
+    }
+    if (targets.expenses) {
+      voided.expenses = await voidTableRows('expenses');
+    }
+
+    // 5. Orders: void orders referenced by any financial ledger table; delete pure non-financial orders
+    if (targets.orders) {
+      const [{ data: allOrds }, { data: soRefs }, { data: stRefs }, { data: spoRefs }] =
+        await Promise.all([
+          client.from('orders').select('*'),
+          client.from('supplier_orders').select('order_id'),
+          client.from('settlement_orders').select('order_id'),
+          client.from('supplier_payment_orders').select('order_id'),
+        ]);
+
+      const finOrderIds = new Set<string>();
+      (soRefs ?? []).forEach((r) => r.order_id && finOrderIds.add(r.order_id as string));
+      (stRefs ?? []).forEach((r) => r.order_id && finOrderIds.add(r.order_id as string));
+      (spoRefs ?? []).forEach((r) => r.order_id && finOrderIds.add(r.order_id as string));
+
+      const ordsList = (allOrds ?? []) as Array<{ id: string; is_void?: boolean | null }>;
+      const toVoidIds = ordsList
+        .filter((o) => finOrderIds.has(o.id) && !o.is_void)
+        .map((o) => o.id);
+      const toDeleteIds = ordsList.filter((o) => !finOrderIds.has(o.id)).map((o) => o.id);
+
+      if (toVoidIds.length > 0) {
+        const { error: voidOrdErr } = await client
+          .from('orders')
+          .update({
+            is_void: true,
+            void_reason: voidReason,
+            voided_at: nowIso,
+            voided_by: user?.id || null,
+            updated_at: nowIso,
+          })
+          .in('id', toVoidIds);
+        if (voidOrdErr) checkMigrationErr(voidOrdErr);
+      }
+      voided.orders = toVoidIds.length;
+
+      if (toDeleteIds.length > 0) {
+        await client.from('order_status_history').delete().in('order_id', toDeleteIds);
+        await client.from('order_items').delete().in('order_id', toDeleteIds);
+        const { data: delOrds, error: delOrdErr } = await client
+          .from('orders')
+          .delete()
+          .in('id', toDeleteIds)
+          .select('id');
+        if (delOrdErr) throw delOrdErr;
+        deleted.orders = delOrds?.length ?? 0;
+      } else {
+        deleted.orders = 0;
+      }
+    }
+
+    // 6. Customers: delete unreferenced; archive linked to kept/voided orders
+    if (targets.customers) {
+      const [{ data: custRows }, { data: remOrds }] = await Promise.all([
+        client.from('customers').select('*'),
+        client.from('orders').select('customer_id'),
+      ]);
+      const linkedCustIds = new Set(
+        (remOrds ?? []).map((o) => o.customer_id as string | null).filter(Boolean) as string[],
+      );
+      const custList = (custRows ?? []) as Array<{ id: string; is_archived?: boolean | null }>;
+      const delCustIds = custList.filter((c) => !linkedCustIds.has(c.id)).map((c) => c.id);
+      const archCustIds = custList
+        .filter((c) => linkedCustIds.has(c.id) && !c.is_archived)
+        .map((c) => c.id);
+
+      if (delCustIds.length > 0) {
+        const { data: dCust } = await client
+          .from('customers')
+          .delete()
+          .in('id', delCustIds)
+          .select('id');
+        deleted.customers = dCust?.length ?? 0;
+      } else {
+        deleted.customers = 0;
+      }
+      if (archCustIds.length > 0) {
+        const { error: aCustErr } = await client
+          .from('customers')
+          .update({ is_archived: true })
+          .in('id', archCustIds);
+        if (aCustErr) checkMigrationErr(aCustErr);
+        archived.customers = archCustIds.length;
+        archiveReasons.push(
+          adminLang === 'bn'
+            ? `${archCustIds.length} জন কাস্টমার ভয়েড হওয়া আর্থিক অর্ডারের সাথে যুক্ত থাকায় আর্কাইভ করা হয়েছে।`
+            : `${archCustIds.length} customer(s) linked to voided financial orders were archived.`,
+        );
+      }
+    }
+
+    // 7. Reviews, Coupons, Banners
+    const wipeSimple = async (table: string): Promise<number> => {
       const { data, error } = await client
         .from(table)
         .delete()
@@ -820,52 +1167,172 @@ export const AdminDemoDataPage: React.FC = () => {
       return data?.length ?? 0;
     };
 
-    if (targets.courier_settlements) {
-      await wipeTable('settlement_orders').catch(() => 0);
-      summary.courier_settlements = await wipeTable('courier_settlements');
-    }
-    if (targets.supplier_payments) {
-      await wipeTable('supplier_payment_orders').catch(() => 0);
-      summary.supplier_payments = await wipeTable('supplier_payments');
-    }
-    if (targets.supplier_orders) {
-      summary.supplier_orders = await wipeTable('supplier_orders');
-    }
-    if (targets.expenses) {
-      summary.expenses = await wipeTable('expenses');
-    }
-    if (targets.orders) {
-      await wipeTable('order_status_history').catch(() => 0);
-      await wipeTable('order_items').catch(() => 0);
-      summary.orders = await wipeTable('orders');
-    }
-    if (targets.customers) {
-      summary.customers = await wipeTable('customers');
-    }
-    if (targets.reviews) {
-      summary.reviews = await wipeTable('reviews');
-    }
-    if (targets.coupons) {
-      summary.coupons = await wipeTable('coupons');
-    }
-    if (targets.banners) {
-      summary.banners = await wipeTable('banners');
-    }
+    if (targets.reviews) deleted.reviews = await wipeSimple('reviews');
+    if (targets.coupons) deleted.coupons = await wipeSimple('coupons');
+    if (targets.banners) deleted.banners = await wipeSimple('banners');
+
+    // 8. Products, Variants & Images (archive if referenced by remaining order_items)
     if (targets.products) {
-      summary.product_images = await wipeTable('product_images');
-      summary.product_variants = await wipeTable('product_variants');
-      summary.products = await wipeTable('products');
+      const [{ data: prodRows }, { data: itemRefs }] = await Promise.all([
+        client.from('products').select('*'),
+        client.from('order_items').select('product_id'),
+      ]);
+      const linkedProdIds = new Set(
+        (itemRefs ?? []).map((r) => r.product_id as string | null).filter(Boolean) as string[],
+      );
+      const prodList = (prodRows ?? []) as Array<{
+        id: string;
+        is_active?: boolean;
+        is_archived?: boolean | null;
+      }>;
+      const delProdIds = prodList.filter((p) => !linkedProdIds.has(p.id)).map((p) => p.id);
+      const archProdIds = prodList
+        .filter((p) => linkedProdIds.has(p.id) && (p.is_active || !p.is_archived))
+        .map((p) => p.id);
+
+      if (delProdIds.length > 0) {
+        const { data: dImg } = await client
+          .from('product_images')
+          .delete()
+          .in('product_id', delProdIds)
+          .select('id');
+        deleted.product_images = dImg?.length ?? 0;
+        const { data: dVar } = await client
+          .from('product_variants')
+          .delete()
+          .in('product_id', delProdIds)
+          .select('id');
+        deleted.product_variants = dVar?.length ?? 0;
+        const { data: dProd, error: dProdErr } = await client
+          .from('products')
+          .delete()
+          .in('id', delProdIds)
+          .select('id');
+        if (dProdErr) throw dProdErr;
+        deleted.products = dProd?.length ?? 0;
+      } else {
+        deleted.products = 0;
+      }
+
+      if (archProdIds.length > 0) {
+        await client
+          .from('product_variants')
+          .update({ is_active: false })
+          .in('product_id', archProdIds);
+        const { error: aProdErr } = await client
+          .from('products')
+          .update({ is_active: false, is_archived: true, updated_at: nowIso })
+          .in('id', archProdIds);
+        if (aProdErr) checkMigrationErr(aProdErr);
+        archived.products = archProdIds.length;
+        archiveReasons.push(
+          adminLang === 'bn'
+            ? `${archProdIds.length}টি পণ্য ভয়েড হওয়া আর্থিক অর্ডারের সাথে যুক্ত থাকায় ডিলিট না করে আর্কাইভ করা হয়েছে।`
+            : `${archProdIds.length} product(s) linked to voided financial orders were archived instead of deleted.`,
+        );
+      }
     }
+
+    // 9–11. Categories, Brands, Suppliers (delete unused, archive linked)
+    const [{ data: remProds }, { data: remSupOrds }, { data: remSupPays }] = await Promise.all([
+      client.from('products').select('category_id, brand_id, supplier_id'),
+      client.from('supplier_orders').select('supplier_id'),
+      client.from('supplier_payments').select('supplier_id'),
+    ]);
+
     if (targets.categories) {
       await client.from('categories').update({ parent_id: null }).not('parent_id', 'is', null);
-      summary.categories = await wipeTable('categories');
+      const usedCatIds = new Set(
+        (remProds ?? []).map((p) => p.category_id as string | null).filter(Boolean) as string[],
+      );
+      const { data: catRows } = await client.from('categories').select('*');
+      const catList = (catRows ?? []) as Array<{
+        id: string;
+        is_active?: boolean;
+        is_archived?: boolean | null;
+      }>;
+      const delCatIds = catList.filter((c) => !usedCatIds.has(c.id)).map((c) => c.id);
+      const archCatIds = catList
+        .filter((c) => usedCatIds.has(c.id) && (c.is_active || !c.is_archived))
+        .map((c) => c.id);
+
+      if (delCatIds.length > 0) {
+        const { data: dCat } = await client.from('categories').delete().in('id', delCatIds).select('id');
+        deleted.categories = dCat?.length ?? 0;
+      }
+      if (archCatIds.length > 0) {
+        const { error: aCatErr } = await client
+          .from('categories')
+          .update({ is_active: false, is_archived: true })
+          .in('id', archCatIds);
+        if (aCatErr) checkMigrationErr(aCatErr);
+        archived.categories = archCatIds.length;
+      }
     }
+
     if (targets.brands) {
-      summary.brands = await wipeTable('brands');
+      const usedBrandIds = new Set(
+        (remProds ?? []).map((p) => p.brand_id as string | null).filter(Boolean) as string[],
+      );
+      const { data: brandRows } = await client.from('brands').select('*');
+      const brandList = (brandRows ?? []) as Array<{
+        id: string;
+        is_active?: boolean;
+        is_archived?: boolean | null;
+      }>;
+      const delBrandIds = brandList.filter((b) => !usedBrandIds.has(b.id)).map((b) => b.id);
+      const archBrandIds = brandList
+        .filter((b) => usedBrandIds.has(b.id) && (b.is_active || !b.is_archived))
+        .map((b) => b.id);
+
+      if (delBrandIds.length > 0) {
+        const { data: dBr } = await client.from('brands').delete().in('id', delBrandIds).select('id');
+        deleted.brands = dBr?.length ?? 0;
+      }
+      if (archBrandIds.length > 0) {
+        const { error: aBrErr } = await client
+          .from('brands')
+          .update({ is_active: false, is_archived: true })
+          .in('id', archBrandIds);
+        if (aBrErr) checkMigrationErr(aBrErr);
+        archived.brands = archBrandIds.length;
+      }
     }
+
     if (targets.suppliers) {
-      await client.from('products').update({ supplier_id: null }).not('supplier_id', 'is', null);
-      summary.suppliers = await wipeTable('suppliers');
+      const usedSupIds = new Set<string>();
+      (remProds ?? []).forEach((p) => p.supplier_id && usedSupIds.add(p.supplier_id as string));
+      (remSupOrds ?? []).forEach((s) => s.supplier_id && usedSupIds.add(s.supplier_id as string));
+      (remSupPays ?? []).forEach((s) => s.supplier_id && usedSupIds.add(s.supplier_id as string));
+
+      const { data: supRows } = await client.from('suppliers').select('*');
+      const supList = (supRows ?? []) as Array<{
+        id: string;
+        is_active?: boolean;
+        is_archived?: boolean | null;
+      }>;
+      const delSupIds = supList.filter((s) => !usedSupIds.has(s.id)).map((s) => s.id);
+      const archSupIds = supList
+        .filter((s) => usedSupIds.has(s.id) && (s.is_active || !s.is_archived))
+        .map((s) => s.id);
+
+      if (delSupIds.length > 0) {
+        const { data: dSup } = await client.from('suppliers').delete().in('id', delSupIds).select('id');
+        deleted.suppliers = dSup?.length ?? 0;
+      }
+      if (archSupIds.length > 0) {
+        const { error: aSupErr } = await client
+          .from('suppliers')
+          .update({ is_active: false, is_archived: true })
+          .in('id', archSupIds);
+        if (aSupErr) checkMigrationErr(aSupErr);
+        archived.suppliers = archSupIds.length;
+        archiveReasons.push(
+          adminLang === 'bn'
+            ? `${archSupIds.length} জন সাপ্লায়ার ভয়েড হওয়া লেজার বা পণ্যের সাথে যুক্ত থাকায় ডিলিট না করে আর্কাইভ করা হয়েছে।`
+            : `${archSupIds.length} supplier(s) linked to voided ledger entries or archived products were archived.`,
+        );
+      }
     }
 
     const { error: settingsErr } = await client
@@ -873,18 +1340,18 @@ export const AdminDemoDataPage: React.FC = () => {
       .update({
         show_demo_data: false,
         ...(hasPurgeColumn ? { demo_data_purged: true } : {}),
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       })
       .eq('id', 1);
 
     if (settingsErr && isMissingColumnError(settingsErr, 'demo_data_purged')) {
       await client
         .from('settings')
-        .update({ show_demo_data: false, updated_at: new Date().toISOString() })
+        .update({ show_demo_data: false, updated_at: nowIso })
         .eq('id', 1);
     }
 
-    return summary;
+    return { deleted, voided, archived, archiveReasons };
   };
 
   const handleConfirmFactoryReset = async () => {
@@ -897,22 +1364,40 @@ export const AdminDemoDataPage: React.FC = () => {
 
     setBusyMode('factory_reset');
     setLastResult(null);
+    setLastResetBreakdown(null);
 
     try {
-      let deletedSummary: Record<string, number> = {};
+      let breakdown: FactoryResetBreakdown = {
+        deleted: {},
+        voided: {},
+        archived: {},
+        archiveReasons: [],
+      };
       const { data: rpcData, error: rpcErr } = await supabase.rpc('factory_reset_data', {
         p_targets: resetTargets,
       });
 
       if (rpcErr) {
         if (isRpcMissingError(rpcErr, 'factory_reset_data')) {
-          deletedSummary = await runClientFactoryResetFallback(resetTargets);
+          breakdown = await runClientFactoryResetFallback(resetTargets);
         } else {
           throw rpcErr;
         }
       } else {
-        const parsed = (rpcData ?? {}) as { deleted?: Record<string, number> };
-        deletedSummary = parsed.deleted ?? {};
+        const parsed = (rpcData ?? {}) as {
+          deleted?: Record<string, number>;
+          voided?: Record<string, number>;
+          archived?: Record<string, number>;
+          archive_reasons?: Array<{ reason_bn?: string; reason_en?: string }>;
+        };
+        breakdown = {
+          deleted: parsed.deleted ?? {},
+          voided: parsed.voided ?? {},
+          archived: parsed.archived ?? {},
+          archiveReasons: (parsed.archive_reasons ?? [])
+            .map((r) => (adminLang === 'bn' ? r.reason_bn : r.reason_en) || '')
+            .filter(Boolean),
+        };
       }
 
       if (typeof window !== 'undefined') {
@@ -931,14 +1416,20 @@ export const AdminDemoDataPage: React.FC = () => {
       await loadCounts();
       await logActivity('FACTORY_RESET', 'settings', '1', {
         targets: resetTargets,
-        deleted: deletedSummary,
+        deleted: breakdown.deleted,
+        voided: breakdown.voided,
+        archived: breakdown.archived,
       });
 
-      const totalDeleted = Object.values(deletedSummary).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const totalDeleted = Object.values(breakdown.deleted).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const totalVoided = Object.values(breakdown.voided).reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const totalArchived = Object.values(breakdown.archived).reduce((acc, n) => acc + (Number(n) || 0), 0);
+
+      setLastResetBreakdown(breakdown);
       const summaryMsg =
         adminLang === 'bn'
-          ? `ফ্যাক্টরি রিসেট সম্পন্ন হয়েছে — মোট ${totalDeleted}টি নির্বাচিত রেকর্ড মুছে ফেলা হয়েছে। স্টোর সেটিংস, অ্যাডমিন অ্যাকাউন্ট ও নীতিমালা পেজগুলো সম্পূর্ণ অক্ষত আছে। এখন থেকে রিয়েল পণ্য ও তথ্য যোগ করতে পারবেন।`
-          : `Factory reset completed — ${totalDeleted} selected records permanently deleted. Admin accounts, store settings, and policy pages remain intact. Ready for real store data.`;
+          ? `ফ্যাক্টরি রিসেট সম্পন্ন — ডিলিট: ${totalDeleted}টি, ভয়েড: ${totalVoided}টি, আর্কাইভ: ${totalArchived}টি। সব ড্যাশবোর্ড, রিপোর্ট ও লেজার পরিষ্কার হয়েছে এবং সেটিংস ও অ্যাডমিন অ্যাকাউন্ট সম্পূর্ণ অক্ষত আছে।`
+          : `Factory reset completed — Deleted: ${totalDeleted}, Voided: ${totalVoided}, Archived: ${totalArchived}. Dashboards & ledgers are reset while settings & admin accounts remain intact.`;
       setLastResult(summaryMsg);
       showToast({
         type: 'success',
@@ -946,10 +1437,11 @@ export const AdminDemoDataPage: React.FC = () => {
         description: summaryMsg,
       });
     } catch (err: unknown) {
+      const friendlyMsg = mapFactoryResetErrorMessage(err, at);
       showToast({
         type: 'error',
-        title: adminLang === 'bn' ? 'ফ্যাক্টরি রিসেট ব্যর্থ হয়েছে' : 'Factory Reset Failed',
-        description: (err as Error)?.message,
+        title: at('demoData.factoryResetErrorTitle'),
+        description: friendlyMsg,
       });
     } finally {
       setBusyMode(null);
@@ -1013,55 +1505,178 @@ export const AdminDemoDataPage: React.FC = () => {
     { label: at('nav.banners'), count: counts?.demoBanners ?? 0 },
   ];
 
+  // Live preview of Delete vs Void vs Archive per entity based on current DB relationships & selection
+  const factoryPreview = React.useMemo(() => {
+    const finOrderIds = new Set<string>();
+    snapshot.supplierOrders.forEach((so) => so.order_id && finOrderIds.add(so.order_id));
+    snapshot.settlementOrders.forEach((st) => st.order_id && finOrderIds.add(st.order_id));
+    snapshot.supplierPaymentOrders.forEach((spo) => spo.order_id && finOrderIds.add(spo.order_id));
+
+    const activeOrders = snapshot.orders.filter((o) => !o.is_void);
+    const activeFinOrders = activeOrders.filter((o) => finOrderIds.has(o.id)).length;
+    const activeNonFinOrders = activeOrders.length - activeFinOrders;
+
+    const keptOrderIds = new Set(
+      snapshot.orders
+        .filter((o) => !resetTargets.orders || finOrderIds.has(o.id))
+        .map((o) => o.id),
+    );
+    const linkedProdIds = new Set(
+      snapshot.orderItems
+        .filter((oi) => keptOrderIds.has(oi.order_id) && oi.product_id)
+        .map((oi) => oi.product_id as string),
+    );
+
+    const activeProducts = snapshot.products;
+    const archiveProducts = resetTargets.products
+      ? activeProducts.filter((p) => linkedProdIds.has(p.id)).length
+      : activeProducts.length;
+    const deleteProducts = resetTargets.products ? activeProducts.length - archiveProducts : 0;
+
+    const keptProducts = activeProducts.filter((p) => !resetTargets.products || linkedProdIds.has(p.id));
+    const keptCatIds = new Set(keptProducts.map((p) => p.category_id).filter(Boolean) as string[]);
+    const keptBrandIds = new Set(keptProducts.map((p) => p.brand_id).filter(Boolean) as string[]);
+
+    const linkedSupIds = new Set<string>();
+    keptProducts.forEach((p) => p.supplier_id && linkedSupIds.add(p.supplier_id));
+    snapshot.supplierOrders.forEach((so) => so.supplier_id && linkedSupIds.add(so.supplier_id));
+    snapshot.supplierPayments.forEach((sp) => sp.supplier_id && linkedSupIds.add(sp.supplier_id));
+
+    const archiveCats = snapshot.categories.filter((c) => keptCatIds.has(c.id)).length;
+    const deleteCats = snapshot.categories.length - archiveCats;
+
+    const archiveBrands = snapshot.brands.filter((b) => keptBrandIds.has(b.id)).length;
+    const deleteBrands = snapshot.brands.length - archiveBrands;
+
+    const archiveSups = snapshot.suppliers.filter((s) => linkedSupIds.has(s.id)).length;
+    const deleteSups = snapshot.suppliers.length - archiveSups;
+
+    const keptCustIds = new Set(
+      snapshot.orders
+        .filter((o) => keptOrderIds.has(o.id) && o.customer_id)
+        .map((o) => o.customer_id as string),
+    );
+    const archiveCusts = snapshot.customers.filter((c) => keptCustIds.has(c.id)).length;
+    const deleteCusts = snapshot.customers.length - archiveCusts;
+
+    const activeSupOrders = snapshot.supplierOrders.filter((r) => !r.is_void).length;
+    const activeSettlements = snapshot.settlements.filter((r) => !r.is_void).length;
+    const activeSupPays = snapshot.supplierPayments.filter((r) => !r.is_void).length;
+    const activeExpenses = snapshot.expenses.filter((r) => !r.is_void).length;
+
+    const map: Record<FactoryResetTargetKey, TargetPreviewCounts> = {
+      products: {
+        deleteCount: deleteProducts,
+        voidCount: 0,
+        archiveCount: resetTargets.products ? archiveProducts : 0,
+      },
+      categories: { deleteCount: deleteCats, voidCount: 0, archiveCount: archiveCats },
+      brands: { deleteCount: deleteBrands, voidCount: 0, archiveCount: archiveBrands },
+      suppliers: { deleteCount: deleteSups, voidCount: 0, archiveCount: archiveSups },
+      coupons: { deleteCount: snapshot.couponsCount, voidCount: 0, archiveCount: 0 },
+      reviews: { deleteCount: snapshot.reviewsCount, voidCount: 0, archiveCount: 0 },
+      banners: { deleteCount: snapshot.bannersCount, voidCount: 0, archiveCount: 0 },
+      orders: { deleteCount: activeNonFinOrders, voidCount: activeFinOrders, archiveCount: 0 },
+      customers: { deleteCount: deleteCusts, voidCount: 0, archiveCount: archiveCusts },
+      supplier_orders: { deleteCount: 0, voidCount: activeSupOrders, archiveCount: 0 },
+      courier_settlements: { deleteCount: 0, voidCount: activeSettlements, archiveCount: 0 },
+      supplier_payments: { deleteCount: 0, voidCount: activeSupPays, archiveCount: 0 },
+      expenses: { deleteCount: 0, voidCount: activeExpenses, archiveCount: 0 },
+    };
+    return map;
+  }, [snapshot, resetTargets.products, resetTargets.orders]);
+
   const factoryResetChecklist: Array<{
     key: FactoryResetTargetKey;
     label: string;
-    count: number;
+    mode: 'delete' | 'void' | 'archive_or_delete' | 'mixed_order';
+    preview: TargetPreviewCounts;
     subCountLabel?: string;
   }> = [
     {
       key: 'products',
       label: at('demoData.factoryResetProductsLabel'),
-      count: allCounts.products,
+      mode: 'archive_or_delete',
+      preview: factoryPreview.products,
       subCountLabel:
         adminLang === 'bn'
-          ? `${allCounts.variants} ভ্যারিয়েন্ট, ${allCounts.images} ছবি`
-          : `${allCounts.variants} variants, ${allCounts.images} images`,
+          ? `${snapshot.variantsCount} ভ্যারিয়েন্ট, ${snapshot.imagesCount} ছবি`
+          : `${snapshot.variantsCount} variants, ${snapshot.imagesCount} images`,
     },
-    { key: 'categories', label: at('nav.categories'), count: allCounts.categories },
-    { key: 'brands', label: at('nav.brands'), count: allCounts.brands },
-    { key: 'suppliers', label: at('demoData.suppliersLabel'), count: allCounts.suppliers },
-    { key: 'coupons', label: at('demoData.couponsLabel'), count: allCounts.coupons },
-    { key: 'reviews', label: at('demoData.reviewsLabel'), count: allCounts.reviews },
-    { key: 'banners', label: at('nav.banners'), count: allCounts.banners },
-    { key: 'orders', label: at('demoData.factoryResetOrdersLabel'), count: allCounts.orders },
+    {
+      key: 'categories',
+      label: at('nav.categories'),
+      mode: 'archive_or_delete',
+      preview: factoryPreview.categories,
+    },
+    {
+      key: 'brands',
+      label: at('nav.brands'),
+      mode: 'archive_or_delete',
+      preview: factoryPreview.brands,
+    },
+    {
+      key: 'suppliers',
+      label: at('demoData.suppliersLabel'),
+      mode: 'archive_or_delete',
+      preview: factoryPreview.suppliers,
+    },
+    { key: 'coupons', label: at('demoData.couponsLabel'), mode: 'delete', preview: factoryPreview.coupons },
+    { key: 'reviews', label: at('demoData.reviewsLabel'), mode: 'delete', preview: factoryPreview.reviews },
+    { key: 'banners', label: at('nav.banners'), mode: 'delete', preview: factoryPreview.banners },
+    {
+      key: 'orders',
+      label: at('demoData.factoryResetOrdersLabel'),
+      mode: 'mixed_order',
+      preview: factoryPreview.orders,
+    },
     {
       key: 'customers',
       label: at('demoData.factoryResetCustomersLabel'),
-      count: allCounts.customers,
+      mode: 'archive_or_delete',
+      preview: factoryPreview.customers,
     },
     {
       key: 'supplier_orders',
       label: at('demoData.factoryResetSupOrdersLabel'),
-      count: allCounts.supplier_orders,
+      mode: 'void',
+      preview: factoryPreview.supplier_orders,
     },
     {
       key: 'courier_settlements',
       label: at('demoData.factoryResetSettlementsLabel'),
-      count: allCounts.courier_settlements,
+      mode: 'void',
+      preview: factoryPreview.courier_settlements,
     },
     {
       key: 'supplier_payments',
       label: at('demoData.factoryResetSupPayLabel'),
-      count: allCounts.supplier_payments,
+      mode: 'void',
+      preview: factoryPreview.supplier_payments,
     },
-    { key: 'expenses', label: at('demoData.factoryResetExpensesLabel'), count: allCounts.expenses },
+    {
+      key: 'expenses',
+      label: at('demoData.factoryResetExpensesLabel'),
+      mode: 'void',
+      preview: factoryPreview.expenses,
+    },
   ];
 
-  const totalFactoryRecords = factoryResetChecklist.reduce((acc, item) => acc + item.count, 0);
-  const selectedResetRecords = factoryResetChecklist
+  const totalFactoryRecords = factoryResetChecklist.reduce(
+    (acc, item) =>
+      acc + item.preview.deleteCount + item.preview.voidCount + item.preview.archiveCount,
+    0,
+  );
+  const selectedTotals = factoryResetChecklist
     .filter((item) => resetTargets[item.key])
-    .reduce((acc, item) => acc + item.count, 0);
+    .reduce(
+      (acc, item) => ({
+        del: acc.del + item.preview.deleteCount,
+        voided: acc.voided + item.preview.voidCount,
+        arch: acc.arch + item.preview.archiveCount,
+      }),
+      { del: 0, voided: 0, arch: 0 },
+    );
 
   return (
     <div className="space-y-6 pb-16">
@@ -1195,9 +1810,39 @@ export const AdminDemoDataPage: React.FC = () => {
       {lastResult && (
         <div className="flex items-start gap-3 rounded-2xl border border-[#16A34A]/30 dark:border-emerald-500/30 bg-[#16A34A]/10 dark:bg-emerald-500/15 p-4 text-sm text-[#0F1A2C] dark:text-slate-100">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A] dark:text-emerald-400" />
-          <div>
-            <p className="font-semibold">{at('demoData.successTitle')}</p>
-            <p className="mt-0.5 text-xs text-[#5B6577] dark:text-slate-300">{lastResult}</p>
+          <div className="space-y-2">
+            <div>
+              <p className="font-semibold">{at('demoData.successTitle')}</p>
+              <p className="mt-0.5 text-xs text-[#5B6577] dark:text-slate-300">{lastResult}</p>
+            </div>
+            {lastResetBreakdown && (
+              <div className="space-y-1.5 text-xs">
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-lg bg-red-100/80 dark:bg-rose-500/20 px-2.5 py-1 font-bold text-[#B91C1C] dark:text-rose-300 tabular-nums">
+                    {at('demoData.previewDeleteCount', {
+                      count: Object.values(lastResetBreakdown.deleted).reduce((a, b) => a + (Number(b) || 0), 0),
+                    })}
+                  </span>
+                  <span className="rounded-lg bg-amber-100/80 dark:bg-amber-500/20 px-2.5 py-1 font-bold text-amber-800 dark:text-amber-300 tabular-nums">
+                    {at('demoData.previewVoidCount', {
+                      count: Object.values(lastResetBreakdown.voided).reduce((a, b) => a + (Number(b) || 0), 0),
+                    })}
+                  </span>
+                  <span className="rounded-lg bg-slate-200/80 dark:bg-slate-700/60 px-2.5 py-1 font-bold text-[#0F1A2C] dark:text-slate-200 tabular-nums">
+                    {at('demoData.previewArchiveCount', {
+                      count: Object.values(lastResetBreakdown.archived).reduce((a, b) => a + (Number(b) || 0), 0),
+                    })}
+                  </span>
+                </div>
+                {lastResetBreakdown.archiveReasons.length > 0 && (
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[#5B6577] dark:text-slate-300">
+                    {lastResetBreakdown.archiveReasons.map((reason, idx) => (
+                      <li key={idx}>{reason}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1466,6 +2111,12 @@ export const AdminDemoDataPage: React.FC = () => {
             <p>{at('demoData.protectedNotice')}</p>
           </div>
 
+          {/* Financial Audit Void Notice */}
+          <div className="flex items-start gap-3 rounded-xl border border-amber-300/70 dark:border-amber-500/35 bg-amber-50/80 dark:bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p>{at('demoData.voidNoticeBanner')}</p>
+          </div>
+
           {/* Granular Table Selection Checklist */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1507,42 +2158,86 @@ export const AdminDemoDataPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="max-h-60 overflow-y-auto rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] divide-y divide-[#E1E4EA]/70 dark:divide-[#23334F]">
+            <div className="max-h-64 overflow-y-auto rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] divide-y divide-[#E1E4EA]/70 dark:divide-[#23334F]">
               {factoryResetChecklist.map((item) => {
                 const checked = resetTargets[item.key];
+                const { deleteCount, voidCount, archiveCount } = item.preview;
                 return (
                   <label
                     key={item.key}
-                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs hover:bg-white dark:hover:bg-[#131E33] transition-colors cursor-pointer"
+                    className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between px-3.5 py-2.5 text-xs hover:bg-white dark:hover:bg-[#131E33] transition-colors cursor-pointer"
                   >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex items-start sm:items-center gap-2.5 min-w-0">
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={(e) =>
                           setResetTargets((prev) => ({ ...prev, [item.key]: e.target.checked }))
                         }
-                        className="h-4 w-4 rounded border-gray-300 text-[#DC2626] focus:ring-[#DC2626]"
+                        className="mt-0.5 sm:mt-0 h-4 w-4 shrink-0 rounded border-gray-300 text-[#DC2626] focus:ring-[#DC2626]"
                       />
-                      <span className="truncate font-semibold text-[#0F1A2C] dark:text-slate-100">
-                        {item.label}
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-[#0F1A2C] dark:text-slate-100">
+                          {item.label}
+                        </span>
+                        <span className="block text-[10px] text-[#5B6577] dark:text-slate-400">
+                          {item.mode === 'void'
+                            ? at('demoData.actionBadgeVoid')
+                            : item.mode === 'mixed_order'
+                              ? voidCount > 0
+                                ? at('demoData.actionBadgeVoid')
+                                : at('demoData.actionBadgeDelete')
+                              : item.mode === 'archive_or_delete' && archiveCount > 0
+                                ? at('demoData.actionBadgeArchive')
+                                : at('demoData.actionBadgeDelete')}
+                          {item.subCountLabel ? ` · ${item.subCountLabel}` : ''}
+                        </span>
                       </span>
-                      {item.subCountLabel && (
-                        <span className="hidden sm:inline text-[11px] text-[#64748B] dark:text-slate-400">
-                          ({item.subCountLabel})
+                    </span>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pl-6 sm:pl-0 shrink-0">
+                      {deleteCount > 0 && (
+                        <span
+                          className={cn(
+                            'rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                            checked
+                              ? 'bg-red-100 text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300'
+                              : 'bg-gray-100 text-[#5B6577] dark:bg-[#182640] dark:text-slate-400',
+                          )}
+                        >
+                          {at('demoData.previewDeleteCount', { count: deleteCount })}
                         </span>
                       )}
-                    </span>
-                    <span
-                      className={cn(
-                        'shrink-0 rounded-md px-2 py-0.5 font-bold tabular-nums',
-                        checked && item.count > 0
-                          ? 'bg-red-100 text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300'
-                          : 'bg-gray-100 text-[#5B6577] dark:bg-[#182640] dark:text-slate-400',
+                      {voidCount > 0 && (
+                        <span
+                          className={cn(
+                            'rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                            checked
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                              : 'bg-gray-100 text-[#5B6577] dark:bg-[#182640] dark:text-slate-400',
+                          )}
+                        >
+                          {at('demoData.previewVoidCount', { count: voidCount })}
+                        </span>
                       )}
-                    >
-                      {item.count}
-                    </span>
+                      {archiveCount > 0 && (
+                        <span
+                          className={cn(
+                            'rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                            checked
+                              ? 'bg-slate-200 text-[#0F1A2C] dark:bg-slate-700/70 dark:text-slate-200'
+                              : 'bg-gray-100 text-[#5B6577] dark:bg-[#182640] dark:text-slate-400',
+                          )}
+                        >
+                          {at('demoData.previewArchiveCount', { count: archiveCount })}
+                        </span>
+                      )}
+                      {deleteCount === 0 && voidCount === 0 && archiveCount === 0 && (
+                        <span className="rounded-md bg-gray-100 dark:bg-[#182640] px-2 py-0.5 text-[11px] font-bold text-[#5B6577] dark:text-slate-400 tabular-nums">
+                          0
+                        </span>
+                      )}
+                    </div>
                   </label>
                 );
               })}
@@ -1602,9 +2297,9 @@ export const AdminDemoDataPage: React.FC = () => {
           {/* Footer Actions */}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between pt-2 border-t border-[#E1E4EA] dark:border-[#23334F]">
             <span className="text-[11px] font-semibold text-[#5B6577] dark:text-slate-400 tabular-nums">
-              {adminLang === 'bn'
-                ? `মুছে ফেলার জন্য নির্বাচিত: ${selectedResetRecords}টি রেকর্ড`
-                : `Selected for deletion: ${selectedResetRecords} records`}
+              {at('demoData.previewDeleteCount', { count: selectedTotals.del })} ·{' '}
+              {at('demoData.previewVoidCount', { count: selectedTotals.voided })} ·{' '}
+              {at('demoData.previewArchiveCount', { count: selectedTotals.arch })}
             </span>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button

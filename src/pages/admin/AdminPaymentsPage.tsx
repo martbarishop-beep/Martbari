@@ -75,8 +75,9 @@ export const AdminPaymentsPage: React.FC = () => {
   const [payIsTest, setPayIsTest] = useState(false);
   const [savingPayment, setSavingPayment] = useState(false);
 
-  // 3. Ledger filter
+  // 3. Ledger filter & voided visibility
   const [searchQuery, setSearchQuery] = useState('');
+  const [showVoidedVouchers, setShowVoidedVouchers] = useState(false);
 
   // Void Modal
   const [voidModal, setVoidModal] = useState<{
@@ -162,6 +163,7 @@ export const AdminPaymentsPage: React.FC = () => {
     return orders
       .filter(
         (o) =>
+          !o.is_void &&
           o.status === 'delivered' &&
           o.payment_method === 'cod' &&
           o.payment_status !== 'paid' &&
@@ -254,7 +256,7 @@ export const AdminPaymentsPage: React.FC = () => {
       })
       .filter(({ so, ord, remaining }) => {
         if (remaining <= 0) return false;
-        if (!ord) return false;
+        if (!ord || ord.is_void) return false;
         if (ord.status === 'cancelled' || ord.status === 'rejected') return false;
         if (includeAdvanceOrders) return true;
         return ord.status === 'delivered' || ord.status === 'courier_paid';
@@ -752,9 +754,20 @@ export const AdminPaymentsPage: React.FC = () => {
     }
   };
 
+  const visibleSettlements = useMemo(
+    () => courierSettlements.filter((cs) => showVoidedVouchers || !cs.is_void),
+    [courierSettlements, showVoidedVouchers],
+  );
+
+  const visibleSupplierPayments = useMemo(
+    () => supplierPayments.filter((sp) => showVoidedVouchers || !sp.is_void),
+    [supplierPayments, showVoidedVouchers],
+  );
+
   const ledgerFilteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((o) => {
+      if (!showVoidedVouchers && o.is_void) return false;
       if (!q) return true;
       return (
         o.order_number.toLowerCase().includes(q) ||
@@ -762,7 +775,7 @@ export const AdminPaymentsPage: React.FC = () => {
         o.phone.toLowerCase().includes(q)
       );
     });
-  }, [orders, searchQuery]);
+  }, [orders, searchQuery, showVoidedVouchers]);
 
   const handleExportCsv = () => {
     const rows = ledgerFilteredOrders.map((o) => ({
@@ -869,7 +882,11 @@ export const AdminPaymentsPage: React.FC = () => {
           [
             { id: 'courier', label: at('payments.tabCourier'), badge: receivableOrders.length },
             { id: 'supplier', label: at('payments.tabSupplier'), badge: supplierDueRows.length },
-            { id: 'ledger', label: at('payments.tabLedger'), badge: orders.length },
+            {
+              id: 'ledger',
+              label: at('payments.tabLedger'),
+              badge: orders.filter((o) => showVoidedVouchers || !o.is_void).length,
+            },
           ] as const
         ).map((tab) => (
           <button
@@ -1144,12 +1161,21 @@ export const AdminPaymentsPage: React.FC = () => {
 
           {/* Settlement Vouchers History */}
           <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
-            <div className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
               <h3 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {adminLang === 'bn' ? 'কুরিয়ার সেটেলমেন্ট ভাউচার ইতিহাস' : 'Settlement Voucher History'}
               </h3>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showVoidedVouchers}
+                  onChange={(e) => setShowVoidedVouchers(e.target.checked)}
+                  className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                />
+                <span>{at('common.showVoided')}</span>
+              </label>
             </div>
-            {courierSettlements.length === 0 ? (
+            {visibleSettlements.length === 0 ? (
               <div className="py-10 text-center text-xs text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
             ) : (
               <div className="overflow-x-auto admin-scrollbar">
@@ -1166,13 +1192,16 @@ export const AdminPaymentsPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
-                    {courierSettlements.map((cs) => (
+                    {visibleSettlements.map((cs) => (
                       <tr key={cs.id} className={cs.is_void ? 'bg-gray-50 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'}>
                         <td className="p-3 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
                           {cs.voucher_no}
                           {cs.is_void && (
-                            <span className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300">
-                              VOID
+                            <span
+                              title={cs.void_reason || undefined}
+                              className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300"
+                            >
+                              {at('common.voidedBadge')}
                             </span>
                           )}
                           {cs.is_test && (
@@ -1292,11 +1321,13 @@ export const AdminPaymentsPage: React.FC = () => {
                   <option value="">
                     {adminLang === 'bn' ? 'সাপ্লায়ার নির্বাচন করুন...' : 'Select Supplier...'}
                   </option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
+                  {suppliers
+                    .filter((s) => !s.is_archived || s.id === selectedSupplierId)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>
@@ -1482,12 +1513,21 @@ export const AdminPaymentsPage: React.FC = () => {
 
           {/* Supplier Payment Voucher History */}
           <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
-            <div className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
               <h3 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {adminLang === 'bn' ? 'সাপ্লায়ার পেমেন্ট ভাউচার ইতিহাস' : 'Supplier Payment Voucher History'}
               </h3>
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showVoidedVouchers}
+                  onChange={(e) => setShowVoidedVouchers(e.target.checked)}
+                  className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                />
+                <span>{at('common.showVoided')}</span>
+              </label>
             </div>
-            {supplierPayments.length === 0 ? (
+            {visibleSupplierPayments.length === 0 ? (
               <div className="py-10 text-center text-xs text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
             ) : (
               <div className="overflow-x-auto admin-scrollbar">
@@ -1502,13 +1542,16 @@ export const AdminPaymentsPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
-                    {supplierPayments.map((sp) => (
+                    {visibleSupplierPayments.map((sp) => (
                       <tr key={sp.id} className={sp.is_void ? 'bg-gray-50 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'}>
                         <td className="p-3 font-mono font-bold text-[#0F1A2C] dark:text-slate-100">
                           {sp.voucher_no}
                           {sp.is_void && (
-                            <span className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300">
-                              VOID
+                            <span
+                              title={sp.void_reason || undefined}
+                              className="ml-1.5 rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300"
+                            >
+                              {at('common.voidedBadge')}
                             </span>
                           )}
                           {sp.is_test && (
@@ -1568,15 +1611,26 @@ export const AdminPaymentsPage: React.FC = () => {
               <FileSpreadsheet className="h-4 w-4 text-[#F47125]" />
               {at('payments.tabLedger')} ({ledgerFilteredOrders.length})
             </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-500" />
-              <Input
-                type="text"
-                placeholder={at('common.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-9 text-xs"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showVoidedVouchers}
+                  onChange={(e) => setShowVoidedVouchers(e.target.checked)}
+                  className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                />
+                <span>{at('common.showVoided')}</span>
+              </label>
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-500" />
+                <Input
+                  type="text"
+                  placeholder={at('common.search')}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
             </div>
           </div>
 
@@ -1595,14 +1649,27 @@ export const AdminPaymentsPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                   {ledgerFilteredOrders.slice(0, 100).map((ord) => (
-                    <tr key={ord.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
+                    <tr
+                      key={ord.id}
+                      className={ord.is_void ? 'bg-gray-50 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors'}
+                    >
                       <td className="p-3 font-mono">
-                        <Link
-                          to={`/admin/orders/${ord.id}`}
-                          className="font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
-                        >
-                          {ord.order_number}
-                        </Link>
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            to={`/admin/orders/${ord.id}`}
+                            className="font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
+                          >
+                            {ord.order_number}
+                          </Link>
+                          {ord.is_void && (
+                            <span
+                              title={ord.void_reason || undefined}
+                              className="rounded bg-rose-100 dark:bg-rose-500/20 px-1.5 py-0.5 text-[9px] font-bold text-rose-700 dark:text-rose-300"
+                            >
+                              {at('common.voidedBadge')}
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[10px] text-[#5B6577] dark:text-slate-400">
                           {formatAdminDate(ord.created_at)}
                         </div>

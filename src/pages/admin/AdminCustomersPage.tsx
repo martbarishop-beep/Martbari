@@ -30,6 +30,7 @@ export const AdminCustomersPage: React.FC = () => {
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'blocked'>('all');
+  const [showArchived, setShowArchived] = useState(false);
 
   const fetchCustomers = async () => {
     if (!supabase) return;
@@ -55,6 +56,7 @@ export const AdminCustomersPage: React.FC = () => {
 
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
+      if (!showArchived && c.is_archived) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchName = c.name.toLowerCase().includes(q);
@@ -68,12 +70,16 @@ export const AdminCustomersPage: React.FC = () => {
 
       return true;
     });
-  }, [customers, searchQuery, statusFilter]);
+  }, [customers, showArchived, searchQuery, statusFilter]);
 
-  // Metrics
-  const totalCustomers = customers.length;
-  const repeatCustomers = customers.filter((c) => c.total_orders > 1).length;
-  const blockedCount = customers.filter((c) => c.is_blocked).length;
+  // Metrics (excluding archived customers)
+  const activeCustomerList = useMemo(
+    () => customers.filter((c) => !c.is_archived),
+    [customers],
+  );
+  const totalCustomers = activeCustomerList.length;
+  const repeatCustomers = activeCustomerList.filter((c) => c.total_orders > 1).length;
+  const blockedCount = activeCustomerList.filter((c) => c.is_blocked).length;
 
   const handleExportCsv = () => {
     const rows = filteredCustomers.map((c) => ({
@@ -151,7 +157,7 @@ export const AdminCustomersPage: React.FC = () => {
             />
           </div>
 
-          <div>
+          <div className="flex items-center gap-2">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
@@ -161,6 +167,15 @@ export const AdminCustomersPage: React.FC = () => {
               <option value="active">{at('customers.filterActive')}</option>
               <option value="blocked">{at('customers.filterBlocked')}</option>
             </select>
+            <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => setShowArchived(e.target.checked)}
+                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              />
+              <span>{at('common.showArchived')}</span>
+            </label>
           </div>
         </div>
       </div>
@@ -189,7 +204,12 @@ export const AdminCustomersPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredCustomers.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
+                  <tr
+                    key={c.id}
+                    className={`hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors ${
+                      c.is_archived ? 'opacity-65' : ''
+                    }`}
+                  >
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#0F1A2C] dark:text-slate-100">{c.name}</div>
                       {c.email && <div className="text-[11px] text-[#5B6577] dark:text-slate-400">{c.email}</div>}
@@ -208,15 +228,22 @@ export const AdminCustomersPage: React.FC = () => {
                       {formatAdminPrice(c.total_spent)}
                     </td>
                     <td className="py-3 px-4">
-                      {c.is_blocked ? (
-                        <span className="rounded-full bg-red-50 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-rose-300">
-                          {at('customers.blockedStatus')}
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                          {at('common.active')}
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1">
+                        {c.is_archived && (
+                          <span className="rounded-full bg-slate-200 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                            {at('common.archivedBadge')}
+                          </span>
+                        )}
+                        {c.is_blocked ? (
+                          <span className="rounded-full bg-red-50 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-rose-300">
+                            {at('customers.blockedStatus')}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                            {at('common.active')}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-right">
                       <Link
