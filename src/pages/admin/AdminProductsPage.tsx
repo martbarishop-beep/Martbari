@@ -179,6 +179,7 @@ export const AdminProductsPage: React.FC = () => {
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, is_active: newStatus } : p))
       );
+      clearHomeCache();
       showToast({
         type: 'success',
         title: newStatus ? 'Product Activated' : 'Product Deactivated',
@@ -209,6 +210,7 @@ export const AdminProductsPage: React.FC = () => {
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, is_featured: newFeatured } : p))
       );
+      clearHomeCache();
       showToast({
         type: 'success',
         title: newFeatured ? 'Marked as Featured' : 'Removed from Featured',
@@ -230,11 +232,30 @@ export const AdminProductsPage: React.FC = () => {
   // Save inline edit
   const saveInlineEdit = async (productId: string) => {
     if (!supabase) return;
+    if (!isNonNegativeNumber(editPrice) || Number(editPrice) <= 0) {
+      showToast({ type: 'error', title: 'Regular price must be greater than 0' });
+      return;
+    }
+    if (!isNonNegativeNumber(editStock)) {
+      showToast({ type: 'error', title: 'Stock must be 0 or greater' });
+      return;
+    }
+    if (editSalePrice !== null && String(editSalePrice) !== '') {
+      if (!isNonNegativeNumber(editSalePrice)) {
+        showToast({ type: 'error', title: 'Sale price must be 0 or greater' });
+        return;
+      }
+      if (Number(editSalePrice) > Number(editPrice)) {
+        showToast({ type: 'error', title: 'Sale price cannot exceed regular price' });
+        return;
+      }
+    }
+
     setIsSavingInline(true);
     try {
       const payload = {
         price: Number(editPrice),
-        sale_price: editSalePrice !== null && editSalePrice > 0 ? Number(editSalePrice) : null,
+        sale_price: editSalePrice !== null && Number(editSalePrice) > 0 ? Number(editSalePrice) : null,
         stock: Number(editStock),
         updated_at: new Date().toISOString(),
       };
@@ -245,6 +266,7 @@ export const AdminProductsPage: React.FC = () => {
       setProducts((prev) =>
         prev.map((p) => (p.id === productId ? { ...p, ...payload } : p))
       );
+      clearHomeCache();
       setEditingRowId(null);
       showToast({ type: 'success', title: 'Product updated successfully' });
     } catch (err: unknown) {
@@ -288,8 +310,10 @@ export const AdminProductsPage: React.FC = () => {
         });
       } else {
         // Safe to hard delete product and its images/variants
-        await supabase.from('product_images').delete().eq('product_id', deleteProductCandidate.id);
-        await supabase.from('product_variants').delete().eq('product_id', deleteProductCandidate.id);
+        const { error: imgErr } = await supabase.from('product_images').delete().eq('product_id', deleteProductCandidate.id);
+        if (imgErr) throw imgErr;
+        const { error: varErr } = await supabase.from('product_variants').delete().eq('product_id', deleteProductCandidate.id);
+        if (varErr) throw varErr;
         const { error: delError } = await supabase
           .from('products')
           .delete()
@@ -300,6 +324,7 @@ export const AdminProductsPage: React.FC = () => {
         setProducts((prev) => prev.filter((p) => p.id !== deleteProductCandidate.id));
         showToast({ type: 'success', title: 'Product deleted permanently' });
       }
+      clearHomeCache();
 
       await logActivity(
         'DELETE_PRODUCT',
@@ -377,6 +402,7 @@ export const AdminProductsPage: React.FC = () => {
         await supabase.from('product_images').insert(newImages);
       }
 
+      clearHomeCache();
       showToast({
         type: 'success',
         title: 'Product Duplicated',
@@ -403,6 +429,7 @@ export const AdminProductsPage: React.FC = () => {
       setProducts((prev) =>
         prev.map((p) => (selectedIds.has(p.id) ? { ...p, is_active: active } : p))
       );
+      clearHomeCache();
       setSelectedIds(new Set());
       showToast({
         type: 'success',

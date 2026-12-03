@@ -298,10 +298,12 @@ export const AdminBannersPage: React.FC = () => {
     const nextSwapOrder = current.sort_order === swapWith.sort_order ? index : current.sort_order;
 
     try {
-      await Promise.all([
+      const [r1, r2] = await Promise.all([
         supabase.from('banners').update({ sort_order: nextCurrentOrder }).eq('id', current.id),
         supabase.from('banners').update({ sort_order: nextSwapOrder }).eq('id', swapWith.id),
       ]);
+      if (r1.error) throw r1.error;
+      if (r2.error) throw r2.error;
       clearHomeCache();
       const updated = [...banners];
       updated[index] = { ...swapWith, sort_order: nextSwapOrder };

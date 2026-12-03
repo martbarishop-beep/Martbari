@@ -97,10 +97,9 @@ export const AdminOrdersPage: React.FC = () => {
     if (!supabase) return;
     setLoading(true);
     try {
-      const [ordRes, suppRes, itemRes] = await Promise.all([
+      const [ordRes, suppRes] = await Promise.all([
         supabase.from('orders').select('*').order('created_at', { ascending: false }),
         supabase.from('suppliers').select('*').order('name'),
-        supabase.from('order_items').select('order_id, supplier_id'),
       ]);
 
       if (ordRes.error) throw ordRes.error;
@@ -108,13 +107,23 @@ export const AdminOrdersPage: React.FC = () => {
       if (suppRes.data) setSuppliers(suppRes.data as Supplier[]);
 
       const map: Record<string, Set<string>> = {};
-      if (itemRes.data) {
-        for (const row of itemRes.data as Array<{ order_id: string; supplier_id: string | null }>) {
+      const pageSize = 1000;
+      let offset = 0;
+      while (true) {
+        const { data: itemRows, error: itemErr } = await supabase
+          .from('order_items')
+          .select('order_id, supplier_id')
+          .range(offset, offset + pageSize - 1);
+        if (itemErr) throw itemErr;
+        if (!itemRows || itemRows.length === 0) break;
+        for (const row of itemRows as Array<{ order_id: string; supplier_id: string | null }>) {
           if (row.supplier_id) {
             if (!map[row.order_id]) map[row.order_id] = new Set();
             map[row.order_id].add(row.supplier_id);
           }
         }
+        if (itemRows.length < pageSize) break;
+        offset += pageSize;
       }
       setOrderSupplierMap(map);
     } catch (err: unknown) {
@@ -270,6 +279,84 @@ export const AdminOrdersPage: React.FC = () => {
     return payload;
   };
 
+  const restoreStockForOrderIds = async (targetIds: string[]) => {
+    if (!supabase || targetIds.length === 0) return;
+    const eligibleIds = targetIds.filter((oid) => {
+      const ord = orders.find((o) => o.id === oid);
+      if (!ord || ord.is_test || ord.is_void) return false;
+      return ord.status !== 'cancelled' && ord.status !== 'rejected' && ord.status !== 'returned';
+    });
+    if (eligibleIds.length === 0) return;
+
+    const { data: orderItemsData } = await supabase
+      .from('order_items')
+      .select('product_id, variant_id, quantity')
+      .in('order_id', eligibleIds);
+
+    if (!orderItemsData || orderItemsData.length === 0) return;
+
+    const typedItems = orderItemsData as Array<{
+      product_id: string | null;
+      variant_id: string | null;
+      quantity: number;
+    }>;
+
+    const prodIds = Array.from(
+      new Set(typedItems.map((it) => it.product_id).filter((pid): pid is string => Boolean(pid))),
+    );
+    if (prodIds.length === 0) return;
+
+    const { data: prodRows } = await supabase
+      .from('products')
+      .select('id, stock, track_stock')
+      .in('id', prodIds);
+
+    const prodMap = new Map<string, { stock: number; track_stock: boolean }>();
+    for (const p of (prodRows || []) as Array<{ id: string; stock: number; track_stock: boolean }>) {
+      prodMap.set(p.id, { stock: Number(p.stock || 0), track_stock: p.track_stock !== false });
+    }
+
+    const variantRestore = new Map<string, number>();
+    const productRestore = new Map<string, number>();
+
+    for (const it of typedItems) {
+      if (!it.product_id) continue;
+      const pInfo = prodMap.get(it.product_id);
+      if (!pInfo || !pInfo.track_stock) continue;
+      const qty = Number(it.quantity || 0);
+      if (qty <= 0) continue;
+      if (it.variant_id) {
+        variantRestore.set(it.variant_id, (variantRestore.get(it.variant_id) || 0) + qty);
+      } else {
+        productRestore.set(it.product_id, (productRestore.get(it.product_id) || 0) + qty);
+      }
+    }
+
+    for (const [variantId, qty] of variantRestore.entries()) {
+      const { data: vr } = await supabase
+        .from('product_variants')
+        .select('stock')
+        .eq('id', variantId)
+        .maybeSingle();
+      if (vr) {
+        await supabase
+          .from('product_variants')
+          .update({ stock: Number(vr.stock || 0) + qty })
+          .eq('id', variantId);
+      }
+    }
+
+    for (const [productId, qty] of productRestore.entries()) {
+      const pInfo = prodMap.get(productId);
+      if (pInfo) {
+        await supabase
+          .from('products')
+          .update({ stock: pInfo.stock + qty })
+          .eq('id', productId);
+      }
+    }
+  };
+
   // Bulk Status Update
   const handleBulkStatusChange = async () => {
     if (!supabase || !bulkStatus || selectedIds.size === 0) return;
@@ -283,6 +370,18 @@ export const AdminOrdersPage: React.FC = () => {
       const { error } = await supabase.from('orders').update(payload).in('id', ids);
 
       if (error) throw error;
+
+      if (bulkStatus === 'placed_with_supplier' || bulkStatus === 'ordered_from_supplier') {
+        await supabase
+          .from('order_items')
+          .update({ supplier_order_status: 'ordered' })
+          .in('order_id', ids)
+          .eq('supplier_order_status', 'not_ordered');
+      }
+
+      if (bulkStatus === 'cancelled' || bulkStatus === 'rejected' || bulkStatus === 'returned') {
+        await restoreStockForOrderIds(ids);
+      }
 
       const historyRows = ids.map((orderId) => ({
         order_id: orderId,
@@ -326,12 +425,16 @@ export const AdminOrdersPage: React.FC = () => {
       const { error } = await supabase.from('orders').update(payload).eq('id', orderId);
       if (error) throw error;
 
-      if (newStatus === 'placed_with_supplier') {
+      if (newStatus === 'placed_with_supplier' || newStatus === 'ordered_from_supplier') {
         await supabase
           .from('order_items')
           .update({ supplier_order_status: 'ordered' })
           .eq('order_id', orderId)
           .eq('supplier_order_status', 'not_ordered');
+      }
+
+      if (newStatus === 'cancelled' || newStatus === 'rejected' || newStatus === 'returned') {
+        await restoreStockForOrderIds([orderId]);
       }
 
       await supabase.from('order_status_history').insert({
@@ -721,6 +824,7 @@ export const AdminOrdersPage: React.FC = () => {
               <option value="supplier_paid" className="text-gray-900">{at('status.supplier_paid')}</option>
               <option value="rejected" className="text-gray-900">{at('status.rejected')}</option>
               <option value="cancelled" className="text-gray-900">{at('status.cancelled')}</option>
+              <option value="returned" className="text-gray-900">{at('status.returned')}</option>
             </select>
 
             <button

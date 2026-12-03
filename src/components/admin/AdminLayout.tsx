@@ -53,7 +53,7 @@ function playOrderChime() {
 }
 
 export const AdminLayout: React.FC = () => {
-  const { user, profile, loading, canAccess } = useAdminAuth();
+  const { user, profile, role, loading, canAccess } = useAdminAuth();
   const { adminLang, at } = useAdminLanguage();
   const { showToast } = useToast();
   const location = useLocation();
@@ -149,7 +149,7 @@ export const AdminLayout: React.FC = () => {
     );
   }
 
-  // Path permission guards
+  // Path permission guards (mirroring AdminSidebar visibility)
   const path = location.pathname;
   if (path.startsWith('/admin/staff') && !canAccess('staff')) {
     return <Navigate to="/admin" replace />;
@@ -162,8 +162,30 @@ export const AdminLayout: React.FC = () => {
       path.startsWith('/admin/categories') ||
       path.startsWith('/admin/brands') ||
       path.startsWith('/admin/suppliers') ||
-      path.startsWith('/admin/inventory')) &&
+      path.startsWith('/admin/inventory') ||
+      path.startsWith('/admin/reviews') ||
+      path.startsWith('/admin/coupons') ||
+      path.startsWith('/admin/couriers') ||
+      path.startsWith('/admin/banners') ||
+      path.startsWith('/admin/pages')) &&
     !canAccess('catalog')
+  ) {
+    return <Navigate to="/admin" replace />;
+  }
+  if (
+    (path.startsWith('/admin/payments') ||
+      path.startsWith('/admin/expenses') ||
+      path.startsWith('/admin/reports')) &&
+    !canAccess('reports')
+  ) {
+    return <Navigate to="/admin" replace />;
+  }
+  if (
+    (path.startsWith('/admin/activity') ||
+      path.startsWith('/admin/backup') ||
+      path.startsWith('/admin/demo-data')) &&
+    role !== 'admin' &&
+    role !== 'manager'
   ) {
     return <Navigate to="/admin" replace />;
   }

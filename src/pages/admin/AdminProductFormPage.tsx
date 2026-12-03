@@ -124,9 +124,41 @@ function buildVariantSku(
 function parseYouTubeVideoId(url: string | null | undefined): string | null {
   if (!url || typeof url !== 'string') return null;
   const trimmed = url.trim();
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = trimmed.match(regExp);
-  return match && match[2].length === 11 ? match[2] : null;
+  if (!trimmed) return null;
+  try {
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(normalized);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    let candidate = '';
+    if (host === 'youtu.be') {
+      candidate = parsed.pathname.split('/').filter(Boolean)[0] || '';
+    } else if (
+      host === 'youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'music.youtube.com' ||
+      host === 'youtube-nocookie.com'
+    ) {
+      if (parsed.pathname === '/watch') {
+        candidate = parsed.searchParams.get('v') || '';
+      } else {
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (['shorts', 'embed', 'live', 'v'].includes(parts[0] || '')) {
+          candidate = parts[1] || '';
+        }
+      }
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+function toLocalDateTimeInputValue(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export const AdminProductFormPage: React.FC = () => {
@@ -203,6 +235,7 @@ export const AdminProductFormPage: React.FC = () => {
       image_urls: string[];
     }>
   >([]);
+  const [loadedVariantIds, setLoadedVariantIds] = useState<string[]>([]);
 
   // Specifications
   const [specifications, setSpecifications] = useState<ProductSpecification[]>([]);
@@ -337,22 +370,22 @@ export const AdminProductFormPage: React.FC = () => {
             setDescEn(p.description_en || '');
             setCategoryId(p.category_id || '');
             setBrandId(p.brand_id || '');
-            setPrice(p.price || 0);
-            setSalePrice(p.sale_price);
-            setSaleStartsAt(p.sale_starts_at ? p.sale_starts_at.slice(0, 16) : '');
-            setSaleEndsAt(p.sale_ends_at ? p.sale_ends_at.slice(0, 16) : '');
-            setCostPrice(p.cost_price || 0);
+            setPrice(p.price ?? 0);
+            setSalePrice(p.sale_price ?? null);
+            setSaleStartsAt(toLocalDateTimeInputValue(p.sale_starts_at));
+            setSaleEndsAt(toLocalDateTimeInputValue(p.sale_ends_at));
+            setCostPrice(p.cost_price ?? 0);
             setSku(p.sku || '');
             setSkuManuallyEdited(true);
             setBarcode(p.barcode || '');
-            setStock(p.stock || 0);
-            setLowStockThreshold(p.low_stock_threshold || 5);
+            setStock(p.stock ?? 0);
+            setLowStockThreshold(p.low_stock_threshold ?? 5);
             setTrackStock(p.track_stock ?? true);
             setSupplierId(p.supplier_id || '');
             setSupplierSku(p.supplier_sku || '');
             setSupplierProductUrl(p.supplier_product_url || '');
-            setSupplierPrice(p.supplier_price);
-            setEstimatedDeliveryDays(p.estimated_delivery_days || 3);
+            setSupplierPrice(p.supplier_price ?? null);
+            setEstimatedDeliveryDays(p.estimated_delivery_days ?? 3);
             setWarrantyBn(p.warranty_bn || '');
             setWarrantyEn(p.warranty_en || '');
             setSeoTitleBn(p.seo_title_bn || '');
@@ -381,6 +414,7 @@ export const AdminProductFormPage: React.FC = () => {
               .select('*')
               .eq('product_id', id);
             if (varData) {
+              setLoadedVariantIds(varData.map((v: ProductVariant) => v.id));
               setVariants(
                 varData.map((v: ProductVariant) => {
                   const imgs =
@@ -498,10 +532,22 @@ export const AdminProductFormPage: React.FC = () => {
     setFieldErrors({});
 
     const trimmedSku = sku.trim();
+    const trimmedVideoUrl = videoUrl.trim();
     const nextFieldErrors: { name?: string; price?: string; sku?: string } = {};
-    if (!nameEn.trim()) nextFieldErrors.name = at('productForm.errNameRequired');
+    if (!nameEn.trim() && !nameBn.trim()) nextFieldErrors.name = at('productForm.errNameRequired');
     if (!trimmedSku) nextFieldErrors.sku = at('productForm.errSkuRequired');
     if (price <= 0) nextFieldErrors.price = at('productForm.errPriceRequired');
+
+    if (trimmedVideoUrl && !parseYouTubeVideoId(trimmedVideoUrl)) {
+      const vErr = at('productForm.videoError');
+      setVideoError(vErr);
+      showToast({
+        type: 'error',
+        title: at('productForm.videoTitle'),
+        description: vErr,
+      });
+      return;
+    }
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
@@ -569,16 +615,28 @@ export const AdminProductFormPage: React.FC = () => {
         formSkusUpper.add(upper);
       }
 
+      const resolvedNameEn = nameEn.trim() || nameBn.trim();
+      const resolvedNameBn = nameBn.trim() || nameEn.trim();
+      const asciiFromEn = resolvedNameEn
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '');
+      const asciiFromBn = resolvedNameBn
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '');
       const finalSlug =
         slug.trim() ||
-        nameEn
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)+/g, '');
+        asciiFromEn ||
+        asciiFromBn ||
+        `product-${Date.now().toString().slice(-6)}`;
+
+      const parsedSaleStart = saleStartsAt ? new Date(saleStartsAt) : null;
+      const parsedSaleEnd = saleEndsAt ? new Date(saleEndsAt) : null;
 
       const payload = {
-        name_en: nameEn.trim(),
-        name_bn: nameBn.trim() || nameEn.trim(),
+        name_en: resolvedNameEn,
+        name_bn: resolvedNameBn,
         slug: finalSlug,
         short_desc_en: shortDescEn.trim() || null,
         short_desc_bn: shortDescBn.trim() || null,
@@ -587,20 +645,35 @@ export const AdminProductFormPage: React.FC = () => {
         category_id: categoryId || null,
         brand_id: brandId || null,
         price: Number(price),
-        sale_price: salePrice && Number(salePrice) > 0 ? Number(salePrice) : null,
-        sale_starts_at: saleStartsAt ? new Date(saleStartsAt).toISOString() : null,
-        sale_ends_at: saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
-        cost_price: Number(costPrice) || 0,
+        sale_price:
+          salePrice !== null && salePrice !== undefined && Number(salePrice) > 0
+            ? Number(salePrice)
+            : null,
+        sale_starts_at:
+          parsedSaleStart && !Number.isNaN(parsedSaleStart.getTime())
+            ? parsedSaleStart.toISOString()
+            : null,
+        sale_ends_at:
+          parsedSaleEnd && !Number.isNaN(parsedSaleEnd.getTime())
+            ? parsedSaleEnd.toISOString()
+            : null,
+        cost_price: Number.isFinite(Number(costPrice)) ? Number(costPrice) : 0,
         sku: trimmedSku,
         barcode: barcode.trim() || null,
-        stock: Number(stock) || 0,
-        low_stock_threshold: Number(lowStockThreshold) || 5,
+        stock: Number.isFinite(Number(stock)) ? Math.max(0, Number(stock)) : 0,
+        low_stock_threshold: Number.isFinite(Number(lowStockThreshold))
+          ? Math.max(0, Number(lowStockThreshold))
+          : 5,
         track_stock: trackStock,
         supplier_id: supplierId || null,
         supplier_sku: supplierSku.trim() || null,
         supplier_product_url: supplierProductUrl.trim() || null,
-        supplier_price: supplierPrice ? Number(supplierPrice) : null,
-        estimated_delivery_days: Number(estimatedDeliveryDays) || 3,
+        supplier_price:
+          supplierPrice !== null && supplierPrice !== undefined ? Number(supplierPrice) : null,
+        estimated_delivery_days:
+          Number.isFinite(Number(estimatedDeliveryDays)) && Number(estimatedDeliveryDays) >= 1
+            ? Number(estimatedDeliveryDays)
+            : 3,
         specifications,
         warranty_en: warrantyEn.trim() || null,
         warranty_bn: warrantyBn.trim() || null,
@@ -611,15 +684,19 @@ export const AdminProductFormPage: React.FC = () => {
         is_active: isActive,
         is_featured: isFeatured,
         is_new: isNew,
-        video_url: videoUrl.trim() || null,
+        video_url: trimmedVideoUrl || null,
         updated_at: new Date().toISOString(),
       };
 
       let productId = id;
+      let videoSkippedDueToMissingColumn = false;
 
       if (isEditMode && id) {
         let { error: updErr } = await client.from('products').update(payload).eq('id', id);
         if (updErr && isMissingColumnError(updErr, 'video_url')) {
+          if (payload.video_url) {
+            videoSkippedDueToMissingColumn = true;
+          }
           const fallbackPayload = { ...payload };
           delete (fallbackPayload as any).video_url;
           const retryRes = await client.from('products').update(fallbackPayload).eq('id', id);
@@ -636,6 +713,9 @@ export const AdminProductFormPage: React.FC = () => {
               .single(),
         );
         if ((insErr && isMissingColumnError(insErr, 'video_url')) || (!newProd && insErr)) {
+          if (insErr && isMissingColumnError(insErr, 'video_url') && payload.video_url) {
+            videoSkippedDueToMissingColumn = true;
+          }
           const fallbackPayload = { ...payload };
           delete (fallbackPayload as any).video_url;
           const retryRes = await insertOrUpdateWithOptionalIsDemo<Product>(
@@ -655,48 +735,90 @@ export const AdminProductFormPage: React.FC = () => {
 
       if (productId) {
         // 1. Save Images
-        await client.from('product_images').delete().eq('product_id', productId);
+        const { error: delImgErr } = await client
+          .from('product_images')
+          .delete()
+          .eq('product_id', productId);
+        if (delImgErr) throw delImgErr;
+
         if (uploadedImages.length > 0) {
           const imgInserts = uploadedImages.map((url, idx) => ({
             product_id: productId,
             image_url: url,
-            alt_en: `${nameEn} - View ${idx + 1}`,
-            alt_bn: `${nameBn || nameEn} - ছবি ${idx + 1}`,
+            alt_en: `${resolvedNameEn} - View ${idx + 1}`,
+            alt_bn: `${resolvedNameBn} - ছবি ${idx + 1}`,
             sort_order: idx,
           }));
           const { error: imgErr } = await client.from('product_images').insert(imgInserts);
           if (imgErr) throw imgErr;
         }
 
-        // 2. Save Variants (supporting multi-image image_urls with fallback if column pending)
-        await client.from('product_variants').delete().eq('product_id', productId);
-        if (resolvedVariants.length > 0) {
-          const baseVariantInserts = resolvedVariants.map((v) => ({
+        // 2. Save Variants (preserve existing IDs to keep order_items links intact; fallback if image_urls column pending)
+        const keptVariantIds = new Set(
+          resolvedVariants.map((v) => v.id).filter((vid): vid is string => Boolean(vid)),
+        );
+        const removedVariantIds = loadedVariantIds.filter((vid) => !keptVariantIds.has(vid));
+        if (removedVariantIds.length > 0) {
+          const { error: delVarErr } = await client
+            .from('product_variants')
+            .delete()
+            .in('id', removedVariantIds);
+          if (delVarErr) throw delVarErr;
+        }
+
+        const buildVariantRow = (v: (typeof resolvedVariants)[number], includeImageUrls: boolean) => {
+          const base = {
             product_id: productId,
-            name_en: v.name_en || 'Default',
-            name_bn: v.name_bn || v.name_en || 'ডিফল্ট',
+            name_en: v.name_en.trim() || v.name_bn.trim() || 'Default',
+            name_bn: v.name_bn.trim() || v.name_en.trim() || 'ডিফল্ট',
             sku: v.resolvedSku,
-            price_override: v.price_override ? Number(v.price_override) : null,
-            cost_override: v.cost_override ? Number(v.cost_override) : null,
-            stock: Number(v.stock) || 0,
+            price_override:
+              v.price_override !== null && v.price_override !== undefined
+                ? Number(v.price_override)
+                : null,
+            cost_override:
+              v.cost_override !== null && v.cost_override !== undefined
+                ? Number(v.cost_override)
+                : null,
+            stock: Number.isFinite(Number(v.stock)) ? Math.max(0, Number(v.stock)) : 0,
             image_url: v.image_urls[0] || v.image_url || null,
             is_active: true,
-          }));
+          };
+          return includeImageUrls ? { ...base, image_urls: v.image_urls } : base;
+        };
 
-          const withMultiImages = resolvedVariants.map((v, idx) => ({
-            ...baseVariantInserts[idx],
-            image_urls: v.image_urls,
-          }));
-
-          const { error: varErr } = await client.from('product_variants').insert(withMultiImages);
-          if (varErr) {
-            if (isMissingColumnError(varErr, 'image_urls')) {
-              const { error: fallbackVarErr } = await client
+        const existingVariantsToUpdate = resolvedVariants.filter((v) => Boolean(v.id));
+        for (const v of existingVariantsToUpdate) {
+          const { error: updVarErr } = await client
+            .from('product_variants')
+            .update(buildVariantRow(v, true))
+            .eq('id', v.id!);
+          if (updVarErr) {
+            if (isMissingColumnError(updVarErr, 'image_urls')) {
+              const { error: fallbackUpdErr } = await client
                 .from('product_variants')
-                .insert(baseVariantInserts);
-              if (fallbackVarErr) throw fallbackVarErr;
+                .update(buildVariantRow(v, false))
+                .eq('id', v.id!);
+              if (fallbackUpdErr) throw fallbackUpdErr;
             } else {
-              throw varErr;
+              throw updVarErr;
+            }
+          }
+        }
+
+        const newVariantsToInsert = resolvedVariants.filter((v) => !v.id);
+        if (newVariantsToInsert.length > 0) {
+          const { error: insVarErr } = await client
+            .from('product_variants')
+            .insert(newVariantsToInsert.map((v) => buildVariantRow(v, true)));
+          if (insVarErr) {
+            if (isMissingColumnError(insVarErr, 'image_urls')) {
+              const { error: fallbackInsErr } = await client
+                .from('product_variants')
+                .insert(newVariantsToInsert.map((v) => buildVariantRow(v, false)));
+              if (fallbackInsErr) throw fallbackInsErr;
+            } else {
+              throw insVarErr;
             }
           }
         }
@@ -705,16 +827,24 @@ export const AdminProductFormPage: React.FC = () => {
           isEditMode ? 'UPDATE_PRODUCT' : 'CREATE_PRODUCT',
           'products',
           productId,
-          { name: nameEn, sku: trimmedSku },
+          { name: resolvedNameEn, sku: trimmedSku },
         );
       }
 
       clearHomeCache();
-      showToast({
-        type: 'success',
-        title: isEditMode ? 'Product Updated' : 'Product Created',
-        description: `${nameEn} has been saved successfully.`,
-      });
+      if (videoSkippedDueToMissingColumn) {
+        showToast({
+          type: 'warning',
+          title: isEditMode ? 'Product Updated' : 'Product Created',
+          description: at('productForm.videoMigrationNotice'),
+        });
+      } else {
+        showToast({
+          type: 'success',
+          title: isEditMode ? 'Product Updated' : 'Product Created',
+          description: `${resolvedNameEn} has been saved successfully.`,
+        });
+      }
       navigate('/admin/products');
     } catch (err: unknown) {
       const pgErr = err as { code?: string; message?: string };
@@ -796,7 +926,15 @@ export const AdminProductFormPage: React.FC = () => {
           </Link>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
-              {isEditMode ? at('productForm.editTitle', { name: nameEn || nameBn || '...' }) : at('productForm.newTitle')}
+              {isEditMode
+                ? at('productForm.editTitle', {
+                    name:
+                      tAdminField({ name_bn: nameBn, name_en: nameEn }, 'name') ||
+                      nameEn ||
+                      nameBn ||
+                      '...',
+                  })
+                : at('productForm.newTitle')}
             </h1>
             <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">
               {at('productForm.subtitle')}
@@ -859,7 +997,12 @@ export const AdminProductFormPage: React.FC = () => {
               required
               valueBn={nameBn}
               valueEn={nameEn}
-              onChangeBn={setNameBn}
+              onChangeBn={(val) => {
+                setNameBn(val);
+                if (val.trim()) {
+                  setFieldErrors((prev) => ({ ...prev, name: undefined }));
+                }
+              }}
               onChangeEn={handleNameEnChange}
               helperText={at('productForm.titleHint')}
               tip={at('productForm.titleTip')}
@@ -1098,7 +1241,6 @@ export const AdminProductFormPage: React.FC = () => {
               images={uploadedImages}
               onChange={setUploadedImages}
               maxImages={20}
-              helperText={at('productForm.productImagesHint')}
             />
           </div>
 
@@ -1109,7 +1251,11 @@ export const AdminProductFormPage: React.FC = () => {
                 <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                   {at('productForm.videoTitle')}
                 </h2>
-                <InfoTipButton tip={at('productForm.videoTip')} label={at('productForm.videoTitle')} />
+                <InfoTipButton
+                  tip={at('productForm.videoTip')}
+                  example={at('productForm.videoExample')}
+                  label={at('productForm.videoTitle')}
+                />
               </div>
               <span className="inline-flex items-center rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] dark:bg-[#1A2844] dark:text-[#B8C5D8]">
                 {at('guide.optionalTag')}

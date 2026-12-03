@@ -14,6 +14,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
 import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
+import { isValidEmail } from '../../lib/validation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -111,7 +112,15 @@ export const AdminSuppliersPage: React.FC = () => {
 
   const handleSaveSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || !name.trim()) return;
+    if (!supabase) return;
+    if (!name.trim()) {
+      showToast({ type: 'error', title: 'Supplier name is required' });
+      return;
+    }
+    if (email.trim() && !isValidEmail(email.trim())) {
+      showToast({ type: 'error', title: 'Please enter a valid email address' });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -483,6 +492,16 @@ export const AdminSuppliersPage: React.FC = () => {
                 className="w-full rounded-[10px] border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
               />
             </AdminFieldWrapper>
+
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 pt-1">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-4 w-4 rounded text-[#F47125]"
+              />
+              <span>{at('common.active')}</span>
+            </label>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>

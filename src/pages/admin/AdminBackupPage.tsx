@@ -36,7 +36,7 @@ export const AdminBackupPage: React.FC = () => {
     if (!supabase) return;
     setDownloading('all_json');
     try {
-      const [p, o, c, s, cat, b] = await Promise.all([
+      const results = await Promise.all([
         supabase.from('products').select('*'),
         supabase.from('orders').select('*'),
         supabase.from('customers').select('*'),
@@ -44,6 +44,9 @@ export const AdminBackupPage: React.FC = () => {
         supabase.from('categories').select('*'),
         supabase.from('brands').select('*'),
       ]);
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
+      const [p, o, c, s, cat, b] = results;
 
       const backup = {
         exported_at: new Date().toISOString(),

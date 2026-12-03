@@ -62,9 +62,32 @@ const RECENTLY_VIEWED_KEY = 'martbari_recently_viewed';
 function parseYouTubeVideoId(url: string | null | undefined): string | null {
   if (!url || typeof url !== 'string') return null;
   const trimmed = url.trim();
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = trimmed.match(regExp);
-  return match && match[2].length === 11 ? match[2] : null;
+  if (!trimmed) return null;
+  try {
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProtocol);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0] || '';
+      return /^[A-Za-z0-9_-]{11}$/.test(seg) ? seg : null;
+    }
+    if (
+      host === 'youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'music.youtube.com' ||
+      host === 'youtube-nocookie.com'
+    ) {
+      const vParam = parsed.searchParams.get('v');
+      if (vParam && /^[A-Za-z0-9_-]{11}$/.test(vParam)) return vParam;
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(parts[0])) {
+        return /^[A-Za-z0-9_-]{11}$/.test(parts[1]) ? parts[1] : null;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export const ProductDetailPage: React.FC = () => {
@@ -649,8 +672,9 @@ export const ProductDetailPage: React.FC = () => {
             {videoEmbedId && activeImageIndex === galleryImages.length ? (
               <div className="relative aspect-square w-full overflow-hidden rounded-[12px] bg-black flex items-center justify-center shadow-soft">
                 <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${videoEmbedId}?autoplay=1`}
+                  src={`https://www.youtube-nocookie.com/embed/${videoEmbedId}?autoplay=1&rel=0`}
                   title="Product Video"
+                  loading="lazy"
                   className="h-full w-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
@@ -746,6 +770,7 @@ export const ProductDetailPage: React.FC = () => {
                     <img
                       src={`https://img.youtube.com/vi/${videoEmbedId}/hqdefault.jpg`}
                       alt="Video thumbnail"
+                      loading="lazy"
                       className="h-full w-full object-cover opacity-85"
                     />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30">

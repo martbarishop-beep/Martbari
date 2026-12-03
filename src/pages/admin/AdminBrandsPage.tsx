@@ -101,7 +101,11 @@ export const AdminBrandsPage: React.FC = () => {
 
   const handleSaveBrand = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || !name.trim()) return;
+    if (!supabase) return;
+    if (!name.trim()) {
+      showToast({ type: 'error', title: 'Brand name is required' });
+      return;
+    }
 
     setSaving(true);
     try {
@@ -347,10 +351,20 @@ export const AdminBrandsPage: React.FC = () => {
               <ImageUploader
                 bucket="brands"
                 images={logoUrl ? [logoUrl] : []}
-                onChange={(imgs) => setLogoUrl(imgs[0] || '')}
+                onChange={(imgs) => setLogoUrl(Array.isArray(imgs) ? imgs[0] || '' : imgs || '')}
                 maxImages={1}
               />
             </AdminFieldWrapper>
+
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 pt-1">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-4 w-4 rounded text-[#F47125]"
+              />
+              <span>{at('common.active')}</span>
+            </label>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>

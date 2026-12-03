@@ -135,6 +135,7 @@ export interface PublicProduct {
   seo_desc_bn: string | null;
   seo_desc_en: string | null;
   estimated_delivery_days: number | null;
+  video_url?: string | null;
   is_demo?: boolean;
   is_archived?: boolean;
   created_at: string;

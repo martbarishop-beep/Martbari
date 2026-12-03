@@ -67,7 +67,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dragDepthRef = useRef(0);
 
-  const resolvedHelper = helperText ?? at('uploader.helper');
   const isMultiple = multiple ?? (maxImages !== undefined ? maxImages > 1 : false);
   const effectiveMax = maxImages ?? (isMultiple ? 20 : 1);
   const targetBucket = resolveBucket(bucket);
@@ -376,7 +375,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <p className="text-xs font-semibold text-[#0F1A2C] dark:text-slate-100">
               {isDraggingFiles ? at('uploader.dropHere') : at('uploader.clickOrDrag')}
             </p>
-            <p className="text-[11px] text-[#5B6577] dark:text-slate-400">{resolvedHelper}</p>
           </div>
         )}
       </div>
@@ -384,10 +382,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       {globalError && (
         <p className="mt-1.5 text-xs font-semibold text-[#DC2626] dark:text-rose-400">{globalError}</p>
       )}
-
-      <p className="mt-1.5 text-[11px] text-[#5B6577] dark:text-slate-400 italic">
-        {at('uploader.webpGuidance')}
-      </p>
 
       {/* Active Queue & Per-File Errors / Progress */}
       {queue.length > 0 && (
@@ -465,11 +459,6 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       {/* Uploaded Image Thumbnails Grid */}
       {imagesList.length > 0 && (
         <div className="mt-3 space-y-2">
-          {isMultiple && imagesList.length > 1 && (
-            <p className="text-[11px] text-[#5B6577] dark:text-slate-400">
-              {at('uploader.dragReorderHint')}
-            </p>
-          )}
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5">
             {imagesList.map((url, idx) => (
               <div

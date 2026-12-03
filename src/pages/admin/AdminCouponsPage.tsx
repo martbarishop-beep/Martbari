@@ -63,6 +63,14 @@ export const AdminCouponsPage: React.FC = () => {
     void fetchCoupons();
   }, []);
 
+  const toLocalDateTimeInputValue = (iso: string | null | undefined): string => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
   const openModal = (coupon?: Coupon) => {
     if (coupon) {
       setEditingCoupon(coupon);
@@ -72,8 +80,8 @@ export const AdminCouponsPage: React.FC = () => {
       setMinOrderAmount(coupon.min_order_amount);
       setMaxDiscount(coupon.max_discount);
       setUsageLimit(coupon.usage_limit);
-      setStartsAt(coupon.starts_at ? coupon.starts_at.slice(0, 16) : '');
-      setEndsAt(coupon.ends_at ? coupon.ends_at.slice(0, 16) : '');
+      setStartsAt(toLocalDateTimeInputValue(coupon.starts_at));
+      setEndsAt(toLocalDateTimeInputValue(coupon.ends_at));
       setIsActive(coupon.is_active);
     } else {
       setEditingCoupon(null);
@@ -92,7 +100,35 @@ export const AdminCouponsPage: React.FC = () => {
 
   const handleSaveCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || !code.trim() || value <= 0) return;
+    if (!supabase) return;
+    if (!code.trim()) {
+      showToast({ type: 'error', title: 'Coupon code is required' });
+      return;
+    }
+    if (!Number.isFinite(Number(value)) || Number(value) <= 0) {
+      showToast({ type: 'error', title: 'Discount value must be greater than 0' });
+      return;
+    }
+    if (type === 'percent' && Number(value) > 100) {
+      showToast({ type: 'error', title: 'Percentage discount cannot exceed 100%' });
+      return;
+    }
+    if (Number(minOrderAmount) < 0) {
+      showToast({ type: 'error', title: 'Minimum order amount cannot be negative' });
+      return;
+    }
+    if (maxDiscount !== null && Number(maxDiscount) < 0) {
+      showToast({ type: 'error', title: 'Max discount cannot be negative' });
+      return;
+    }
+    if (usageLimit !== null && Number(usageLimit) <= 0) {
+      showToast({ type: 'error', title: 'Usage limit must be at least 1' });
+      return;
+    }
+    if (startsAt && endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) {
+      showToast({ type: 'error', title: 'End date must be after start date' });
+      return;
+    }
 
     setSaving(true);
     try {

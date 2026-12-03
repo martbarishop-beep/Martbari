@@ -494,7 +494,7 @@ export const AdminCategoriesPage: React.FC = () => {
               <ImageUploader
                 bucket="categories"
                 images={imageUrl ? [imageUrl] : []}
-                onChange={(imgs) => setImageUrl(imgs[0] || '')}
+                onChange={(imgs) => setImageUrl(Array.isArray(imgs) ? imgs[0] || '' : imgs || '')}
                 maxImages={1}
               />
             </AdminFieldWrapper>

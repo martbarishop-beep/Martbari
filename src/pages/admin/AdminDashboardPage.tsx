@@ -71,7 +71,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export const AdminDashboardPage: React.FC = () => {
-  const { canAccess } = useAdminAuth();
+  const { user, canAccess } = useAdminAuth();
   const { showToast } = useToast();
   const { adminLang, at, tAdminField, formatAdminPrice } = useAdminLanguage();
   const { isDark } = useAdminTheme();
@@ -134,17 +134,20 @@ export const AdminDashboardPage: React.FC = () => {
       const itemCostByOrder = new Map<string, number>();
 
       if (orderIds.length > 0) {
-        const { data: itemsData } = await supabase
-          .from('order_items')
-          .select('unit_price, cost_price, quantity, order_id')
-          .in('order_id', orderIds.slice(0, 500));
+        for (let i = 0; i < orderIds.length; i += 200) {
+          const chunk = orderIds.slice(i, i + 200);
+          const { data: itemsData } = await supabase
+            .from('order_items')
+            .select('unit_price, cost_price, quantity, order_id')
+            .in('order_id', chunk);
 
-        if (itemsData) {
-          itemsData.forEach((item) => {
-            const qty = item.quantity || 1;
-            const cost = (item.cost_price || 0) * qty;
-            itemCostByOrder.set(item.order_id, (itemCostByOrder.get(item.order_id) || 0) + cost);
-          });
+          if (itemsData) {
+            itemsData.forEach((item) => {
+              const qty = item.quantity || 1;
+              const cost = (item.cost_price || 0) * qty;
+              itemCostByOrder.set(item.order_id, (itemCostByOrder.get(item.order_id) || 0) + cost);
+            });
+          }
         }
       }
 
@@ -184,13 +187,18 @@ export const AdminDashboardPage: React.FC = () => {
       let deliveredNetProfit = 0;
       let returnLoss = 0;
       orders.forEach((o) => {
-        const courierCharge = Number(o.delivery_charge_courier ?? o.courier_fee ?? 0);
+        const courierCharge =
+          Number(o.delivery_charge_courier) > 0
+            ? Number(o.delivery_charge_courier)
+            : Number(o.courier_fee || 0);
         const codFee = Number(o.cod_charge ?? 0);
         if (DELIVERED_STATUSES.has(o.status)) {
+          const deliveryCharged =
+            Number(o.delivery_charge_charged) > 0
+              ? Number(o.delivery_charge_charged)
+              : Number(o.delivery_charge || 0);
           const netCollected =
-            Number(o.subtotal || 0) -
-            Number(o.discount_amount || 0) +
-            Number(o.delivery_charge_charged ?? o.delivery_charge ?? 0);
+            Number(o.subtotal || 0) - Number(o.discount_amount || 0) + deliveryCharged;
           const supplierCost = itemCostByOrder.get(o.id) || 0;
           deliveredNetProfit += netCollected - supplierCost - courierCharge - codFee;
         } else if (o.status === 'returned') {
@@ -265,16 +273,22 @@ export const AdminDashboardPage: React.FC = () => {
       // 7. Recent Orders (exclude voided; store up to 10; display max 4 compactly)
       setRecentOrders(allFetchedOrders.filter((o) => !o.is_void).slice(0, 10));
 
-      // 8. Low stock alert products (exclude inactive/archived)
+      // 8. Low stock alert products (exclude inactive/archived/untracked and honor per-product threshold)
       const { data: stockData } = await supabase
         .from('products')
         .select('*')
-        .eq('is_active', true)
-        .filter('stock', 'lte', 5)
-        .order('stock', { ascending: true })
-        .limit(20);
+        .eq('is_active', true);
       if (stockData) {
-        setLowStockProducts((stockData as Product[]).filter((p) => !p.is_archived).slice(0, 6));
+        const lowList = (stockData as Product[])
+          .filter(
+            (p) =>
+              !p.is_archived &&
+              p.track_stock !== false &&
+              Number(p.stock || 0) <= Number(p.low_stock_threshold ?? 5),
+          )
+          .sort((a, b) => Number(a.stock || 0) - Number(b.stock || 0))
+          .slice(0, 6);
+        setLowStockProducts(lowList);
       }
     } catch (err: unknown) {
       console.error('Dashboard load error:', err);
@@ -323,6 +337,8 @@ export const AdminDashboardPage: React.FC = () => {
 
   const handleDashboardOrderAction = async (orderId: string, newStatus: 'confirmed' | 'rejected') => {
     if (!supabase) return;
+    const targetOrder = recentOrders.find((o) => o.id === orderId);
+    if (targetOrder?.is_void) return;
     try {
       const { error } = await supabase
         .from('orders')
@@ -330,10 +346,81 @@ export const AdminDashboardPage: React.FC = () => {
         .eq('id', orderId);
       if (error) throw error;
 
+      if (
+        newStatus === 'rejected' &&
+        !targetOrder?.is_test &&
+        targetOrder?.status !== 'cancelled' &&
+        targetOrder?.status !== 'rejected' &&
+        targetOrder?.status !== 'returned'
+      ) {
+        const { data: oiData } = await supabase
+          .from('order_items')
+          .select('product_id, variant_id, quantity')
+          .eq('order_id', orderId);
+        const typedItems = (oiData || []) as Array<{
+          product_id: string | null;
+          variant_id: string | null;
+          quantity: number;
+        }>;
+        const prodIds = Array.from(
+          new Set(typedItems.map((it) => it.product_id).filter((pid): pid is string => Boolean(pid))),
+        );
+        if (prodIds.length > 0) {
+          const { data: prodRows } = await supabase
+            .from('products')
+            .select('id, stock, track_stock')
+            .in('id', prodIds);
+          const prodMap = new Map<string, { stock: number; track_stock: boolean }>();
+          for (const p of (prodRows || []) as Array<{ id: string; stock: number; track_stock: boolean }>) {
+            prodMap.set(p.id, { stock: Number(p.stock || 0), track_stock: p.track_stock !== false });
+          }
+
+          const variantRestore = new Map<string, number>();
+          const productRestore = new Map<string, number>();
+          for (const it of typedItems) {
+            if (!it.product_id) continue;
+            const pInfo = prodMap.get(it.product_id);
+            if (!pInfo || !pInfo.track_stock) continue;
+            const qty = Number(it.quantity || 0);
+            if (qty <= 0) continue;
+            if (it.variant_id) {
+              variantRestore.set(it.variant_id, (variantRestore.get(it.variant_id) || 0) + qty);
+            } else {
+              productRestore.set(it.product_id, (productRestore.get(it.product_id) || 0) + qty);
+            }
+          }
+
+          for (const [variantId, qty] of variantRestore.entries()) {
+            const { data: vr } = await supabase
+              .from('product_variants')
+              .select('stock')
+              .eq('id', variantId)
+              .maybeSingle();
+            if (vr) {
+              await supabase
+                .from('product_variants')
+                .update({ stock: Number(vr.stock || 0) + qty })
+                .eq('id', variantId);
+            }
+          }
+
+          for (const [productId, qty] of productRestore.entries()) {
+            const pInfo = prodMap.get(productId);
+            if (pInfo) {
+              await supabase
+                .from('products')
+                .update({ stock: pInfo.stock + qty })
+                .eq('id', productId);
+            }
+          }
+        }
+      }
+
       await supabase.from('order_status_history').insert({
         order_id: orderId,
         status: newStatus,
         note: newStatus === 'confirmed' ? 'Order approved by admin' : 'Order rejected by admin',
+        changed_by: user?.id || null,
       });
 
       setRecentOrders((prev) =>

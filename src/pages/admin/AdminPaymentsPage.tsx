@@ -177,7 +177,7 @@ export const AdminPaymentsPage: React.FC = () => {
         const matchedCourier = couriers.find(
           (c) => c.id === o.courier_id || c.name.toLowerCase() === (o.courier_name || '').toLowerCase(),
         );
-        const codAmt = Number(o.cod_amount ?? o.total ?? 0);
+        const codAmt = Number(o.cod_amount) > 0 ? Number(o.cod_amount) : Number(o.total || 0);
         const isDhaka =
           o.district.toLowerCase().includes('dhaka') || o.district.includes('ঢাকা');
         const defaultChg = matchedCourier
@@ -185,11 +185,18 @@ export const AdminPaymentsPage: React.FC = () => {
             ? matchedCourier.default_charge_dhaka
             : matchedCourier.default_charge_outside
           : 0;
-        const expectedChg = Number(o.delivery_charge_courier ?? o.courier_fee ?? defaultChg ?? 0);
-        const expectedFee = Number(
-          o.cod_charge ??
-            (matchedCourier ? Math.round((codAmt * matchedCourier.cod_fee_percent) / 100) : 0),
-        );
+        const expectedChg =
+          Number(o.delivery_charge_courier) > 0
+            ? Number(o.delivery_charge_courier)
+            : Number(o.courier_fee) > 0
+              ? Number(o.courier_fee)
+              : Number(defaultChg || 0);
+        const expectedFee =
+          Number(o.cod_charge) > 0
+            ? Number(o.cod_charge)
+            : matchedCourier
+              ? Math.round((codAmt * matchedCourier.cod_fee_percent) / 100)
+              : 0;
 
         return {
           order_id: o.id,
@@ -581,14 +588,16 @@ export const AdminPaymentsPage: React.FC = () => {
           })
           .eq('id', r.so.id);
 
-        // If full due cleared across supplier_orders for this order, mark order supplier_paid
+        // If full due cleared across supplier_orders for this order, record settlement;
+        // only promote order status to supplier_paid if already delivered or courier_paid
         const fullyCleared =
           newPaid + Number(r.so.return_adjustment || 0) >= Number(r.so.supplier_amount || 0) - 0.01;
         if (fullyCleared && r.ord && r.ord.status !== 'supplier_paid') {
+          const canAdvanceStatus = r.ord.status === 'delivered' || r.ord.status === 'courier_paid';
           await supabase
             .from('orders')
             .update({
-              status: 'supplier_paid',
+              ...(canAdvanceStatus ? { status: 'supplier_paid' } : {}),
               supplier_paid_at: nowIso,
               updated_at: nowIso,
             })
@@ -596,8 +605,10 @@ export const AdminPaymentsPage: React.FC = () => {
 
           await supabase.from('order_status_history').insert({
             order_id: r.so.order_id,
-            status: 'supplier_paid',
-            note: `Supplier paid via ${(voucher as SupplierPayment).voucher_no} (৳${r.alloc})`,
+            status: canAdvanceStatus ? 'supplier_paid' : r.ord.status,
+            note: canAdvanceStatus
+              ? `Supplier paid via ${(voucher as SupplierPayment).voucher_no} (৳${r.alloc})`
+              : `Advance supplier payment recorded via ${(voucher as SupplierPayment).voucher_no} (৳${r.alloc})`,
             changed_by: user?.id || null,
           });
         }

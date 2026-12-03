@@ -136,7 +136,7 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 {at('guide.whatToWrite') || 'কী লিখবেন'}
               </p>
-              <p className="font-normal text-slate-100 break-words">{displayContent}</p>
+              <p className="font-normal text-slate-100 break-words whitespace-pre-line">{displayContent}</p>
             </div>
           )}
 
@@ -185,7 +185,7 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#C2410C] dark:text-[#FF9458]">
                   {at('guide.whatToWrite') || 'কী লিখবেন'}
                 </p>
-                <p className="text-sm leading-relaxed text-[#334155] dark:text-slate-200">
+                <p className="text-sm leading-relaxed text-[#334155] dark:text-slate-200 whitespace-pre-line">
                   {displayContent}
                 </p>
               </div>

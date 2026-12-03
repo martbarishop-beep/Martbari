@@ -53,6 +53,10 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'Verifying staff credentials...',
     bn: 'স্টাফ পরিচয় যাচাই করা হচ্ছে...',
   },
+  'common.translating': {
+    en: 'Translating...',
+    bn: 'অনুবাদ হচ্ছে...',
+  },
 
   // Login Page
   'brand.nameFirst': { en: 'Mart', bn: 'মার্ট' },
@@ -221,7 +225,10 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   'common.exportSelected': { en: 'Export Selected', bn: 'নির্বাচিত এক্সপোর্ট' },
   'common.disabled': { en: 'Disabled', bn: 'নিষ্ক্রিয়' },
   'uploader.compressing': { en: 'Compressing to WebP & Uploading...', bn: 'WebP-তে কম্প্রেস ও আপলোড হচ্ছে...' },
-  'uploader.clickOrDrag': { en: 'Click or drag images to upload', bn: 'ছবি আপলোড করতে ক্লিক বা ড্র্যাগ করুন' },
+  'uploader.clickOrDrag': {
+    en: 'Drag & drop or click to upload images',
+    bn: 'ড্র্যাগ-অ্যান্ড-ড্রপ বা ক্লিক করে ছবি আপলোড করুন',
+  },
   'uploader.helper': { en: 'PNG, JPG, WebP up to 5MB. Client-compressed to WebP (max 1200px width).', bn: 'PNG, JPG, WebP সর্বোচ্চ ৫MB। আপলোডের আগে অটোমেটিক WebP (সর্বোচ্চ ১২০০px) হবে।' },
   'uploader.main': { en: 'Main', bn: 'মূল ছবি' },
 
@@ -1173,8 +1180,8 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'অফার কবে শেষ হবে তা দিন; স্টোরে কাউন্টডাউন টাইমার দেখাবে।',
   },
   'productForm.imagesTip': {
-    en: 'Upload clear front, side, and lifestyle photos. Drag thumbnails to reorder — the #1 photo appears on category cards.',
-    bn: 'সামনের, পাশের ও ব্যবহারের পরিষ্কার ছবি দিন। ড্র্যাগ করে ক্রম সাজান — ১ম ছবিটিই হোমপেজে প্রধান ছবি হিসেবে দেখাবে।',
+    en: '• Upload any image — the system automatically converts and compresses it to WebP so your website stays fast and uses less storage.\n• Drag thumbnails or use the arrow buttons to reorder.\n• The first image appears as the main product photo.\n• You can upload 10–12 or more images at once.',
+    bn: '• যেকোনো ছবি আপলোড করুন, সিস্টেম স্বয়ংক্রিয়ভাবে WebP-তে ছোট করে সেভ করবে, ফলে ওয়েবসাইট দ্রুত থাকে ও স্টোরেজ কম লাগে।\n• ক্রম বদলাতে ছবি টেনে আনুন বা তীর বাটন ব্যবহার করুন।\n• প্রথম ছবিটি প্রধান ছবি হিসেবে দেখাবে।\n• একসাথে ১০–১২টি বা বেশি ছবি আপলোড করা যায়।',
   },
   'productForm.variantsHint': {
     en: 'Add Color, Size, Storage, or Pack Unit options (e.g. Black / XL / 500ml) if this product has choices.',
@@ -1891,11 +1898,25 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   },
 
   'productForm.videoTitle': { en: 'Product Video (YouTube Link)', bn: 'পণ্যের ভিডিও (YouTube লিংক)' },
-  'productForm.videoTip': { en: 'Optional YouTube review or unboxing video link.', bn: 'পণ্যের ভিডিও রিভিউ বা আনবক্সিংয়ের ঐচ্ছিক ইউটিউব লিংক।' },
+  'productForm.videoTip': {
+    en: 'Paste a YouTube product review, demo, or unboxing link (watch?v=, youtu.be/, shorts/, embed/). Customers will see a play thumbnail at the end of the product gallery.',
+    bn: 'পণ্যের ভিডিও রিভিউ, ডেমো বা আনবক্সিংয়ের ইউটিউব লিংক দিন (watch?v=, youtu.be/, shorts/, embed সাপোর্ট করে)। কাস্টমাররা ছবির গ্যালারির শেষে প্লে আইকনসহ ভিডিওটি দেখতে পাবেন।',
+  },
+  'productForm.videoExample': {
+    en: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ or https://youtu.be/dQw4w9WgXcQ',
+    bn: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ অথবা https://youtu.be/dQw4w9WgXcQ',
+  },
   'productForm.videoFieldLabel': { en: 'YouTube Video URL', bn: 'ইউটিউব ভিডিও URL' },
   'productForm.videoFieldHint': { en: 'Paste any YouTube watch, shorts, or embed URL (e.g. https://youtu.be/...)', bn: 'যেকোনো ইউটিউব লিংক (watch, shorts, embed বা youtu.be) দিন।' },
-  'productForm.videoError': { en: 'Invalid YouTube URL. Please provide a valid video link.', bn: 'সঠিক YouTube লিংক দিন (যেমন: https://youtu.be/...)' },
+  'productForm.videoError': {
+    en: 'Invalid YouTube URL. Supported: youtube.com/watch?v=, youtu.be/, youtube.com/shorts/, or embed/',
+    bn: 'সঠিক YouTube লিংক দিন (youtube.com/watch?v=, youtu.be/, shorts অথবা embed)।',
+  },
   'productForm.videoPreviewReady': { en: 'YouTube video preview verified', bn: 'ইউটিউব ভিডিও প্রিভিউ সফল' },
+  'productForm.videoMigrationNotice': {
+    en: 'Product saved, but the video link was not saved yet. Please run the video_url SQL migration in Supabase.',
+    bn: 'পণ্যটি সেভ হয়েছে, তবে Supabase-এ video_url মাইগ্রেশন SQL না চালানো পর্যন্ত ভিডিও লিংক সংরক্ষিত হয়নি।',
+  },
   'uploader.webpGuidance': {
     en: 'Upload any image. It is automatically converted to WebP, keeping your website fast and saving storage.',
     bn: 'যেকোনো ছবি আপলোড করুন। সিস্টেম স্বয়ংক্রিয়ভাবে WebP ফরম্যাটে ছোট করে সেভ করবে, ফলে ওয়েবসাইট দ্রুত থাকবে ও স্টোরেজ কম লাগবে।',

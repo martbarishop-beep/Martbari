@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
 import { isNonNegativeNumber, isValidBdPhone, normalizeBdPhone } from '../../lib/validation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
@@ -35,6 +36,7 @@ interface OrderItemDraft {
 
 export const AdminOrderCreatePage: React.FC = () => {
   const { user } = useAdminAuth();
+  const { settings } = useSettingsContext();
   const { showToast } = useToast();
   const { adminLang, at, tAdminField, formatAdminPrice } = useAdminLanguage();
   const navigate = useNavigate();
@@ -57,8 +59,10 @@ export const AdminOrderCreatePage: React.FC = () => {
   // Order Details
   const [source, setSource] = useState<OrderSource>('manual');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const defaultDhakaCharge = Number(settings?.delivery_charge_dhaka ?? 60);
+  const defaultOutsideCharge = Number(settings?.delivery_charge_outside ?? 120);
   const [selectedCourierId, setSelectedCourierId] = useState<string>('');
-  const [deliveryCharge, setDeliveryCharge] = useState<number>(60);
+  const [deliveryCharge, setDeliveryCharge] = useState<number>(defaultDhakaCharge);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [adminNote, setAdminNote] = useState('');
   const [isTestOrder, setIsTestOrder] = useState(false);
@@ -101,7 +105,7 @@ export const AdminOrderCreatePage: React.FC = () => {
     if (courier) {
       return isDhaka ? courier.default_charge_dhaka : courier.default_charge_outside;
     }
-    return isDhaka ? 60 : 120;
+    return isDhaka ? defaultDhakaCharge : defaultOutsideCharge;
   };
 
   // Update delivery charge automatically based on District
@@ -168,8 +172,12 @@ export const AdminOrderCreatePage: React.FC = () => {
       const v = variants.find((variant) => variant.id === selectedVariantId);
       if (v) {
         name = `${p.name_en} - ${v.name_en}`;
-        if (v.price_override) price = v.price_override;
-        if (v.cost_override) cost = v.cost_override;
+        if (v.price_override !== null && v.price_override !== undefined) {
+          price = Number(v.price_override);
+        }
+        if (v.cost_override !== null && v.cost_override !== undefined) {
+          cost = Number(v.cost_override);
+        }
       }
     }
 
@@ -352,13 +360,34 @@ export const AdminOrderCreatePage: React.FC = () => {
         changed_by: user?.id || null,
       });
 
-      // 5. Decrement product stock (skip for test orders)
+      // 5. Decrement stock (skip for test orders or products with track_stock disabled)
       if (!isTestOrder) {
+        const productDecMap = new Map<string, number>();
+        const variantDecMap = new Map<string, number>();
+
         for (const it of items) {
           const p = products.find((prod) => prod.id === it.productId);
+          if (!p || p.track_stock === false) continue;
+          if (it.variantId) {
+            variantDecMap.set(it.variantId, (variantDecMap.get(it.variantId) || 0) + it.quantity);
+          } else {
+            productDecMap.set(it.productId, (productDecMap.get(it.productId) || 0) + it.quantity);
+          }
+        }
+
+        for (const [variantId, qty] of variantDecMap.entries()) {
+          const v = variants.find((variant) => variant.id === variantId);
+          if (v) {
+            const newStock = Math.max(0, Number(v.stock || 0) - qty);
+            await supabase.from('product_variants').update({ stock: newStock }).eq('id', variantId);
+          }
+        }
+
+        for (const [productId, qty] of productDecMap.entries()) {
+          const p = products.find((prod) => prod.id === productId);
           if (p) {
-            const newStock = Math.max(0, p.stock - it.quantity);
-            await supabase.from('products').update({ stock: newStock }).eq('id', p.id);
+            const newStock = Math.max(0, Number(p.stock || 0) - qty);
+            await supabase.from('products').update({ stock: newStock }).eq('id', productId);
           }
         }
       }
@@ -561,7 +590,10 @@ export const AdminOrderCreatePage: React.FC = () => {
                     <option value="">—</option>
                     {productVariantsForSelected.map((v) => (
                       <option key={v.id} value={v.id}>
-                        {tAdminField(v, 'name')} {v.price_override ? `(+৳${v.price_override})` : ''}
+                        {tAdminField(v, 'name')}{' '}
+                        {v.price_override !== null && v.price_override !== undefined
+                          ? `(৳${v.price_override})`
+                          : ''}
                       </option>
                     ))}
                   </select>

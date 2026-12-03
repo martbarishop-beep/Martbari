@@ -123,10 +123,20 @@ export const AdminOrderDetailPage: React.FC = () => {
       setCourierName(ord.courier_name || '');
       setTrackingCode(ord.tracking_code || '');
       setTrackingUrl(ord.tracking_url || '');
-      setCourierCharge(String(ord.delivery_charge_courier ?? ord.courier_fee ?? 0));
+      setCourierCharge(
+        String(
+          Number(ord.delivery_charge_courier) > 0
+            ? ord.delivery_charge_courier
+            : (ord.courier_fee ?? 0),
+        ),
+      );
       setCodFee(String(ord.cod_charge ?? 0));
       setCodAmount(
-        String(ord.cod_amount ?? (ord.payment_method === 'cod' ? ord.total : 0)),
+        String(
+          Number(ord.cod_amount) > 0
+            ? ord.cod_amount
+            : (ord.payment_method === 'cod' ? ord.total : 0),
+        ),
       );
       setReturnAdjustment(String(ord.return_adjustment ?? 0));
       setAdminNote(ord.admin_note || '');
@@ -231,26 +241,64 @@ export const AdminOrderDetailPage: React.FC = () => {
         changed_by: user?.id || null,
       });
 
-      // Restore stock on cancel/reject/return if not already in terminal negative state
+      // Restore stock on cancel/reject/return if not test order and not already in terminal negative state
       if (
+        !order.is_test &&
         (newStatus === 'cancelled' || newStatus === 'rejected' || newStatus === 'returned') &&
         order.status !== 'cancelled' &&
         order.status !== 'rejected' &&
         order.status !== 'returned'
       ) {
-        for (const item of items) {
-          if (item.product_id) {
-            const { data: prod } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-            if (prod) {
-              await supabase
-                .from('products')
-                .update({ stock: (prod.stock || 0) + item.quantity })
-                .eq('id', item.product_id);
+        const prodTrackMap = new Map<string, { stock: number; track_stock: boolean }>();
+        const productIds = Array.from(
+          new Set(items.map((it) => it.product_id).filter((pid): pid is string => Boolean(pid))),
+        );
+        if (productIds.length > 0) {
+          const { data: prodRows } = await supabase
+            .from('products')
+            .select('id, stock, track_stock')
+            .in('id', productIds);
+          if (prodRows) {
+            for (const p of prodRows as Array<{ id: string; stock: number; track_stock: boolean }>) {
+              prodTrackMap.set(p.id, { stock: Number(p.stock || 0), track_stock: p.track_stock !== false });
             }
+          }
+        }
+
+        const variantRestore = new Map<string, number>();
+        const productRestore = new Map<string, number>();
+        for (const item of items) {
+          if (!item.product_id) continue;
+          const prodInfo = prodTrackMap.get(item.product_id);
+          if (!prodInfo || !prodInfo.track_stock) continue;
+          if (item.variant_id) {
+            variantRestore.set(item.variant_id, (variantRestore.get(item.variant_id) || 0) + item.quantity);
+          } else {
+            productRestore.set(item.product_id, (productRestore.get(item.product_id) || 0) + item.quantity);
+          }
+        }
+
+        for (const [variantId, qty] of variantRestore.entries()) {
+          const { data: vr } = await supabase
+            .from('product_variants')
+            .select('stock')
+            .eq('id', variantId)
+            .maybeSingle();
+          if (vr) {
+            await supabase
+              .from('product_variants')
+              .update({ stock: Number(vr.stock || 0) + qty })
+              .eq('id', variantId);
+          }
+        }
+
+        for (const [productId, qty] of productRestore.entries()) {
+          const prodInfo = prodTrackMap.get(productId);
+          if (prodInfo) {
+            await supabase
+              .from('products')
+              .update({ stock: prodInfo.stock + qty })
+              .eq('id', productId);
           }
         }
       }
@@ -549,11 +597,13 @@ Please confirm & share tracking code once dispatched.`;
       for (const [suppKey, amt] of Object.entries(groupedCost)) {
         const suppId = suppKey === '__none__' ? null : suppKey;
         try {
-          const { data: existing } = await supabase
+          let existingQ = supabase
             .from('supplier_orders')
             .select('id')
             .eq('order_id', order.id)
             .eq('is_void', false);
+          existingQ = suppId ? existingQ.eq('supplier_id', suppId) : existingQ.is('supplier_id', null);
+          const { data: existing } = await existingQ;
           if (!existing || existing.length === 0) {
             await supabase.from('supplier_orders').insert({
               supplier_id: suppId,
@@ -599,10 +649,27 @@ Please confirm & share tracking code once dispatched.`;
     showToast({ type: 'success', title: adminLang === 'bn' ? 'কুরিয়ার মেসেজ কপি হয়েছে' : 'Copied Shipped SMS' });
   };
 
-  if (loading || !order) {
+  if (loading) {
     return (
       <div className="flex h-96 items-center justify-center">
         <Spinner size="lg" className="text-[#F47125]" />
+      </div>
+    );
+  }
+
+  if (!order) {
+    return (
+      <div className="flex flex-col items-center justify-center h-96 gap-4 rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-8 text-center">
+        <p className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
+          {adminLang === 'bn' ? 'অর্ডার পাওয়া যায়নি' : 'Order not found'}
+        </p>
+        <Link
+          to="/admin/orders"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#F47125] px-4 py-2 text-xs font-bold text-white hover:bg-[#e05e13]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {at('common.back')}
+        </Link>
       </div>
     );
   }
@@ -614,7 +681,10 @@ Please confirm & share tracking code once dispatched.`;
       ? items.reduce((sum, it) => sum + Number(it.selling_price ?? it.unit_price ?? 0) * Number(it.quantity || 1), 0)
       : Number(order.subtotal || 0);
   const discountAmt = Number(order.discount_amount || 0);
-  const customerDeliveryCharge = Number(order.delivery_charge_charged ?? order.delivery_charge ?? 0);
+  const customerDeliveryCharge =
+    Number(order.delivery_charge_charged) > 0
+      ? Number(order.delivery_charge_charged)
+      : Number(order.delivery_charge || 0);
   const supplierCost = items.reduce(
     (sum, it) => sum + Number(it.cost_price || 0) * Number(it.quantity || 1),
     0,

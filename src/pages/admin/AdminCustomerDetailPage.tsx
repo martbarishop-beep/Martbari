@@ -117,10 +117,27 @@ export const AdminCustomerDetailPage: React.FC = () => {
     }
   };
 
-  if (loading || !customer) {
+  if (loading) {
     return (
       <div className="flex h-96 items-center justify-center">
         <Spinner size="lg" className="text-[#F47125]" />
+      </div>
+    );
+  }
+
+  if (!customer) {
+    return (
+      <div className="flex flex-col items-center justify-center h-96 gap-4 rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-8 text-center">
+        <p className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
+          {at('common.noRecords')}
+        </p>
+        <Link
+          to="/admin/customers"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#F47125] px-4 py-2 text-xs font-bold text-white hover:bg-[#e05e13]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {at('common.back')}
+        </Link>
       </div>
     );
   }

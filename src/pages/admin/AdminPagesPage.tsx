@@ -75,11 +75,15 @@ export const AdminPagesPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    if (!titleEn.trim() && !titleBn.trim()) {
+      showToast({ type: 'error', title: 'Page title is required' });
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
         slug: activeSlug,
-        title_en: titleEn.trim(),
+        title_en: titleEn.trim() || titleBn.trim(),
         title_bn: titleBn.trim() || titleEn.trim(),
         content_en: contentEn,
         content_bn: contentBn,

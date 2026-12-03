@@ -78,11 +78,17 @@ export const AdminReportsPage: React.FC = () => {
 
       const orderIds = realOrders.map((o) => o.id);
       if (orderIds.length > 0) {
-        const { data: itData } = await supabase
-          .from('order_items')
-          .select('*')
-          .in('order_id', orderIds.slice(0, 500));
-        setOrderItems((itData || []) as OrderItem[]);
+        const allOrderItems: OrderItem[] = [];
+        for (let i = 0; i < orderIds.length; i += 200) {
+          const chunk = orderIds.slice(i, i + 200);
+          const { data: itData, error: itErr } = await supabase
+            .from('order_items')
+            .select('*')
+            .in('order_id', chunk);
+          if (itErr) throw itErr;
+          if (itData) allOrderItems.push(...(itData as OrderItem[]));
+        }
+        setOrderItems(allOrderItems);
       } else {
         setOrderItems([]);
       }
@@ -162,7 +168,9 @@ export const AdminReportsPage: React.FC = () => {
       sum +
       (Number(o.subtotal || 0) -
         Number(o.discount_amount || 0) +
-        Number(o.delivery_charge_charged ?? o.delivery_charge ?? 0)),
+        (Number(o.delivery_charge_charged) > 0
+          ? Number(o.delivery_charge_charged)
+          : Number(o.delivery_charge || 0))),
     0,
   );
 
@@ -175,14 +183,20 @@ export const AdminReportsPage: React.FC = () => {
 
   const deliveredCourierAndCodFees = deliveredOrders.reduce(
     (sum, o) =>
-      sum + Number(o.delivery_charge_courier ?? o.courier_fee ?? 0) + Number(o.cod_charge ?? 0),
+      sum +
+      (Number(o.delivery_charge_courier) > 0
+        ? Number(o.delivery_charge_courier)
+        : Number(o.courier_fee || 0)) +
+      Number(o.cod_charge ?? 0),
     0,
   );
 
   const returnLosses = returnedOrders.reduce(
     (sum, o) =>
       sum +
-      Number(o.delivery_charge_courier ?? o.courier_fee ?? 0) +
+      (Number(o.delivery_charge_courier) > 0
+        ? Number(o.delivery_charge_courier)
+        : Number(o.courier_fee || 0)) +
       Number(o.cod_charge ?? 0) +
       Number(o.return_adjustment ?? 0),
     0,
@@ -192,14 +206,20 @@ export const AdminReportsPage: React.FC = () => {
   const grossTradingProfit = deliveredRevenue - deliveredCost - deliveredCourierAndCodFees - returnLosses;
   const netOperatingProfit = grossTradingProfit - totalOperatingExpenses;
 
-  // Top products
+  // Top products (exclude cancelled, rejected, and returned orders)
+  const validNonReturnedIds = new Set(
+    validOrders.filter((o) => o.status !== 'returned').map((o) => o.id),
+  );
   const productSalesMap: Record<string, { name: string; qty: number; sales: number }> = {};
   orderItems.forEach((it) => {
+    if (!validNonReturnedIds.has(it.order_id)) return;
+    const qty = Number(it.quantity || 1);
+    const unitSell = Number(it.selling_price ?? it.unit_price ?? 0);
     if (!productSalesMap[it.product_name]) {
       productSalesMap[it.product_name] = { name: it.product_name, qty: 0, sales: 0 };
     }
-    productSalesMap[it.product_name].qty += it.quantity;
-    productSalesMap[it.product_name].sales += it.unit_price * it.quantity;
+    productSalesMap[it.product_name].qty += qty;
+    productSalesMap[it.product_name].sales += unitSell * qty;
   });
 
   const topProducts = Object.values(productSalesMap)

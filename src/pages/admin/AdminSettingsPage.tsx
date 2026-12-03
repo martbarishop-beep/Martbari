@@ -14,19 +14,23 @@ import {
 import { supabase } from '../../lib/supabase';
 import { exportToCsv } from '../../lib/exportCsv';
 import { logActivity } from '../../lib/auth';
+import { isNonNegativeNumber } from '../../lib/validation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
+import { useSettingsContext } from '../../context/SettingsContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { clearHomeCache } from '../HomePage';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { BilingualField } from '../../components/admin/BilingualField';
 import { AdminFieldLabel, AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { ImageUploader } from '../../components/admin/ImageUploader';
-import { StoreSettings, Product } from '../../types/database';
+import { StoreSettings } from '../../types/database';
 
 export const AdminSettingsPage: React.FC = () => {
   const { user } = useAdminAuth();
+  const { refreshSettings } = useSettingsContext();
   const { showToast } = useToast();
   const { at } = useAdminLanguage();
 
@@ -130,12 +134,25 @@ export const AdminSettingsPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    if (!storeNameEn.trim() && !storeNameBn.trim()) {
+      showToast({ type: 'error', title: 'Store name is required' });
+      return;
+    }
+    if (!isNonNegativeNumber(dhakaCharge) || !isNonNegativeNumber(outsideCharge)) {
+      showToast({ type: 'error', title: 'Delivery charges must be 0 or greater' });
+      return;
+    }
+    if (freeDeliveryAbove !== null && String(freeDeliveryAbove) !== '' && !isNonNegativeNumber(freeDeliveryAbove)) {
+      showToast({ type: 'error', title: 'Free delivery threshold must be 0 or greater' });
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
         id: 1,
-        store_name_en: storeNameEn.trim(),
-        store_name_bn: storeNameBn.trim(),
+        store_name_en: storeNameEn.trim() || storeNameBn.trim(),
+        store_name_bn: storeNameBn.trim() || storeNameEn.trim(),
         logo_url: logoUrl || null,
         favicon_url: faviconUrl || null,
         phone: phone.trim() || null,
@@ -143,9 +160,12 @@ export const AdminSettingsPage: React.FC = () => {
         email: email.trim() || null,
         address_en: addressEn.trim() || null,
         address_bn: addressBn.trim() || null,
-        delivery_charge_dhaka: Number(dhakaCharge) || 60,
-        delivery_charge_outside: Number(outsideCharge) || 120,
-        free_delivery_above: freeDeliveryAbove ? Number(freeDeliveryAbove) : null,
+        delivery_charge_dhaka: Number(dhakaCharge),
+        delivery_charge_outside: Number(outsideCharge),
+        free_delivery_above:
+          freeDeliveryAbove !== null && String(freeDeliveryAbove) !== ''
+            ? Number(freeDeliveryAbove)
+            : null,
         bkash_number: bkashNumber.trim() || null,
         nagad_number: nagadNumber.trim() || null,
         payment_note_en: paymentNoteEn.trim() || null,
@@ -168,6 +188,8 @@ export const AdminSettingsPage: React.FC = () => {
       const { error } = await supabase.from('settings').upsert(payload);
       if (error) throw error;
 
+      await refreshSettings();
+      clearHomeCache();
       showToast({ type: 'success', title: 'Store settings saved successfully' });
       await logActivity('UPDATE_SETTINGS', 'settings', '1', {
         maintenance_mode: maintenanceMode,
@@ -195,7 +217,7 @@ export const AdminSettingsPage: React.FC = () => {
         condition: 'new',
         price: `${p.sale_price ?? p.price} BDT`,
         link: `${window.location.origin}/en/product/${p.slug}`,
-        image_link: `${window.location.origin}/logo.png`,
+        image_link: logoUrl || `${window.location.origin}/logo.png`,
         brand: 'MartBari',
       }));
 
@@ -308,7 +330,7 @@ export const AdminSettingsPage: React.FC = () => {
                 <ImageUploader
                   bucket="settings"
                   images={logoUrl ? [logoUrl] : []}
-                  onChange={(imgs) => setLogoUrl(imgs[0] || '')}
+                  onChange={(imgs) => setLogoUrl(Array.isArray(imgs) ? imgs[0] || '' : imgs || '')}
                   maxImages={1}
                 />
               </div>
@@ -322,7 +344,7 @@ export const AdminSettingsPage: React.FC = () => {
                 <ImageUploader
                   bucket="settings"
                   images={faviconUrl ? [faviconUrl] : []}
-                  onChange={(imgs) => setFaviconUrl(imgs[0] || '')}
+                  onChange={(imgs) => setFaviconUrl(Array.isArray(imgs) ? imgs[0] || '' : imgs || '')}
                   maxImages={1}
                 />
               </div>
