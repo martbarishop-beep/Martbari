@@ -37,6 +37,7 @@ import {
   InfoTipButton,
 } from '../../components/admin/AdminFieldHint';
 import { QuickGuideBanner } from '../../components/admin/QuickGuideBanner';
+import { AdminDateTimeInput } from '../../components/admin/AdminDateTimeInput';
 import { AdminDateTimePreview } from '../../components/admin/AdminDateInput';
 import { clearHomeCache } from '../HomePage';
 import {
@@ -1027,29 +1028,21 @@ export const AdminProductFormPage: React.FC = () => {
                 <AdminFieldLabel
                   label={at('productForm.flashStarts')}
                   optional
-                  hint={at('productForm.flashStartHint')}
                 />
-                <Input
-                  type="datetime-local"
+                <AdminDateTimeInput
                   value={saleStartsAt}
-                  onChange={(e) => setSaleStartsAt(e.target.value)}
-                  className="text-xs"
+                  onChange={setSaleStartsAt}
                 />
-                <AdminDateTimePreview value={saleStartsAt} />
               </div>
               <div>
                 <AdminFieldLabel
                   label={at('productForm.flashEnds')}
                   optional
-                  hint={at('productForm.flashEndHint')}
                 />
-                <Input
-                  type="datetime-local"
+                <AdminDateTimeInput
                   value={saleEndsAt}
-                  onChange={(e) => setSaleEndsAt(e.target.value)}
-                  className="text-xs"
+                  onChange={setSaleEndsAt}
                 />
-                <AdminDateTimePreview value={saleEndsAt} />
               </div>
             </div>
           </div>
@@ -1336,7 +1329,7 @@ export const AdminProductFormPage: React.FC = () => {
         </div>
 
         {/* Right Column: Taxonomy, Inventory & Dropshipping Details (1 col) */}
-        <div className="space-y-6">
+        <div className="space-y-6 lg:sticky lg:top-20 lg:self-start">
           {/* Section 6: Status & Visibility */}
           <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
             <div className="border-b border-[#E2E8F0] dark:border-[#23334F] pb-2">

@@ -1876,6 +1876,17 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'Download a full JSON backup before clearing demo/test data or making bulk updates so you can restore anytime.',
     bn: 'বড় কোনো পরিবর্তন বা ডেটা রিসেট করার আগে একটি সম্পূর্ণ JSON ব্যাকআপ নামিয়ে সংরক্ষণ করে রাখা নিরাপদ।',
   },
+
+  // Auto-Translate & Extra Guide
+  'guide.whatToWrite': { en: 'What to enter:', bn: 'কী লিখবেন:' },
+  'guide.exampleLabel': { en: 'Example', bn: 'উদাহরণ' },
+  'guide.autoTranslateBtn': { en: 'Auto Translate', bn: 'স্বয়ংক্রিয় অনুবাদ' },
+  'guide.viewEditTranslation': { en: 'View/Edit Translation', bn: 'অনুবাদ দেখুন/এডিট করুন' },
+  'guide.translationSuccess': { en: 'Auto-translation successful!', bn: 'স্বয়ংক্রিয় অনুবাদ সফল হয়েছে।' },
+  'guide.translationError': {
+    en: 'Translation failed. You can edit it manually via View/Edit Translation.',
+    bn: 'অনুবাদ করা যায়নি, পরে "অনুবাদ দেখুন/এডিট করুন" থেকে ঠিক করতে পারবেন।',
+  },
 };
 
 

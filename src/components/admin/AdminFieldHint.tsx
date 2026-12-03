@@ -1,15 +1,25 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AlertCircle, Info, X } from 'lucide-react';
+import { AlertCircle, Info, Lightbulb, Sparkles, X } from 'lucide-react';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { cn } from '../../lib/utils';
 
 export interface InfoTipButtonProps {
-  tip: string;
   label?: string;
+  title?: string;
+  whatToWrite?: string;
+  example?: string;
+  tip?: string;
   className?: string;
 }
 
-export const InfoTipButton: React.FC<InfoTipButtonProps> = ({ tip, label, className }) => {
+export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
+  label,
+  title,
+  whatToWrite,
+  example,
+  tip,
+  className,
+}) => {
   const { at } = useAdminLanguage();
   const [open, setOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
@@ -42,6 +52,9 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({ tip, label, classN
     }
   };
 
+  const displayTitle = title || label || at('guide.infoPrefix');
+  const displayContent = whatToWrite || tip || label || '';
+
   return (
     <div
       ref={containerRef}
@@ -60,7 +73,7 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({ tip, label, classN
       <button
         type="button"
         onClick={handleClick}
-        aria-label={label ? `${at('guide.infoPrefix')}: ${label}` : at('guide.infoPrefix')}
+        aria-label={`${at('guide.infoPrefix')}: ${displayTitle}`}
         aria-expanded={open || mobileSheetOpen}
         aria-describedby={open ? popoverId : undefined}
         className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[26px] sm:min-w-[26px] -my-2 sm:my-0 items-center justify-center rounded-full text-[#475569] hover:text-[#C2410C] hover:bg-[#F47125]/10 dark:text-[#B8C5D8] dark:hover:text-[#FF9458] dark:hover:bg-[#F47125]/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125] transition-colors cursor-pointer"
@@ -73,12 +86,30 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({ tip, label, classN
         <div
           id={popoverId}
           role="tooltip"
-          className="hidden sm:block absolute bottom-full left-1/2 -translate-x-1/2 z-40 mb-2 w-72 rounded-xl border border-[#CBD5E1] bg-[#0F1A2C] px-3.5 py-2.5 text-xs leading-relaxed text-white shadow-xl dark:border-[#3A4F73] dark:bg-[#09101D]"
+          className="hidden sm:block absolute bottom-full left-1/2 -translate-x-1/2 z-40 mb-2 w-80 rounded-xl border border-[#CBD5E1] bg-[#0F1A2C] px-3.5 py-3 text-xs leading-relaxed text-white shadow-2xl dark:border-[#3A4F73] dark:bg-[#09101D]"
         >
-          {label && (
-            <p className="mb-1 text-[11px] font-bold text-[#FF9458]">{label}</p>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#FF9458]/20 text-[#FF9458]">
+              <Sparkles className="h-3 w-3" />
+            </span>
+            <p className="text-xs font-bold text-[#FF9458]">{displayTitle}</p>
+          </div>
+
+          {displayContent && (
+            <div className="mb-2 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {at('guide.whatToWrite') || 'কী লিখবেন'}
+              </p>
+              <p className="font-normal text-slate-100">{displayContent}</p>
+            </div>
           )}
-          <p className="font-normal text-slate-100">{tip}</p>
+
+          {example && (
+            <div className="mt-2 rounded-lg bg-white/10 px-2.5 py-2 text-[11px] text-slate-200 dark:bg-slate-800/80">
+              <span className="font-bold text-[#FF9458]">{at('guide.exampleLabel') || 'উদাহরণ'}:</span>{' '}
+              <span className="italic">{example}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -94,13 +125,13 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({ tip, label, classN
             className="w-full rounded-t-2xl border-t border-[#CBD5E1] bg-white p-5 pb-7 shadow-2xl dark:border-[#2D4063] dark:bg-[#131E33]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 mb-2">
+            <div className="flex items-start justify-between gap-3 mb-3">
               <div className="flex items-center gap-2">
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F47125]/15 text-[#C2410C] dark:text-[#FF9458]">
-                  <Info className="h-4 w-4" />
+                  <Lightbulb className="h-4 w-4" />
                 </span>
                 <h3 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
-                  {label || at('guide.infoPrefix')}
+                  {displayTitle}
                 </h3>
               </div>
               <button
@@ -112,9 +143,26 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({ tip, label, classN
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-sm leading-relaxed text-[#334155] dark:text-slate-200">
-              {tip}
-            </p>
+
+            {displayContent && (
+              <div className="mb-3 space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#C2410C] dark:text-[#FF9458]">
+                  {at('guide.whatToWrite') || 'কী লিখবেন'}
+                </p>
+                <p className="text-sm leading-relaxed text-[#334155] dark:text-slate-200">
+                  {displayContent}
+                </p>
+              </div>
+            )}
+
+            {example && (
+              <div className="rounded-xl border border-[#F47125]/30 bg-[#FFF8F3] p-3 text-xs text-[#0F1A2C] dark:border-[#F47125]/30 dark:bg-[#192338] dark:text-slate-100">
+                <span className="font-bold text-[#C2410C] dark:text-[#FF9458]">
+                  {at('guide.exampleLabel') || 'উদাহরণ'}:
+                </span>{' '}
+                <span className="italic">{example}</span>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -128,6 +176,8 @@ export interface AdminFieldLabelProps {
   required?: boolean;
   optional?: boolean;
   tip?: string;
+  whatToWrite?: string;
+  example?: string;
   hint?: string;
   rightSlot?: React.ReactNode;
   className?: string;
@@ -139,41 +189,44 @@ export const AdminFieldLabel: React.FC<AdminFieldLabelProps> = ({
   required = false,
   optional = false,
   tip,
+  whatToWrite,
+  example,
   hint,
   rightSlot,
   className,
 }) => {
   const { at } = useAdminLanguage();
+  const effectiveTip = whatToWrite || tip || hint;
 
   return (
-    <div className={cn('mb-1.5 space-y-0.5', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <label
-            htmlFor={htmlFor}
-            className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100"
-          >
-            {label}
-          </label>
-          {required && (
-            <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-[#DC2626]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300">
-              <span aria-hidden="true">*</span> {at('guide.requiredTag')}
-            </span>
-          )}
-          {!required && optional && (
-            <span className="inline-flex items-center rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] dark:bg-[#1A2844] dark:text-[#B8C5D8]">
-              {at('guide.optionalTag')}
-            </span>
-          )}
-          {tip && <InfoTipButton tip={tip} label={label} />}
-        </div>
-        {rightSlot}
+    <div className={cn('mb-1.5 flex flex-wrap items-center justify-between gap-2', className)}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <label
+          htmlFor={htmlFor}
+          className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100 select-none whitespace-nowrap"
+        >
+          {label}
+        </label>
+        {required && (
+          <span className="inline-flex items-center gap-0.5 rounded-[5px] bg-[#DC2626]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-rose-500/20 dark:text-rose-300">
+            <span aria-hidden="true">*</span> {at('guide.requiredTag')}
+          </span>
+        )}
+        {!required && optional && (
+          <span className="inline-flex items-center rounded-[5px] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] dark:bg-[#1A2844] dark:text-[#B8C5D8]">
+            {at('guide.optionalTag')}
+          </span>
+        )}
+        {effectiveTip && (
+          <InfoTipButton
+            title={label}
+            whatToWrite={effectiveTip}
+            example={example}
+            tip={effectiveTip}
+          />
+        )}
       </div>
-      {hint && (
-        <p className="text-[11px] leading-snug text-[#475569] dark:text-[#B8C5D8]">
-          {hint}
-        </p>
-      )}
+      {rightSlot}
     </div>
   );
 };
@@ -205,6 +258,8 @@ export interface AdminFieldWrapperProps {
   required?: boolean;
   optional?: boolean;
   tip?: string;
+  whatToWrite?: string;
+  example?: string;
   hint?: string;
   error?: string;
   rightSlot?: React.ReactNode;
@@ -218,6 +273,8 @@ export const AdminFieldWrapper: React.FC<AdminFieldWrapperProps> = ({
   required,
   optional,
   tip,
+  whatToWrite,
+  example,
   hint,
   error,
   rightSlot,
@@ -232,6 +289,8 @@ export const AdminFieldWrapper: React.FC<AdminFieldWrapperProps> = ({
         required={required}
         optional={optional}
         tip={tip}
+        whatToWrite={whatToWrite}
+        example={example}
         hint={hint}
         rightSlot={rightSlot}
       />
