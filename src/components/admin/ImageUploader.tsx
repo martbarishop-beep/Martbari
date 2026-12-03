@@ -341,7 +341,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/png,image/jpeg,image/webp"
+          accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/avif"
           multiple={isMultiple}
           onChange={handleFileSelect}
           className="hidden"

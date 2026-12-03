@@ -13,7 +13,7 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
-import { getCachedActiveCategories } from '../lib/categoryCache';
+import { CATALOG_REV_STORAGE_KEY, getCachedActiveCategories } from '../lib/categoryCache';
 import { formatNumber } from '../lib/format';
 import { cn } from '../lib/utils';
 import type { Category } from '../types';
@@ -56,13 +56,23 @@ export const Header: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    void getCachedActiveCategories(10).then((data) => {
-      if (active && data.length > 0) {
-        setCategories(data);
+    const loadCategories = () => {
+      void getCachedActiveCategories(12).then((data) => {
+        if (active) {
+          setCategories(data);
+        }
+      });
+    };
+    loadCategories();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === CATALOG_REV_STORAGE_KEY) {
+        loadCategories();
       }
-    });
+    };
+    window.addEventListener('storage', onStorage);
     return () => {
       active = false;
+      window.removeEventListener('storage', onStorage);
     };
   }, []);
 

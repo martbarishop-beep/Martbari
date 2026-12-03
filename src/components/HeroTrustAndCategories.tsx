@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { theme } from '../config/theme';
 import { useLanguage } from '../hooks/useLanguage';
-import { buildResponsiveCardSources } from '../lib/imageUrls';
+import { buildResponsiveCardSources, resolvePublicImageUrl } from '../lib/imageUrls';
 import { cn } from '../lib/utils';
 import type { Category } from '../types';
 import { HomeSectionHeader } from './HomeSectionHeader';
@@ -43,18 +43,25 @@ const CategoryTileMedia: React.FC<{
   slug: string;
 }> = ({ src, alt, slug }) => {
   const [hasError, setHasError] = useState(false);
+  const [useDirectFallback, setUseDirectFallback] = useState(false);
+  const [isNonSquare, setIsNonSquare] = useState(false);
+
+  const directSrc = useMemo(() => resolvePublicImageUrl(src, 'category-images'), [src]);
   const sources = useMemo(
-    () => buildResponsiveCardSources(src, '(max-width: 767px) 30vw, 180px'),
+    () => buildResponsiveCardSources(src, '(max-width: 639px) 32vw, (max-width: 1023px) 22vw, 180px'),
     [src],
   );
 
   useEffect(() => {
     setHasError(false);
+    setUseDirectFallback(false);
+    setIsNonSquare(false);
   }, [src]);
 
   const FallbackIcon = getCategoryIcon(slug);
+  const activeSrc = useDirectFallback ? directSrc : sources.src;
 
-  if (!sources.src || hasError) {
+  if (!activeSrc || hasError) {
     return (
       <div className="flex h-full w-full items-center justify-center rounded-[12px] bg-[#FFF4EC] text-[#F47125]">
         <FallbackIcon className="h-7 w-7" aria-hidden="true" />
@@ -63,23 +70,39 @@ const CategoryTileMedia: React.FC<{
   }
 
   return (
-    <picture className="block h-full w-full overflow-hidden rounded-[12px] bg-[#FAF8F5]">
-      {sources.avifSrcSet && (
+    <picture className="flex h-full w-full items-center justify-center overflow-hidden rounded-[12px] bg-[#FAF8F5]">
+      {!useDirectFallback && sources.avifSrcSet && (
         <source type="image/avif" srcSet={sources.avifSrcSet} sizes={sources.sizes} />
       )}
-      {sources.webpSrcSet && (
+      {!useDirectFallback && sources.webpSrcSet && (
         <source type="image/webp" srcSet={sources.webpSrcSet} sizes={sources.sizes} />
       )}
       <img
-        src={sources.src}
+        src={activeSrc}
         alt={alt}
         width={180}
         height={180}
         referrerPolicy="no-referrer"
         loading="lazy"
         decoding="async"
-        onError={() => setHasError(true)}
-        className="desktop-hover-scale h-full w-full object-cover transition-transform duration-200"
+        onLoad={(e) => {
+          const { naturalWidth, naturalHeight } = e.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) {
+            const ratio = naturalWidth / naturalHeight;
+            setIsNonSquare(ratio < 0.82 || ratio > 1.22);
+          }
+        }}
+        onError={() => {
+          if (!useDirectFallback && directSrc && sources.src !== directSrc) {
+            setUseDirectFallback(true);
+            return;
+          }
+          setHasError(true);
+        }}
+        className={cn(
+          'desktop-hover-scale h-full w-full transition-transform duration-200',
+          isNonSquare ? 'object-contain p-1.5 sm:p-2' : 'object-cover',
+        )}
       />
     </picture>
   );
@@ -184,7 +207,7 @@ export const HeroTrustAndCategories: React.FC<ShopByCategorySectionProps> = ({
 }) => {
   const { t } = useTranslation();
   const { localizedPath, tField } = useLanguage();
-  const tiles = useMemo(() => categories.slice(0, 6), [categories]);
+  const tiles = useMemo(() => categories.slice(0, 12), [categories]);
   const placeholderCount = !loading && !showDemoData ? Math.max(0, 6 - tiles.length) : 0;
 
   if (!loading && tiles.length === 0 && showDemoData) return null;

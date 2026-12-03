@@ -8,7 +8,7 @@ import {
   Watch,
   Zap,
 } from 'lucide-react';
-import { buildResponsiveCardSources } from '../lib/imageUrls';
+import { buildResponsiveCardSources, resolvePublicImageUrl } from '../lib/imageUrls';
 import { cn } from '../lib/utils';
 
 interface ProductImageProps {
@@ -50,10 +50,15 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
     categoryKey,
   }) => {
     const [hasError, setHasError] = useState(false);
+    const [useDirectFallback, setUseDirectFallback] = useState(false);
     const [hoverError, setHoverError] = useState(false);
     const [isLoaded, setIsLoaded] = useState(false);
     const primaryImgRef = useRef<HTMLImageElement>(null);
 
+    const directPrimarySrc = useMemo(
+      () => resolvePublicImageUrl(src, 'product-images'),
+      [src],
+    );
     const primarySources = useMemo(
       () => buildResponsiveCardSources(src, sizes),
       [src, sizes],
@@ -65,9 +70,12 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
 
     useEffect(() => {
       setHasError(false);
+      setUseDirectFallback(false);
       setHoverError(false);
       setIsLoaded(false);
     }, [src, hoverSrc]);
+
+    const activePrimarySrc = useDirectFallback ? directPrimarySrc : primarySources.src;
 
     useEffect(() => {
       if (
@@ -77,11 +85,11 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
       ) {
         setIsLoaded(true);
       }
-    }, [primarySources.src]);
+    }, [activePrimarySrc]);
 
     const FallbackIcon = getCategoryFallbackIcon(categoryKey);
 
-    if (!primarySources.src || hasError) {
+    if (!activePrimarySrc || hasError) {
       return (
         <div
           className={cn(
@@ -120,14 +128,14 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
         )}
 
         <picture className="block h-full w-full">
-          {primarySources.avifSrcSet && (
+          {!useDirectFallback && primarySources.avifSrcSet && (
             <source
               type="image/avif"
               srcSet={primarySources.avifSrcSet}
               sizes={primarySources.sizes}
             />
           )}
-          {primarySources.webpSrcSet && (
+          {!useDirectFallback && primarySources.webpSrcSet && (
             <source
               type="image/webp"
               srcSet={primarySources.webpSrcSet}
@@ -136,7 +144,7 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
           )}
           <img
             ref={primaryImgRef}
-            src={primarySources.src}
+            src={activePrimarySrc}
             alt={alt}
             width={width}
             height={height}
@@ -145,7 +153,17 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
             fetchPriority={eager ? 'high' : undefined}
             decoding={eager ? 'sync' : 'async'}
             onLoad={() => setIsLoaded(true)}
-            onError={() => setHasError(true)}
+            onError={() => {
+              if (
+                !useDirectFallback &&
+                directPrimarySrc &&
+                primarySources.src !== directPrimarySrc
+              ) {
+                setUseDirectFallback(true);
+                return;
+              }
+              setHasError(true);
+            }}
             className={cn(
               'h-full w-full object-cover transition-opacity duration-150',
               isLoaded ? 'opacity-100' : 'opacity-0',

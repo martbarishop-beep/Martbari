@@ -50,8 +50,16 @@ function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   });
 }
 
-const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/gif', 'image/avif']);
-const ALLOWED_EXT_REGEX = /\.(png|jpe?g|webp|gif|avif)$/i;
+const ALLOWED_MIME_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'image/svg+xml',
+]);
+const ALLOWED_EXT_REGEX = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 
 export interface UploadProgressInfo {
   stage: 'validating' | 'compressing' | 'uploading' | 'done';
@@ -62,7 +70,7 @@ export function validateImageFile(file: File): void {
   const mime = (file.type || '').toLowerCase();
   const isAllowedType = mime ? ALLOWED_MIME_TYPES.has(mime) : ALLOWED_EXT_REGEX.test(file.name);
   if (!isAllowedType) {
-    throw new Error('Only PNG, JPG, and WebP image files are allowed.');
+    throw new Error('Only PNG, JPG, WebP, GIF, AVIF, and SVG image files are allowed.');
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error('Image size exceeds the 25MB limit.');
@@ -134,7 +142,12 @@ export async function compressImageToWebp(
     };
   } catch (err) {
     console.warn('WebP compression fallback triggered:', err);
-    // Fallback to original file
+    const isSvg =
+      (file.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(file.name);
+    if (isSvg) {
+      throw new Error('Failed to convert SVG icon to WebP. Please try PNG or WebP.');
+    }
+    // Fallback to original raster file
     const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'img';
     const ext = file.name.split('.').pop() || 'jpg';
     const uniqueSuffix = Math.random().toString(36).slice(2, 6);
@@ -182,24 +195,43 @@ export async function uploadToStorage(
 
   onProgress?.({ stage: 'uploading', percent: 78 });
   const contentType = blob.type || 'image/webp';
-  const { data, error } = await supabase.storage
-    .from(resolvedBucket)
-    .upload(fileName, blob, {
-      contentType,
-      cacheControl: '31536000',
-      upsert: true,
-    });
 
-  if (error || !data) {
-    // If bucket doesn't exist or RLS error, try fallback to product-images or site-assets if possible
-    throw new Error(error?.message ?? 'Storage upload failed.');
+  const candidates: Array<{ bucket: string; path: string }> =
+    resolvedBucket === 'category-images'
+      ? [
+          { bucket: 'category-images', path: fileName },
+          { bucket: 'site-assets', path: `categories/${fileName}` },
+          { bucket: 'product-images', path: `categories/${fileName}` },
+        ]
+      : resolvedBucket === 'site-assets'
+      ? [
+          { bucket: 'site-assets', path: fileName },
+          { bucket: 'product-images', path: `site-assets/${fileName}` },
+        ]
+      : [{ bucket: resolvedBucket, path: fileName }];
+
+  let lastErrorMessage = 'Storage upload failed.';
+  for (const target of candidates) {
+    const { data, error } = await supabase.storage
+      .from(target.bucket)
+      .upload(target.path, blob, {
+        contentType,
+        cacheControl: '31536000',
+        upsert: true,
+      });
+
+    if (!error && data) {
+      onProgress?.({ stage: 'done', percent: 100 });
+      const { data: publicData } = supabase.storage.from(target.bucket).getPublicUrl(data.path);
+      return {
+        url: publicData.publicUrl,
+        originalSize,
+        compressedSize,
+      };
+    }
+
+    lastErrorMessage = error?.message ?? lastErrorMessage;
   }
 
-  onProgress?.({ stage: 'done', percent: 100 });
-  const { data: publicData } = supabase.storage.from(resolvedBucket).getPublicUrl(data.path);
-  return {
-    url: publicData.publicUrl,
-    originalSize,
-    compressedSize,
-  };
+  throw new Error(lastErrorMessage);
 }

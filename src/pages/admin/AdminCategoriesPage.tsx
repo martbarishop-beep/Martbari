@@ -15,6 +15,8 @@ import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
 import { invalidateCategoryCache } from '../../lib/categoryCache';
 import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
+import { resolvePublicImageUrl } from '../../lib/imageUrls';
+import { CATEGORY_DEMO_IMAGES } from '../../config/demoImages';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -144,26 +146,31 @@ export const AdminCategoriesPage: React.FC = () => {
     e.preventDefault();
     if (!supabase) return;
 
-    if (!nameEn.trim() || !nameBn.trim()) {
-      showToast({ type: 'error', title: 'Both Bangla and English category names are required' });
+    const trimmedEn = nameEn.trim();
+    const trimmedBn = nameBn.trim();
+
+    if (!trimmedEn && !trimmedBn) {
+      showToast({ type: 'error', title: 'Category name is required' });
       return;
     }
 
     setSaving(true);
     try {
-      const finalSlug =
-        slug.trim() ||
-        nameEn
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/(^-|-$)+/g, '');
+      const resolvedEn = trimmedEn || trimmedBn;
+      const resolvedBn = trimmedBn || trimmedEn;
+      const slugBase = resolvedEn
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)+/g, '');
+      const finalSlug = slug.trim() || slugBase || `category-${Date.now()}`;
+      const trimmedImageUrl = imageUrl.trim() || null;
 
       const payload = {
-        name_en: nameEn.trim(),
-        name_bn: nameBn.trim(),
+        name_en: resolvedEn,
+        name_bn: resolvedBn,
         slug: finalSlug,
         parent_id: parentId || null,
-        image_url: imageUrl || null,
+        image_url: trimmedImageUrl,
         sort_order: Number(sortOrder) || 0,
         is_active: isActive,
         seo_title_en: seoTitleEn.trim() || null,
@@ -172,13 +179,26 @@ export const AdminCategoriesPage: React.FC = () => {
         seo_desc_bn: seoDescBn.trim() || null,
       };
 
+      const demoImageSet = new Set<string>(Object.values(CATEGORY_DEMO_IMAGES));
+      const hasCustomIcon = Boolean(trimmedImageUrl && !demoImageSet.has(trimmedImageUrl));
+
       const client = supabase;
       if (editingCategory) {
-        const { error } = await client
-          .from('categories')
-          .update(payload)
-          .eq('id', editingCategory.id);
-        if (error) throw error;
+        if (hasCustomIcon) {
+          const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
+            client
+              .from('categories')
+              .update({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) })
+              .eq('id', editingCategory.id),
+          );
+          if (error) throw error;
+        } else {
+          const { error } = await client
+            .from('categories')
+            .update(payload)
+            .eq('id', editingCategory.id);
+          if (error) throw error;
+        }
       } else {
         const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
           client
@@ -200,7 +220,7 @@ export const AdminCategoriesPage: React.FC = () => {
         editingCategory ? 'UPDATE_CATEGORY' : 'CREATE_CATEGORY',
         'categories',
         editingCategory?.id || null,
-        { name: nameEn }
+        { name: resolvedEn }
       );
     } catch (err: unknown) {
       showToast({ type: 'error', title: 'Save failed', description: (err as Error)?.message });
@@ -325,11 +345,11 @@ export const AdminCategoriesPage: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] flex items-center justify-center">
-                        {parent.image_url ? (
+                        {resolvePublicImageUrl(parent.image_url, 'category-images') ? (
                           <img
-                            src={parent.image_url}
+                            src={resolvePublicImageUrl(parent.image_url, 'category-images')}
                             alt={parent.name_en}
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-contain p-0.5"
                           />
                         ) : (
                           <Folder className="h-5 w-5 text-[#F47125]" />
@@ -381,6 +401,13 @@ export const AdminCategoriesPage: React.FC = () => {
                             className="flex items-center justify-between rounded-xl bg-gray-50/70 dark:bg-[#0E1729] px-3 py-2 text-xs"
                           >
                             <div className="flex items-center gap-2 flex-wrap">
+                              {resolvePublicImageUrl(sub.image_url, 'category-images') && (
+                                <img
+                                  src={resolvePublicImageUrl(sub.image_url, 'category-images')}
+                                  alt={sub.name_en}
+                                  className="h-6 w-6 shrink-0 rounded-md border border-[#E1E4EA] dark:border-[#23334F] bg-white object-contain p-0.5"
+                                />
+                              )}
                               <span className="font-semibold text-[#0F1A2C] dark:text-slate-100">{tAdminField(sub, 'name')}</span>
                               {sub.is_archived && (
                                 <span className="rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">

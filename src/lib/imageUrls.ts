@@ -1,3 +1,5 @@
+import { supabase } from './supabase';
+
 export const CARD_RESPONSIVE_WIDTHS = [320, 480, 800] as const;
 
 export const CARD_IMAGE_SIZES =
@@ -12,6 +14,41 @@ export interface ResponsiveCardSources {
 
 const SUPABASE_TRANSFORM_ENABLED =
   import.meta.env.VITE_SUPABASE_IMAGE_TRANSFORM === 'true';
+
+export function resolvePublicImageUrl(
+  rawUrl?: string | null,
+  defaultBucket: 'category-images' | 'product-images' | 'site-assets' = 'category-images',
+): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('/src/')) return '';
+
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith('data:image/') ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('//'))
+  ) {
+    return trimmed;
+  }
+
+  if (trimmed.startsWith('//')) {
+    return `https:${trimmed}`;
+  }
+
+  // Resolve bare Supabase Storage paths like "category-images/foo.webp" or "foo.webp"
+  if (supabase) {
+    const cleanPath = trimmed.replace(/^\/+/, '');
+    const bucketMatch = cleanPath.match(/^(category-images|product-images|site-assets)\/(.+)$/);
+    const bucket = bucketMatch ? bucketMatch[1] : defaultBucket;
+    const objectPath = bucketMatch ? bucketMatch[2] : cleanPath;
+    if (objectPath) {
+      const { data } = supabase.storage.from(bucket).getPublicUrl(objectPath);
+      if (data?.publicUrl) return data.publicUrl;
+    }
+  }
+
+  return '';
+}
 
 function qualityForCardWidth(width: number): number {
   if (width <= 320) return 68;
@@ -70,23 +107,24 @@ export function buildResponsiveCardSources(
   customSizes?: string,
 ): ResponsiveCardSources {
   const sizes = customSizes || CARD_IMAGE_SIZES;
+  const resolved = resolvePublicImageUrl(rawUrl);
 
-  if (!rawUrl || rawUrl.startsWith('/src/')) {
+  if (!resolved) {
     return { src: '', sizes };
   }
 
-  const lower = rawUrl.toLowerCase();
+  const lower = resolved.toLowerCase();
 
   if (lower.includes('images.unsplash.com') || lower.includes('plus.unsplash.com')) {
     const avifSrcSet = CARD_RESPONSIVE_WIDTHS.map(
-      (w) => `${buildUnsplashCardUrl(rawUrl, w, 'avif')} ${w}w`,
+      (w) => `${buildUnsplashCardUrl(resolved, w, 'avif')} ${w}w`,
     ).join(', ');
     const webpSrcSet = CARD_RESPONSIVE_WIDTHS.map(
-      (w) => `${buildUnsplashCardUrl(rawUrl, w, 'webp')} ${w}w`,
+      (w) => `${buildUnsplashCardUrl(resolved, w, 'webp')} ${w}w`,
     ).join(', ');
 
     return {
-      src: buildUnsplashCardUrl(rawUrl, 480, 'webp'),
+      src: buildUnsplashCardUrl(resolved, 480, 'webp'),
       avifSrcSet,
       webpSrcSet,
       sizes,
@@ -95,11 +133,11 @@ export function buildResponsiveCardSources(
 
   if (lower.includes('images.pexels.com')) {
     const webpSrcSet = CARD_RESPONSIVE_WIDTHS.map(
-      (w) => `${buildPexelsCardUrl(rawUrl, w)} ${w}w`,
+      (w) => `${buildPexelsCardUrl(resolved, w)} ${w}w`,
     ).join(', ');
 
     return {
-      src: buildPexelsCardUrl(rawUrl, 480),
+      src: buildPexelsCardUrl(resolved, 480),
       webpSrcSet,
       sizes,
     };
@@ -110,15 +148,15 @@ export function buildResponsiveCardSources(
     lower.includes('.supabase.co/storage/v1/object/public/')
   ) {
     const webpSrcSet = CARD_RESPONSIVE_WIDTHS.map(
-      (w) => `${buildSupabaseCardUrl(rawUrl, w)} ${w}w`,
+      (w) => `${buildSupabaseCardUrl(resolved, w)} ${w}w`,
     ).join(', ');
 
     return {
-      src: buildSupabaseCardUrl(rawUrl, 480),
+      src: buildSupabaseCardUrl(resolved, 480),
       webpSrcSet,
       sizes,
     };
   }
 
-  return { src: rawUrl, sizes };
+  return { src: resolved, sizes };
 }

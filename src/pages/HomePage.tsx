@@ -38,11 +38,14 @@ import { theme } from '../config/theme';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import {
+  CATALOG_REV_STORAGE_KEY,
+  bumpCatalogRevision,
   getCachedActiveBrands,
   getCachedActiveCategories,
+  getCatalogRevision,
 } from '../lib/categoryCache';
 import { runPublicProductsQuery } from '../lib/demoIsolation';
-import { buildResponsiveCardSources } from '../lib/imageUrls';
+import { buildResponsiveCardSources, resolvePublicImageUrl } from '../lib/imageUrls';
 import {
   buildOrganizationAndWebsiteGraph,
   cleanMetaDescription,
@@ -70,6 +73,7 @@ const HOME_CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface CachedHomePayload {
   timestamp: number;
+  rev?: string;
   banners: Banner[];
   categories: Category[];
   brands: Brand[];
@@ -82,8 +86,13 @@ const memoryHomeCache = new Map<string, CachedHomePayload>();
 
 function readHomeCache(showDemo: boolean): CachedHomePayload | null {
   const key = `${HOME_CACHE_KEY_PREFIX}_${showDemo ? '1' : '0'}`;
+  const currentRev = getCatalogRevision();
   const mem = memoryHomeCache.get(key);
-  if (mem && Date.now() - mem.timestamp <= HOME_CACHE_TTL_MS) {
+  if (
+    mem &&
+    (mem.rev || '0') === currentRev &&
+    Date.now() - mem.timestamp <= HOME_CACHE_TTL_MS
+  ) {
     return mem;
   }
   if (typeof window === 'undefined') return null;
@@ -91,7 +100,9 @@ function readHomeCache(showDemo: boolean): CachedHomePayload | null {
     const raw = window.sessionStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedHomePayload;
-    if (!parsed || Date.now() - parsed.timestamp > HOME_CACHE_TTL_MS) return null;
+    if (!parsed || (parsed.rev || '0') !== currentRev || Date.now() - parsed.timestamp > HOME_CACHE_TTL_MS) {
+      return null;
+    }
     memoryHomeCache.set(key, parsed);
     return parsed;
   } catch {
@@ -99,9 +110,9 @@ function readHomeCache(showDemo: boolean): CachedHomePayload | null {
   }
 }
 
-function writeHomeCache(showDemo: boolean, payload: Omit<CachedHomePayload, 'timestamp'>): void {
+function writeHomeCache(showDemo: boolean, payload: Omit<CachedHomePayload, 'timestamp' | 'rev'>): void {
   const key = `${HOME_CACHE_KEY_PREFIX}_${showDemo ? '1' : '0'}`;
-  const full: CachedHomePayload = { timestamp: Date.now(), ...payload };
+  const full: CachedHomePayload = { timestamp: Date.now(), rev: getCatalogRevision(), ...payload };
   memoryHomeCache.set(key, full);
   if (typeof window === 'undefined') return;
   try {
@@ -113,6 +124,7 @@ function writeHomeCache(showDemo: boolean, payload: Omit<CachedHomePayload, 'tim
 
 export function clearHomeCache(): void {
   memoryHomeCache.clear();
+  bumpCatalogRevision();
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.removeItem(`${HOME_CACHE_KEY_PREFIX}_1`);
@@ -173,14 +185,7 @@ function matchHeroPreset(banner: Banner, idx: number): HeroSlidePreset | null {
 }
 
 function isRemoteOrStaticImage(url?: string | null): boolean {
-  if (!url) return false;
-  if (url.startsWith('/src/')) return false;
-  return (
-    url.startsWith('http://') ||
-    url.startsWith('https://') ||
-    url.startsWith('/') ||
-    url.startsWith('data:')
-  );
+  return Boolean(resolvePublicImageUrl(url, 'product-images'));
 }
 
 function takeEightProducts(primary: StorefrontProduct[], fallback: StorefrontProduct[]): StorefrontProduct[] {
@@ -332,7 +337,7 @@ export const HomePage: React.FC = () => {
             .select('*')
             .eq('is_active', true)
             .order('sort_order', { ascending: true }),
-          getCachedActiveCategories(12),
+          getCachedActiveCategories(24),
           getCachedActiveBrands(),
           runPublicProductsQuery<PublicProduct>(async (cols, filterReal) => {
             let q = client.from('public_products').select(cols);
@@ -491,6 +496,18 @@ export const HomePage: React.FC = () => {
     void loadHomeData();
   }, [loadHomeData]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === CATALOG_REV_STORAGE_KEY) {
+        memoryHomeCache.clear();
+        void loadHomeData(true);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [loadHomeData]);
+
   const heroSlides: ShoppableHeroSlide[] = useMemo(() => {
     const productPool = catalogProducts;
 
@@ -585,10 +602,17 @@ export const HomePage: React.FC = () => {
 
   const displayCategories = useMemo(() => {
     if (categories.length > 0) {
-      return categories.map((cat) => {
+      const sorted = [...categories].sort((a, b) => {
+        const aTop = a.parent_id ? 1 : 0;
+        const bTop = b.parent_id ? 1 : 0;
+        if (aTop !== bTop) return aTop - bTop;
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      });
+      return sorted.map((cat) => {
         const key = cat.slug as DemoCategoryKey;
-        const verifiedImg = isRemoteOrStaticImage(cat.image_url)
-          ? cat.image_url
+        const resolvedUploaded = resolvePublicImageUrl(cat.image_url, 'category-images');
+        const verifiedImg = resolvedUploaded
+          ? resolvedUploaded
           : showDemoData
           ? CATEGORY_DEMO_IMAGES[key] ?? null
           : null;
