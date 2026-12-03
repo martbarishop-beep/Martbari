@@ -23,22 +23,62 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
   const { at } = useAdminLanguage();
   const [open, setOpen] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 320 });
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const popoverId = useId();
+
+  const updatePosition = () => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const popWidth = Math.min(320, window.innerWidth - 24);
+
+    // Center relative to button, clamp within viewport
+    let left = rect.left + rect.width / 2 - popWidth / 2;
+    if (left + popWidth > window.innerWidth - 12) {
+      left = window.innerWidth - popWidth - 12;
+    }
+    if (left < 12) {
+      left = 12;
+    }
+
+    // Default below button, flip above if near bottom
+    let top = rect.bottom + 8;
+    const estimatedHeight = 180;
+    if (top + estimatedHeight > window.innerHeight - 12) {
+      top = rect.top - estimatedHeight - 8;
+    }
+
+    setCoords({ top: Math.max(12, top), left, width: popWidth });
+  };
 
   useEffect(() => {
     if (!open) return;
+    updatePosition();
+    const handleScrollOrResize = () => setOpen(false);
     const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(e.target as Node)
+      ) {
         setOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
+
+    window.addEventListener('resize', handleScrollOrResize);
+    window.addEventListener('scroll', handleScrollOrResize, true);
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('keydown', handleEsc);
+
     return () => {
+      window.removeEventListener('resize', handleScrollOrResize);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('keydown', handleEsc);
     };
@@ -56,21 +96,9 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
   const displayContent = whatToWrite || tip || label || '';
 
   return (
-    <div
-      ref={containerRef}
-      className={cn('relative inline-flex items-center', className)}
-      onMouseEnter={() => {
-        if (typeof window !== 'undefined' && window.innerWidth >= 640) {
-          setOpen(true);
-        }
-      }}
-      onMouseLeave={() => {
-        if (typeof window !== 'undefined' && window.innerWidth >= 640) {
-          setOpen(false);
-        }
-      }}
-    >
+    <div ref={containerRef} className={cn('relative inline-flex items-center', className)}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={handleClick}
         aria-label={`${at('guide.infoPrefix')}: ${displayTitle}`}
@@ -81,18 +109,26 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
         <Info className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
       </button>
 
-      {/* Desktop popover */}
+      {/* Desktop fixed popover with viewport collision safety */}
       {open && (
         <div
+          ref={popoverRef}
           id={popoverId}
           role="tooltip"
-          className="hidden sm:block absolute bottom-full left-1/2 -translate-x-1/2 z-40 mb-2 w-80 rounded-xl border border-[#CBD5E1] bg-[#0F1A2C] px-3.5 py-3 text-xs leading-relaxed text-white shadow-2xl dark:border-[#3A4F73] dark:bg-[#09101D]"
+          style={{
+            position: 'fixed',
+            top: `${coords.top}px`,
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+            maxHeight: '60vh',
+          }}
+          className="hidden sm:block z-50 rounded-xl border border-[#CBD5E1] bg-[#0F1A2C] px-3.5 py-3 text-xs leading-relaxed text-white shadow-2xl dark:border-[#3A4F73] dark:bg-[#09101D] overflow-y-auto"
         >
           <div className="flex items-center gap-1.5 mb-1.5">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#FF9458]/20 text-[#FF9458]">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#FF9458]/20 text-[#FF9458] shrink-0">
               <Sparkles className="h-3 w-3" />
             </span>
-            <p className="text-xs font-bold text-[#FF9458]">{displayTitle}</p>
+            <p className="text-xs font-bold text-[#FF9458] truncate">{displayTitle}</p>
           </div>
 
           {displayContent && (
@@ -100,12 +136,12 @@ export const InfoTipButton: React.FC<InfoTipButtonProps> = ({
               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 {at('guide.whatToWrite') || 'কী লিখবেন'}
               </p>
-              <p className="font-normal text-slate-100">{displayContent}</p>
+              <p className="font-normal text-slate-100 break-words">{displayContent}</p>
             </div>
           )}
 
           {example && (
-            <div className="mt-2 rounded-lg bg-white/10 px-2.5 py-2 text-[11px] text-slate-200 dark:bg-slate-800/80">
+            <div className="mt-2 rounded-lg bg-white/10 px-2.5 py-2 text-[11px] text-slate-200 dark:bg-slate-800/80 break-words">
               <span className="font-bold text-[#FF9458]">{at('guide.exampleLabel') || 'উদাহরণ'}:</span>{' '}
               <span className="italic">{example}</span>
             </div>
