@@ -177,11 +177,11 @@ export const AdminLoginPage: React.FC = () => {
       </Helmet>
 
       <div
-        className={`flex min-h-screen items-center justify-center bg-[#F4F6FA] p-4 text-[#0F1A2C] dark:bg-[#0B1220] dark:text-slate-100 transition-colors ${
+        className={`admin-shell flex min-h-screen items-center justify-center bg-[#F4F6FA] p-4 text-[#0F1A2C] dark:bg-[#0B1220] dark:text-slate-100 transition-colors ${
           adminLang === 'bn' ? 'font-bangla' : 'font-english'
         }`}
       >
-        <div className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-card dark:border-[#23334F] dark:bg-[#131E33]">
+        <div className="w-full max-w-md rounded-2xl border border-[#CBD5E1] bg-white p-6 sm:p-8 shadow-card dark:border-[#2D4063] dark:bg-[#131E33]">
           {/* Brand lockup + Theme + EN / বাংলা Switcher */}
           <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-5 dark:border-[#1E2E4A]">
             <AdminBrandLogo
@@ -249,7 +249,7 @@ export const AdminLoginPage: React.FC = () => {
                 <CheckCircle2 className="h-6 w-6" />
               </div>
               <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{at('login.resetSentTitle')}</h2>
-              <p className="text-xs text-[#5B6577] dark:text-slate-400 leading-relaxed">
+              <p className="text-xs text-[#475569] dark:text-[#B8C5D8] leading-relaxed">
                 {at('login.resetSentDesc', { email })}
               </p>
               <button
@@ -267,7 +267,7 @@ export const AdminLoginPage: React.FC = () => {
             <form onSubmit={handleResetPassword} className="mt-6 space-y-4">
               <div>
                 <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">{at('login.resetTitle')}</h2>
-                <p className="mt-1 text-xs text-[#5B6577] dark:text-slate-400">{at('login.resetDesc')}</p>
+                <p className="mt-1 text-xs text-[#475569] dark:text-[#B8C5D8]">{at('login.resetDesc')}</p>
               </div>
 
               <Input

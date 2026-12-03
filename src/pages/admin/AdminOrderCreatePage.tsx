@@ -17,6 +17,7 @@ import { isNonNegativeNumber, isValidBdPhone, normalizeBdPhone } from '../../lib
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
@@ -402,7 +403,7 @@ export const AdminOrderCreatePage: React.FC = () => {
             <h1 className="text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
               {at('orderCreate.title')}
             </h1>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400">
+            <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">
               {at('orderCreate.subtitle')}
             </p>
           </div>
@@ -422,55 +423,60 @@ export const AdminOrderCreatePage: React.FC = () => {
         {/* Left 2 Cols: Customer Info & Product Selection */}
         <div className="space-y-6 lg:col-span-2">
           {/* Customer Details Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#243451] pb-2">
               <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                 {at('orderCreate.customerInfo')}
               </h2>
               {isCustomerBlocked && (
-                <span className="flex items-center gap-1 text-xs font-bold text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/20 px-2.5 py-1 rounded-full">
+                <span className="flex items-center gap-1 text-xs font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/20 px-2.5 py-1 rounded-full">
                   <AlertTriangle className="h-3.5 w-3.5" /> {at('orderCreate.blockWarning')}
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('orderCreate.phoneLabel')} <span className="text-[#5B6577] dark:text-slate-400">{at('orderCreate.autoDetect')}</span>
-                </label>
+              <AdminFieldWrapper
+                label={at('orderCreate.phoneLabel').replace(/\s*\*$/, '')}
+                required
+                hint={at('orderCreate.phoneHint')}
+              >
                 <Input
                   type="tel"
-                  placeholder="017XXXXXXXX"
+                  placeholder="01712345678"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
                   className="font-mono text-xs font-bold"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('orderCreate.fullName')}
-                </label>
+              <AdminFieldWrapper
+                label={at('orderCreate.fullName').replace(/\s*\*$/, '')}
+                required
+                hint={at('orderCreate.nameHint')}
+              >
                 <Input
                   type="text"
-                  placeholder="e.g. Tanvir Ahmed"
+                  placeholder={adminLang === 'bn' ? 'যেমন: তানভীর আহমেদ' : 'e.g. Tanvir Ahmed'}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   required
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('orderCreate.district')}</label>
+              <AdminFieldWrapper
+                label={at('orderCreate.district').replace(/\s*\*$/, '')}
+                required
+                hint={at('orderCreate.districtHint')}
+              >
                 <select
                   value={district}
                   onChange={(e) => handleDistrictChange(e.target.value)}
-                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="Dhaka">Dhaka (৳60)</option>
                   <option value="Chittagong">Chittagong (৳120)</option>
@@ -485,12 +491,13 @@ export const AdminOrderCreatePage: React.FC = () => {
                   <option value="Comilla">Comilla (৳120)</option>
                   <option value="Bogra">Bogra (৳120)</option>
                 </select>
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('suppliers.email')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
-                </label>
+              <AdminFieldWrapper
+                label={at('suppliers.email')}
+                optional
+                hint={at('orderCreate.emailHint')}
+              >
                 <Input
                   type="email"
                   placeholder="customer@gmail.com"
@@ -498,22 +505,23 @@ export const AdminOrderCreatePage: React.FC = () => {
                   onChange={(e) => setCustomerEmail(e.target.value)}
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                {at('orderCreate.fullAddress')}
-              </label>
+            <AdminFieldWrapper
+              label={at('orderCreate.fullAddress').replace(/\s*\*$/, '')}
+              required
+              hint={at('orderCreate.addressHint')}
+            >
               <textarea
                 rows={2}
-                placeholder="..."
+                placeholder={adminLang === 'bn' ? 'যেমন: বাড়ি ১২, রোড ৪, মিরপুর-১০, ঢাকা' : 'House 12, Road 4, Mirpur-10, Dhaka'}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 required
-                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
               />
-            </div>
+            </AdminFieldWrapper>
           </div>
 
           {/* Add Product Items */}
@@ -628,19 +636,20 @@ export const AdminOrderCreatePage: React.FC = () => {
         {/* Right 1 Col: Summary & Channels */}
         <div className="space-y-6">
           {/* Channel & Payment Card */}
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#243451] pb-2">
               {at('orderCreate.sourcePayment')}
             </h2>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('orderCreate.orderSource')}
-                </label>
+              <AdminFieldWrapper
+                label={at('orderCreate.orderSource')}
+                required
+                tip={at('orderCreate.sourceTip')}
+              >
                 <select
                   value={source}
                   onChange={(e) => setSource(e.target.value as OrderSource)}
-                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="manual">{at('orders.source.manual')}</option>
                   <option value="messenger">{at('orders.source.messenger')}</option>
@@ -650,33 +659,34 @@ export const AdminOrderCreatePage: React.FC = () => {
                   <option value="facebook">Facebook</option>
                   <option value="website">Website</option>
                 </select>
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('orderCreate.paymentMethod')}
-                </label>
+              <AdminFieldWrapper
+                label={at('orderCreate.paymentMethod')}
+                required
+              >
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="cod">{at('orders.cod')}</option>
                   <option value="advance">{at('orders.advancePayment')}</option>
                   <option value="bkash">bKash</option>
                   <option value="nagad">Nagad</option>
                 </select>
-              </div>
+              </AdminFieldWrapper>
 
               {couriers.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                    {adminLang === 'bn' ? 'কুরিয়ার সার্ভিস (ঐচ্ছিক)' : 'Courier Service (Optional)'}
-                  </label>
+                <AdminFieldWrapper
+                  label={adminLang === 'bn' ? 'কুরিয়ার সার্ভিস' : 'Courier Service'}
+                  optional
+                  tip={at('orderCreate.courierTip')}
+                >
                   <select
                     value={selectedCourierId}
                     onChange={(e) => handleCourierChange(e.target.value)}
-                    className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                    className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                   >
                     <option value="">
                       {adminLang === 'bn' ? '— পরে নির্বাচন করুন —' : '— Select later —'}
@@ -687,15 +697,15 @@ export const AdminOrderCreatePage: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                </div>
+                </AdminFieldWrapper>
               )}
 
-              <label className="flex items-center gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-3 py-2 text-xs font-medium text-[#0F1A2C] dark:text-slate-200 cursor-pointer">
+              <label className="flex items-center gap-2 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] px-3 py-2 text-xs font-medium text-[#0F1A2C] dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isTestOrder}
                   onChange={(e) => setIsTestOrder(e.target.checked)}
-                  className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                  className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
                 />
                 <span>
                   {adminLang === 'bn' ? 'টেস্ট অর্ডার হিসেবে মার্ক করুন (is_test)' : 'Mark as Test Order (is_test)'}
@@ -704,17 +714,17 @@ export const AdminOrderCreatePage: React.FC = () => {
             </div>
 
             {/* Pricing Calculation Summary */}
-            <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+            <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#243451] pb-2">
                 {at('orderCreate.pricingSummary')}
               </h2>
 
-              <div className="flex justify-between text-xs text-[#5B6577] dark:text-slate-400">
+              <div className="flex justify-between text-xs text-[#475569] dark:text-[#B8C5D8]">
                 <span>{at('orderDetail.subtotal')}</span>
                 <span className="font-semibold text-[#0F1A2C] dark:text-slate-100 tabular-nums">{formatAdminPrice(subtotal)}</span>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#5B6577] dark:text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#B8C5D8]">
                 <span>{at('orderDetail.deliveryCharge')}</span>
                 <div className="flex items-center gap-1 w-24">
                   <span>৳</span>
@@ -723,12 +733,12 @@ export const AdminOrderCreatePage: React.FC = () => {
                     min="0"
                     value={deliveryCharge}
                     onChange={(e) => setDeliveryCharge(Math.max(0, Number(e.target.value) || 0))}
-                    className="rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs font-bold text-right text-[#0F1A2C] dark:text-slate-100 w-full focus:border-[#F47125] focus:outline-none"
+                    className="rounded border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs font-bold text-right text-[#0F1A2C] dark:text-slate-100 w-full focus:border-[#F47125] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#5B6577] dark:text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#475569] dark:text-[#B8C5D8]">
                 <span>{at('orderCreate.discountAmount')}</span>
                 <div className="flex items-center gap-1 w-24">
                   <span>-৳</span>
@@ -737,31 +747,32 @@ export const AdminOrderCreatePage: React.FC = () => {
                     min="0"
                     value={discountAmount}
                     onChange={(e) => setDiscountAmount(Math.max(0, Number(e.target.value) || 0))}
-                    className="rounded border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs font-bold text-right text-[#F47125] dark:text-[#FF8A47] w-full focus:border-[#F47125] focus:outline-none"
+                    className="rounded border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-1.5 py-1 text-xs font-bold text-right text-[#F47125] dark:text-[#FF8A47] w-full focus:border-[#F47125] focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-between border-t border-[#E1E4EA] dark:border-[#23334F] pt-2 text-base font-black text-[#0F1A2C] dark:text-slate-100">
+              <div className="flex justify-between border-t border-[#CBD5E1] dark:border-[#2D4063] pt-2 text-base font-black text-[#0F1A2C] dark:text-slate-100">
                 <span>{at('orderCreate.grandTotal')}</span>
                 <span className="text-[#F47125] dark:text-[#FF8A47] tabular-nums">{formatAdminPrice(total)}</span>
               </div>
             </div>
 
             {/* Notes */}
-            <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('orderDetail.staffNoteTitle')}
-                </label>
+            <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+              <AdminFieldWrapper
+                label={at('orderDetail.staffNoteTitle')}
+                optional
+                hint={at('orderCreate.noteHint')}
+              >
                 <textarea
                   rows={2}
                   placeholder={at('orderDetail.staffNotePlaceholder')}
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
-                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
         </div>
       </div>

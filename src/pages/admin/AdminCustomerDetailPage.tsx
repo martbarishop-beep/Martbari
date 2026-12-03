@@ -17,6 +17,8 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { StatusBadge } from '../../components/admin/StatusBadge';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { Customer, Order } from '../../types/database';
 
 export const AdminCustomerDetailPage: React.FC = () => {
@@ -130,7 +132,7 @@ export const AdminCustomerDetailPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/admin/customers"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] text-[#475569] dark:text-[#B8C5D8] hover:bg-gray-100 dark:hover:bg-[#182640] transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -151,7 +153,7 @@ export const AdminCustomerDetailPage: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400">{at('suppliers.phone')}: {customer.phone}</p>
+            <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">{at('suppliers.phone')}: {customer.phone}</p>
           </div>
         </div>
 
@@ -184,12 +186,12 @@ export const AdminCustomerDetailPage: React.FC = () => {
           {(() => {
             const visibleOrders = showVoided ? orders : orders.filter((o) => !o.is_void);
             return (
-              <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
+              <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] px-5 py-3">
                   <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                     {at('customerDetail.orderHistory', { count: visibleOrders.length })}
                   </h2>
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-slate-300 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={showVoided}
@@ -201,13 +203,17 @@ export const AdminCustomerDetailPage: React.FC = () => {
                 </div>
 
                 {visibleOrders.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
-                    {at('customerDetail.noOrders')}
+                  <div className="p-6">
+                    <AdminEmptyState
+                      icon={<ShoppingBag className="h-6 w-6" />}
+                      title={at('customerDetail.noOrders')}
+                      description={at('customerDetail.ordersEmptyDesc')}
+                    />
                   </div>
                 ) : (
                   <div className="overflow-x-auto admin-scrollbar">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+                      <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                         <tr>
                           <th className="py-2.5 px-4 font-semibold">{at('dashboard.col.order')}</th>
                           <th className="py-2.5 px-4 font-semibold">{at('activity.col.timestamp')}</th>
@@ -235,7 +241,7 @@ export const AdminCustomerDetailPage: React.FC = () => {
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">
+                            <td className="py-3 px-4 text-[#475569] dark:text-[#B8C5D8]">
                               {formatAdminDate(o.created_at)}
                             </td>
                             <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
@@ -268,35 +274,35 @@ export const AdminCustomerDetailPage: React.FC = () => {
 
         {/* Right 1 Col: Profile details & notes */}
         <div className="space-y-6">
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
               {at('customerDetail.details')}
             </h2>
 
             <div className="space-y-2 text-xs">
               <div>
-                <span className="text-[#5B6577] dark:text-slate-400">{at('orderCreate.fullName')}</span>
+                <span className="text-[#475569] dark:text-[#B8C5D8]">{at('orderCreate.fullName')}</span>
                 <p className="font-bold text-[#0F1A2C] dark:text-slate-100">{customer.name}</p>
               </div>
               <div>
-                <span className="text-[#5B6577] dark:text-slate-400">{at('suppliers.phone')}:</span>
+                <span className="text-[#475569] dark:text-[#B8C5D8]">{at('suppliers.phone')}:</span>
                 <p className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100">{customer.phone}</p>
               </div>
               <div>
-                <span className="text-[#5B6577] dark:text-slate-400">{at('customerDetail.defaultAddress')}</span>
+                <span className="text-[#475569] dark:text-[#B8C5D8]">{at('customerDetail.defaultAddress')}</span>
                 <p className="text-[#0F1A2C] dark:text-slate-200">{customer.default_address || '—'}</p>
               </div>
               <div>
-                <span className="text-[#5B6577] dark:text-slate-400">{at('orderDetail.districtLabel')}</span>
-                <p className="font-bold text-[#F47125] dark:text-[#FF8A47]">{customer.district || '—'}</p>
+                <span className="text-[#475569] dark:text-[#B8C5D8]">{at('orderDetail.districtLabel')}</span>
+                <p className="font-bold text-[#C2410C] dark:text-[#FF9458]">{customer.district || '—'}</p>
               </div>
             </div>
 
             {/* Quick Contact */}
-            <div className="flex gap-2 pt-2 border-t border-[#F1F3F5] dark:border-[#1E2E4A]">
+            <div className="flex gap-2 pt-2 border-t border-[#E2E8F0] dark:border-[#1E2E4A]">
               <a
                 href={`tel:${customer.phone}`}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] py-2 text-xs font-bold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-[#182640]"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] py-2 text-xs font-bold text-[#0F1A2C] dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-[#182640]"
               >
                 <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> {at('suppliers.call')}
               </a>
@@ -311,35 +317,38 @@ export const AdminCustomerDetailPage: React.FC = () => {
             </div>
 
             {customer.is_blocked && customer.block_reason && (
-              <div className="rounded-xl bg-red-50 dark:bg-rose-950/30 border border-transparent dark:border-rose-500/30 p-3 text-xs text-red-800 dark:text-rose-200">
+              <div className="rounded-xl bg-red-50 dark:bg-rose-950/30 border border-red-200 dark:border-rose-500/30 p-3 text-xs text-red-800 dark:text-rose-200">
                 <strong>{at('customerDetail.blockReason')}</strong> {customer.block_reason}
               </div>
             )}
           </div>
 
           {/* Internal Admin Notes */}
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
-                {at('customerDetail.staffNotes')}
-              </h2>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={savingNotes}
-                onClick={handleSaveNotes}
-              >
-                {savingNotes ? at('common.saving') : at('common.save')}
-              </Button>
-            </div>
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={at('orderDetail.staffNotePlaceholder')}
-              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
-            />
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+            <AdminFieldWrapper
+              label={at('customerDetail.staffNotes')}
+              optional
+              hint={at('customerDetail.notesHint')}
+              rightSlot={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={savingNotes}
+                  onClick={handleSaveNotes}
+                >
+                  {savingNotes ? at('common.saving') : at('common.save')}
+                </Button>
+              }
+            >
+              <textarea
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={at('orderDetail.staffNotePlaceholder')}
+                className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
+              />
+            </AdminFieldWrapper>
           </div>
         </div>
       </div>
@@ -347,11 +356,11 @@ export const AdminCustomerDetailPage: React.FC = () => {
       {/* Block Dialog */}
       {isBlockModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4">
-          <div className="w-full max-w-md rounded-2xl border border-transparent dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xl space-y-4">
             <h3 className="text-base font-bold text-red-600 dark:text-rose-400 flex items-center gap-2">
               <Ban className="h-5 w-5" /> {at('customerDetail.block')}
             </h3>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400">
+            <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">
               {customer.phone}
             </p>
             <input
@@ -359,7 +368,7 @@ export const AdminCustomerDetailPage: React.FC = () => {
               placeholder={at('orderDetail.blockReasonPlaceholder')}
               value={blockReason}
               onChange={(e) => setBlockReason(e.target.value)}
-              className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+              className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
             />
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" size="sm" onClick={() => setIsBlockModalOpen(false)}>

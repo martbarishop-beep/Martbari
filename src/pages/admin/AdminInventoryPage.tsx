@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Package,
   AlertTriangle,
   Download,
   Search,
-  Check,
+  Plus,
   TrendingDown,
   DollarSign,
   Boxes,
@@ -13,12 +14,15 @@ import { supabase } from '../../lib/supabase';
 import { exportToCsv } from '../../lib/exportCsv';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { InfoTipButton } from '../../components/admin/AdminFieldHint';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { Product, Supplier } from '../../types/database';
 
 export const AdminInventoryPage: React.FC = () => {
+  const navigate = useNavigate();
   const { showToast } = useToast();
   const { at, tAdminField, formatAdminPrice } = useAdminLanguage();
 
@@ -150,7 +154,7 @@ export const AdminInventoryPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('inventory.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('inventory.subtitle')}
           </p>
         </div>
@@ -218,10 +222,10 @@ export const AdminInventoryPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-[#B8C5D8]" />
             <Input
               type="text"
               placeholder={at('inventory.searchPlaceholder')}
@@ -235,7 +239,7 @@ export const AdminInventoryPage: React.FC = () => {
             <select
               value={stockStatusFilter}
               onChange={(e) => setStockStatusFilter(e.target.value as typeof stockStatusFilter)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="low">{at('inventory.filterLow')}</option>
               <option value="out">{at('inventory.filterOut')}</option>
@@ -246,26 +250,49 @@ export const AdminInventoryPage: React.FC = () => {
       </div>
 
       {/* Stock Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('inventory.noneFound')}
-          </div>
+          <AdminEmptyState
+            icon={<Package className="h-6 w-6 text-[#F47125]" />}
+            title={at('inventory.noneFound')}
+            description={at('inventory.emptyDesc')}
+            action={{
+              label: at('products.addProduct'),
+              onClick: () => navigate('/admin/products/new'),
+              icon: <Plus className="h-4 w-4" />,
+            }}
+            secondaryAction={
+              stockStatusFilter !== 'all' || searchQuery
+                ? {
+                    label: at('inventory.filterAll'),
+                    onClick: () => {
+                      setSearchQuery('');
+                      setStockStatusFilter('all');
+                    },
+                  }
+                : undefined
+            }
+          />
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('inventory.col.productSku')}</th>
                   <th className="py-3 px-4 font-semibold">{at('products.col.supplier')}</th>
                   <th className="py-3 px-4 font-semibold">{at('products.col.cost')}</th>
                   <th className="py-3 px-4 font-semibold">{at('inventory.col.selling')}</th>
                   <th className="py-3 px-4 font-semibold">{at('products.col.stock')}</th>
-                  <th className="py-3 px-4 font-semibold">{at('inventory.col.threshold')}</th>
+                  <th className="py-3 px-4 font-semibold">
+                    <span className="inline-flex items-center gap-1">
+                      {at('inventory.col.threshold')}
+                      <InfoTipButton tip={at('inventory.thresholdTip')} />
+                    </span>
+                  </th>
                   <th className="py-3 px-4 text-right font-semibold">{at('inventory.col.quickActions')}</th>
                 </tr>
               </thead>

@@ -6,6 +6,7 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { Review, Product } from '../../types/database';
 
 export const AdminReviewsPage: React.FC = () => {
@@ -98,12 +99,12 @@ export const AdminReviewsPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('reviews.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('reviews.subtitle')}
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-1">
+        <div className="flex rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-1">
           {(
             [
               { id: 'pending', label: at('reviews.tab.pending') },
@@ -117,7 +118,7 @@ export const AdminReviewsPage: React.FC = () => {
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 filter === tab.id
                   ? 'bg-[#17263E] dark:bg-[#F47125] text-white shadow-xs'
-                  : 'text-[#5B6577] dark:text-slate-400 hover:text-[#0F1A2C] dark:hover:text-slate-100'
+                  : 'text-[#475569] dark:text-[#B8C5D8] hover:text-[#0F1A2C] dark:hover:text-slate-100'
               }`}
             >
               {tab.label}
@@ -126,46 +127,57 @@ export const AdminReviewsPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredReviews.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('reviews.noneFound')}
+          <div className="p-6">
+            <AdminEmptyState
+              icon={<Star className="h-6 w-6" />}
+              title={at('reviews.noneFound')}
+              description={at('reviews.emptyDesc')}
+              action={
+                filter !== 'all' ? (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setFilter('all')}>
+                    {at('reviews.tab.all')}
+                  </Button>
+                ) : undefined
+              }
+            />
           </div>
         ) : (
-          <div className="divide-y divide-[#E1E4EA] dark:divide-[#1E2E4A]">
+          <div className="divide-y divide-[#CBD5E1] dark:divide-[#1E2E4A]">
             {filteredReviews.map((r) => {
               const product = products[r.product_id];
               return (
                 <div key={r.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-[#F8FAFC]/50 dark:hover:bg-[#182640]/40 transition-colors">
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <div className="flex text-amber-400">
+                      <div className="flex text-amber-500">
                         {Array.from({ length: 5 }).map((_, i) => (
                           <Star
                             key={i}
                             className={`h-4 w-4 ${
-                              i < r.rating ? 'fill-current' : 'text-gray-200 dark:text-slate-700 fill-transparent'
+                              i < r.rating ? 'fill-current' : 'text-gray-300 dark:text-slate-700 fill-transparent'
                             }`}
                           />
                         ))}
                       </div>
                       <span className="font-bold text-xs text-[#0F1A2C] dark:text-slate-100">{r.customer_name}</span>
-                      <span className="text-[11px] text-gray-400 dark:text-slate-500">
+                      <span className="text-[11px] font-medium text-[#475569] dark:text-[#B8C5D8] tabular-nums">
                         • {formatAdminDate(r.created_at)}
                       </span>
                     </div>
 
                     {product && (
-                      <div className="text-xs font-semibold text-[#F47125] dark:text-[#FF8A47]">
+                      <div className="text-xs font-semibold text-[#C2410C] dark:text-[#FF9458]">
                         {at('orderCreate.product')}: {tAdminField(product, 'name')}
                       </div>
                     )}
 
-                    <p className="text-xs text-[#5B6577] dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs text-[#334155] dark:text-slate-200 leading-relaxed">
                       "{r.comment || '—'}"
                     </p>
                   </div>
@@ -192,7 +204,7 @@ export const AdminReviewsPage: React.FC = () => {
 
                     <button
                       onClick={() => setDeleteCandidate(r)}
-                      className="rounded-lg p-2 text-[#5B6577] dark:text-slate-400 hover:bg-red-50 dark:hover:bg-rose-500/15 hover:text-red-600 dark:hover:text-rose-400 cursor-pointer"
+                      className="rounded-lg p-2 text-[#475569] dark:text-[#B8C5D8] hover:bg-red-50 dark:hover:bg-rose-500/15 hover:text-red-600 dark:hover:text-rose-400 cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

@@ -21,6 +21,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { BilingualField } from '../../components/admin/BilingualField';
+import { AdminFieldLabel, AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { StoreSettings, Product } from '../../types/database';
 
@@ -218,7 +219,7 @@ export const AdminSettingsPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('settings.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('settings.subtitle')}
           </p>
         </div>
@@ -248,7 +249,7 @@ export const AdminSettingsPage: React.FC = () => {
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="flex gap-2 border-b border-[#E1E4EA] dark:border-[#23334F] pb-2 overflow-x-auto admin-scrollbar">
+      <div className="flex gap-2 border-b border-[#CBD5E1] dark:border-[#2D4063] pb-2 overflow-x-auto admin-scrollbar">
         {(
           [
             { id: 'general', label: at('settings.tab.general'), icon: Store },
@@ -256,7 +257,7 @@ export const AdminSettingsPage: React.FC = () => {
             { id: 'payment', label: at('settings.tab.payment'), icon: CreditCard },
             { id: 'social', label: at('settings.tab.social'), icon: Share2 },
             { id: 'analytics', label: at('settings.tab.analytics'), icon: BarChart },
-            { id: 'suppliers', label: 'Supplier Orders', icon: Truck },
+            { id: 'suppliers', label: at('settings.tab.suppliers'), icon: Truck },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -264,10 +265,10 @@ export const AdminSettingsPage: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
+              className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-[#17263E] dark:bg-[#F47125] text-white shadow-xs'
-                  : 'text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100'
+                  : 'text-[#475569] dark:text-[#B8C5D8] hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -280,23 +281,30 @@ export const AdminSettingsPage: React.FC = () => {
       <form onSubmit={handleSave} className="space-y-6">
         {/* Tab 1: General & Branding */}
         {activeTab === 'general' && (
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-5">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.general')}
             </h2>
 
             <BilingualField
-              label="Store Name"
+              label={at('settings.storeNameLabel')}
               required
+              helperText={at('settings.storeNameHint')}
               valueBn={storeNameBn}
               valueEn={storeNameEn}
               onChangeBn={setStoreNameBn}
               onChangeEn={setStoreNameEn}
+              placeholderBn="যেমন: মার্টবাড়ি"
+              placeholderEn="e.g. MartBari"
             />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Store Logo</label>
+                <AdminFieldLabel
+                  label={at('settings.logoLabel')}
+                  optional
+                  hint={at('settings.logoHint')}
+                />
                 <ImageUploader
                   bucket="settings"
                   images={logoUrl ? [logoUrl] : []}
@@ -306,7 +314,11 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Favicon</label>
+                <AdminFieldLabel
+                  label={at('settings.faviconLabel')}
+                  optional
+                  hint={at('settings.faviconHint')}
+                />
                 <ImageUploader
                   bucket="settings"
                   images={faviconUrl ? [faviconUrl] : []}
@@ -317,8 +329,11 @@ export const AdminSettingsPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Contact Phone</label>
+              <AdminFieldWrapper
+                label={at('settings.contactPhoneLabel')}
+                optional
+                hint={at('settings.contactPhoneHint')}
+              >
                 <Input
                   type="tel"
                   value={phone}
@@ -326,9 +341,12 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="017XXXXXXXX"
                   className="text-xs font-mono"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">WhatsApp Hotline</label>
+              </AdminFieldWrapper>
+              <AdminFieldWrapper
+                label={at('settings.whatsappLabel')}
+                optional
+                hint={at('settings.whatsappHint')}
+              >
                 <Input
                   type="tel"
                   value={whatsapp}
@@ -336,9 +354,12 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="017XXXXXXXX"
                   className="text-xs font-mono"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Support Email</label>
+              </AdminFieldWrapper>
+              <AdminFieldWrapper
+                label={at('settings.supportEmailLabel')}
+                optional
+                hint={at('settings.supportEmailHint')}
+              >
                 <Input
                   type="email"
                   value={email}
@@ -346,75 +367,84 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="support@martbari.com"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
             <BilingualField
-              label="Physical Office / Warehouse Address"
+              label={at('settings.addressLabel')}
+              optional
+              helperText={at('settings.addressHint')}
               isTextarea
               rows={2}
               valueBn={addressBn}
               valueEn={addressEn}
               onChangeBn={setAddressBn}
               onChangeEn={setAddressEn}
+              placeholderBn="যেমন: হাউস ১২, রোড ৪, মিরপুর ১০, ঢাকা"
+              placeholderEn="e.g. House 12, Road 4, Mirpur 10, Dhaka"
             />
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                Number style in Bangla mode
-              </label>
+            <AdminFieldWrapper
+              label={at('settings.numberStyleLabel')}
+              hint={at('settings.numberStyleHint')}
+              tip={at('settings.numberStyleTip')}
+            >
               <select
                 value={numberStyle}
                 onChange={(e) => setNumberStyle(e.target.value as 'bn' | 'en')}
-                className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                className="h-10 w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
-                <option value="bn">Bangla digits (০১২৩)</option>
-                <option value="en">English digits (0123)</option>
+                <option value="bn">{at('settings.numberStyleBn')}</option>
+                <option value="en">{at('settings.numberStyleEn')}</option>
               </select>
-            </div>
+            </AdminFieldWrapper>
           </div>
         )}
 
         {/* Tab 2: Shipping & Delivery Rates */}
         {activeTab === 'shipping' && (
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.shipping')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Inside Dhaka (৳) *
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.insideDhakaLabel')}
+                required
+                hint={at('settings.insideDhakaHint')}
+              >
                 <Input
                   type="number"
                   min="0"
                   value={dhakaCharge}
                   onChange={(e) => setDhakaCharge(Number(e.target.value))}
                   required
-                  className="font-bold text-sm"
+                  className="font-bold text-sm tabular-nums"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Outside Dhaka (৳) *
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.outsideDhakaLabel')}
+                required
+                hint={at('settings.outsideDhakaHint')}
+              >
                 <Input
                   type="number"
                   min="0"
                   value={outsideCharge}
                   onChange={(e) => setOutsideCharge(Number(e.target.value))}
                   required
-                  className="font-bold text-sm"
+                  className="font-bold text-sm tabular-nums"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Free Delivery Minimum Order (৳)
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.freeDeliveryLabel')}
+                optional
+                hint={at('settings.freeDeliveryHint')}
+                tip={at('settings.freeDeliveryTip')}
+              >
                 <Input
                   type="number"
                   min="0"
@@ -422,26 +452,27 @@ export const AdminSettingsPage: React.FC = () => {
                   onChange={(e) =>
                     setFreeDeliveryAbove(e.target.value ? Number(e.target.value) : null)
                   }
-                  placeholder="Leave empty for none"
-                  className="text-xs"
+                  placeholder={at('settings.freeDeliveryPlaceholder')}
+                  className="text-xs tabular-nums"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
           </div>
         )}
 
         {/* Tab 3: Payment Configuration */}
         {activeTab === 'payment' && (
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.payment')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  bKash Personal / Merchant Number
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.bkashLabel')}
+                optional
+                hint={at('settings.bkashHint')}
+              >
                 <Input
                   type="text"
                   value={bkashNumber}
@@ -449,12 +480,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="01XXXXXXXXX"
                   className="font-mono text-xs font-bold"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Nagad Personal / Merchant Number
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.nagadLabel')}
+                optional
+                hint={at('settings.nagadHint')}
+              >
                 <Input
                   type="text"
                   value={nagadNumber}
@@ -462,11 +494,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="01XXXXXXXXX"
                   className="font-mono text-xs font-bold"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
             <BilingualField
-              label="Payment Instructions Note"
+              label={at('settings.paymentNoteLabel')}
+              optional
+              helperText={at('settings.paymentNoteHint')}
               isTextarea
               rows={2}
               valueBn={paymentNoteBn}
@@ -481,16 +515,17 @@ export const AdminSettingsPage: React.FC = () => {
 
         {/* Tab 4: Social Links */}
         {activeTab === 'social' && (
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.social')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Facebook Page URL
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.fbUrlLabel')}
+                optional
+                hint={at('settings.fbUrlHint')}
+              >
                 <Input
                   type="url"
                   value={fbUrl}
@@ -498,10 +533,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="https://facebook.com/martbari.bd"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Instagram URL</label>
+              <AdminFieldWrapper
+                label={at('settings.instaUrlLabel')}
+                optional
+                hint={at('settings.instaUrlHint')}
+              >
                 <Input
                   type="url"
                   value={instaUrl}
@@ -509,10 +547,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="https://instagram.com/martbari"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">TikTok Profile</label>
+              <AdminFieldWrapper
+                label={at('settings.tiktokUrlLabel')}
+                optional
+                hint={at('settings.tiktokUrlHint')}
+              >
                 <Input
                   type="url"
                   value={tiktokUrl}
@@ -520,10 +561,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="https://tiktok.com/@martbari"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">YouTube Channel</label>
+              <AdminFieldWrapper
+                label={at('settings.youtubeUrlLabel')}
+                optional
+                hint={at('settings.youtubeUrlHint')}
+              >
                 <Input
                   type="url"
                   value={youtubeUrl}
@@ -531,23 +575,25 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="https://youtube.com/@martbari"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
           </div>
         )}
 
         {/* Tab 5: Analytics & Maintenance */}
         {activeTab === 'analytics' && (
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-5">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
               {at('settings.tab.analytics')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Facebook Pixel ID
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.pixelLabel')}
+                optional
+                hint={at('settings.pixelHint')}
+                tip={at('settings.pixelTip')}
+              >
                 <Input
                   type="text"
                   value={pixelId}
@@ -555,12 +601,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="e.g. 123456789012345"
                   className="font-mono text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Google Analytics 4 Measurement ID
-                </label>
+              <AdminFieldWrapper
+                label={at('settings.gaLabel')}
+                optional
+                hint={at('settings.gaHint')}
+              >
                 <Input
                   type="text"
                   value={gaId}
@@ -568,11 +615,13 @@ export const AdminSettingsPage: React.FC = () => {
                   placeholder="e.g. G-XXXXXXXXXX"
                   className="font-mono text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
             <BilingualField
-              label="Storefront Header Announcement Bar"
+              label={at('settings.announcementLabel')}
+              optional
+              helperText={at('settings.announcementHint')}
               valueBn={announcementBn}
               valueEn={announcementEn}
               onChangeBn={setAnnouncementBn}
@@ -581,7 +630,7 @@ export const AdminSettingsPage: React.FC = () => {
               placeholderEn="Free delivery on orders over ৳2,000 this week!"
             />
 
-            <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 pt-3 mt-4">
+            <div className="rounded-xl border border-amber-300 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-950/30 p-4 pt-3 mt-4">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -600,14 +649,14 @@ export const AdminSettingsPage: React.FC = () => {
               </label>
             </div>
 
-            <div className="rounded-xl border border-[#17263E]/12 dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">{at('settings.demoModeTitle')}</p>
-                <p className="mt-0.5 text-xs text-[#5B6577] dark:text-slate-400">{at('settings.demoModeDesc')}</p>
+                <p className="mt-0.5 text-xs text-[#475569] dark:text-[#B8C5D8]">{at('settings.demoModeDesc')}</p>
               </div>
               <Link
                 to="/admin/demo-data"
-                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#17263E]/15 dark:border-[#23334F] bg-white dark:bg-[#131E33] px-3.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 hover:border-[#F47125] dark:hover:border-[#F47125] hover:text-[#F47125] dark:hover:text-[#FF8A47] transition-colors whitespace-nowrap"
+                className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] px-3.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 hover:border-[#F47125] dark:hover:border-[#F47125] hover:text-[#C2410C] dark:hover:text-[#FF9458] transition-colors whitespace-nowrap"
               >
                 {at('settings.manageDemoBtn')} →
               </Link>
@@ -616,22 +665,27 @@ export const AdminSettingsPage: React.FC = () => {
         )}
 
         {activeTab === 'suppliers' && (
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-2">
-              Supplier Order WhatsApp / SMS Templates
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100 border-b border-[#E2E8F0] dark:border-[#1E2E4A] pb-2">
+              {at('settings.supplierTitle')}
             </h2>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400">
-              Configure the message template used when sending order details to suppliers. Available variables: {'{order_number}'}, {'{product}'}, {'{qty}'}, {'{name}'}, {'{phone}'}, {'{address}'}.
+            <p className="text-xs leading-relaxed text-[#475569] dark:text-[#B8C5D8]">
+              {at('settings.supplierDesc')}
             </p>
 
             <BilingualField
-              label="Supplier Message Template"
+              label={at('settings.supplierTemplateLabel')}
+              optional
+              helperText={at('settings.supplierTemplateHint')}
+              tip={at('settings.supplierTemplateTip')}
               isTextarea
               rows={4}
               valueBn={supplierMsgBn}
               valueEn={supplierMsgEn}
               onChangeBn={setSupplierMsgBn}
               onChangeEn={setSupplierMsgEn}
+              placeholderBn="অর্ডার #{order_number}\nপণ্য: {product} × {qty}\nনাম: {name} ({phone})\nঠিকানা: {address}"
+              placeholderEn="Order #{order_number}\nProduct: {product} x {qty}\nCustomer: {name} ({phone})\nAddress: {address}"
             />
           </div>
         )}

@@ -21,6 +21,8 @@ import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { BilingualField } from '../../components/admin/BilingualField';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
@@ -260,18 +262,18 @@ export const AdminCategoriesPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('categories.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('categories.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={showArchived}
               onChange={(e) => setShowArchived(e.target.checked)}
-              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
             />
             <span>{at('common.showArchived')}</span>
           </label>
@@ -287,13 +289,30 @@ export const AdminCategoriesPage: React.FC = () => {
       </div>
 
       {/* Categories Tree Grid */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : parentCategories.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('categories.noneFound')}</div>
+          <div className="p-4">
+            <AdminEmptyState
+              icon={<FolderTree className="h-6 w-6" />}
+              title={at('categories.noneFound')}
+              description={at('categories.emptyDesc')}
+              className="border-none py-10"
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => openModal()}
+                  className="gap-1.5 bg-[#F47125] text-white hover:bg-[#D95F18]"
+                >
+                  <Plus className="h-4 w-4" />
+                  {at('categories.add')}
+                </Button>
+              }
+            />
+          </div>
         ) : (
           <div className="divide-y divide-[#E1E4EA] dark:divide-[#1E2E4A]">
             {parentCategories.map((parent) => {
@@ -420,35 +439,41 @@ export const AdminCategoriesPage: React.FC = () => {
             </div>
 
             <BilingualField
-              label="Category Name"
+              label={at('categories.nameLabel')}
               required
+              helperText={at('categories.nameHint')}
               valueBn={nameBn}
               valueEn={nameEn}
               onChangeBn={setNameBn}
               onChangeEn={handleNameEnChange}
-              placeholderBn="যেমন: স্মার্ট ওয়াচ"
-              placeholderEn="e.g. Smart Watches"
+              placeholderBn="যেমন: ইলেকট্রনিক্স বা স্মার্ট ওয়াচ"
+              placeholderEn="e.g. Electronics or Smart Watches"
             />
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Slug</label>
+            <AdminFieldWrapper
+              label="URL Slug"
+              optional
+              hint={at('categories.slugHint')}
+            >
               <Input
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="smart-watches"
-                className="text-xs"
+                placeholder="e.g. smart-watches"
+                className="text-xs font-mono"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                {at('categories.parentLabel')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
-              </label>
+            <AdminFieldWrapper
+              label={at('categories.parentLabel')}
+              optional
+              hint={at('categories.parentHint')}
+              tip={at('categories.parentTip')}
+            >
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
-                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                className="h-10 w-full rounded-[10px] border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{at('categories.topLevel')}</option>
                 {parentCategories
@@ -459,30 +484,38 @@ export const AdminCategoriesPage: React.FC = () => {
                     </option>
                   ))}
               </select>
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Image</label>
+            <AdminFieldWrapper
+              label={at('categories.imageLabel')}
+              optional
+              hint={at('categories.imageHint')}
+            >
               <ImageUploader
                 bucket="categories"
                 images={imageUrl ? [imageUrl] : []}
                 onChange={(imgs) => setImageUrl(imgs[0] || '')}
                 maxImages={1}
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('categories.sortOrder')}</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('categories.sortOrder')}
+                optional
+                hint={at('categories.sortHint')}
+                tip={at('categories.sortTip')}
+              >
                 <Input
                   type="number"
                   value={sortOrder}
                   onChange={(e) => setSortOrder(Number(e.target.value))}
-                  className="text-xs"
+                  placeholder="0"
+                  className="text-xs font-mono"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div className="flex items-center pt-5">
+              <div className="flex items-center sm:pt-6">
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   <input
                     type="checkbox"

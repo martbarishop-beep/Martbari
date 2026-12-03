@@ -15,6 +15,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { AdminDateInput } from '../../components/admin/AdminDateInput';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -24,6 +26,7 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { logActivity } from '../../lib/auth';
 import { exportToCsv } from '../../lib/exportCsv';
+import { formatAdminNumericDate } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import type { Order, OrderStatus, Supplier } from '../../types/database';
 
@@ -375,7 +378,7 @@ export const AdminOrdersPage: React.FC = () => {
 
     const rows = listToExport.map((o) => ({
       'Order Number': o.order_number,
-      Date: new Date(o.created_at).toLocaleDateString('en-US'),
+      Date: formatAdminNumericDate(o.created_at, 'en', false),
       Customer: o.customer_name,
       Phone: o.phone,
       Address: o.address,
@@ -412,7 +415,7 @@ export const AdminOrdersPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('orders.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('orders.subtitle')}</p>
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">{at('orders.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -650,39 +653,45 @@ export const AdminOrdersPage: React.FC = () => {
             <option value="facebook">Facebook</option>
           </select>
 
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-            title={at('orders.dateFrom')}
-          />
+          <div>
+            <AdminDateInput
+              value={dateFrom}
+              onChange={setDateFrom}
+              allowClear
+              placeholder={at('orders.dateFrom')}
+              aria-label={at('orders.dateFrom')}
+              className="h-9"
+            />
+          </div>
 
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-            title={at('orders.dateTo')}
-          />
+          <div>
+            <AdminDateInput
+              value={dateTo}
+              onChange={setDateTo}
+              allowClear
+              placeholder={at('orders.dateTo')}
+              aria-label={at('orders.dateTo')}
+              className="h-9"
+            />
+          </div>
 
           <div className="col-span-2 sm:col-span-3 lg:col-span-7 flex flex-wrap items-center gap-4 pt-1">
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={hideTestOrders}
                 onChange={(e) => setHideTestOrders(e.target.checked)}
-                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
               />
               <span>{at('orders.testOnly')}</span>
             </label>
 
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={showVoidedOrders}
                 onChange={(e) => setShowVoidedOrders(e.target.checked)}
-                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
               />
               <span>{at('common.showVoided')}</span>
             </label>
@@ -749,15 +758,28 @@ export const AdminOrdersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            <Package className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-            <p className="font-semibold text-[#0F1A2C] dark:text-slate-100">{at('orders.noneFound')}</p>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400 mt-1">{at('orders.noneFoundSub')}</p>
+          <div className="p-4">
+            <AdminEmptyState
+              icon={<Package className="h-6 w-6" />}
+              title={at('orders.emptyTitle')}
+              description={at('orders.emptyDesc')}
+              className="border-none py-10"
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => navigate('/admin/orders/create')}
+                  className="gap-1.5 bg-[#F47125] text-white hover:bg-[#D95F18]"
+                >
+                  <Plus className="h-4 w-4" />
+                  {at('orders.createManual')}
+                </Button>
+              }
+            />
           </div>
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#334155] dark:text-slate-200">
                 <tr>
                   <th className="py-3 px-3 w-8">
                     <input

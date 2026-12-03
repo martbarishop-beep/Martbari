@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Ban,
+  BarChart3,
   Download,
   RefreshCw,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useAdminTheme } from '../../context/AdminThemeContext';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import {
@@ -248,11 +250,11 @@ export const AdminReportsPage: React.FC = () => {
     );
   }
 
-  const chartGridColor = isDark ? '#1E2E4A' : '#E2E8F0';
-  const chartTickColor = isDark ? '#94A3B8' : '#64748B';
+  const chartGridColor = isDark ? '#243554' : '#E2E8F0';
+  const chartTickColor = isDark ? '#CBD5E1' : '#334155';
   const chartTooltipStyle = {
     borderRadius: '10px',
-    border: isDark ? '1px solid #23334F' : '1px solid #E1E4EA',
+    border: isDark ? '1px solid #2D4063' : '1px solid #CBD5E1',
     backgroundColor: isDark ? '#0E1729' : '#FFFFFF',
     color: isDark ? '#F1F5F9' : '#0F1A2C',
     fontSize: '11px',
@@ -265,7 +267,7 @@ export const AdminReportsPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('reports.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('reports.subtitle')}
           </p>
         </div>
@@ -469,9 +471,12 @@ export const AdminReportsPage: React.FC = () => {
 
           <div className="h-64 w-full">
             {topProducts.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-[#5B6577] dark:text-slate-400">
-                {at('reports.noData')}
-              </div>
+              <AdminEmptyState
+                icon={<BarChart3 className="h-5 w-5" />}
+                title={at('reports.emptyTitle')}
+                description={at('reports.emptyDesc')}
+                className="h-full border-none py-4"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topProducts} layout="vertical" margin={{ left: 20 }}>
@@ -490,16 +495,19 @@ export const AdminReportsPage: React.FC = () => {
         </div>
 
         {/* District Order Volume */}
-        <div className="rounded-2xl border border-[#E1E4EA] bg-white p-5 shadow-xs space-y-4 dark:border-[#23334F] dark:bg-[#131E33]">
+        <div className="rounded-2xl border border-[#CBD5E1] bg-white p-5 shadow-xs space-y-4 dark:border-[#2D4063] dark:bg-[#131E33]">
           <h2 className="text-sm font-bold text-[#0F1A2C] dark:text-slate-100 uppercase tracking-wider">
             {at('reports.ordersByDistrict')}
           </h2>
 
           <div className="h-64 w-full">
             {districtList.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-[#5B6577] dark:text-slate-400">
-                {at('reports.noData')}
-              </div>
+              <AdminEmptyState
+                icon={<BarChart3 className="h-5 w-5" />}
+                title={at('reports.emptyTitle')}
+                description={at('reports.emptyDesc')}
+                className="h-full border-none py-4"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={districtList}>

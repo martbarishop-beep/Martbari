@@ -1,4 +1,16 @@
 import React from 'react';
+import {
+  Ban,
+  Banknote,
+  CheckCircle2,
+  Clock,
+  PackageCheck,
+  RotateCcw,
+  Send,
+  Truck,
+  Wallet,
+  XCircle,
+} from 'lucide-react';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { cn } from '../../lib/utils';
 import type { OrderStatus, PaymentStatus, SupplierOrderStatus } from '../../types';
@@ -9,127 +21,157 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-const ORDER_STATUS_CLASSES: Record<string, { bg: string; text: string; key: string }> = {
+interface StatusStyleConfig {
+  bg: string;
+  text: string;
+  key: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const ORDER_STATUS_CLASSES: Record<string, StatusStyleConfig> = {
   pending: {
-    bg: 'bg-[#F5F7FA] border-[#17263E]/15 dark:bg-[#182640] dark:border-[#23334F]',
-    text: 'text-[#5B6577] dark:text-slate-300',
+    bg: 'bg-amber-50 border-amber-300 dark:bg-amber-500/15 dark:border-amber-400/40',
+    text: 'text-amber-900 dark:text-amber-200',
     key: 'status.pending',
+    icon: Clock,
   },
   confirmed: {
-    bg: 'bg-[#17263E]/10 border-[#17263E]/20 dark:bg-sky-500/15 dark:border-sky-500/30',
-    text: 'text-[#17263E] dark:text-sky-300',
+    bg: 'bg-sky-50 border-sky-300 dark:bg-sky-500/15 dark:border-sky-400/40',
+    text: 'text-sky-900 dark:text-sky-200',
     key: 'status.confirmed',
+    icon: CheckCircle2,
   },
   placed_with_supplier: {
-    bg: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/25 dark:bg-violet-500/15 dark:border-violet-500/30',
-    text: 'text-[#7C3AED] dark:text-violet-300',
+    bg: 'bg-violet-50 border-violet-300 dark:bg-violet-500/15 dark:border-violet-400/40',
+    text: 'text-violet-900 dark:text-violet-200',
     key: 'status.placed_with_supplier',
+    icon: Send,
   },
   ordered_from_supplier: {
-    bg: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/25 dark:bg-violet-500/15 dark:border-violet-500/30',
-    text: 'text-[#7C3AED] dark:text-violet-300',
+    bg: 'bg-violet-50 border-violet-300 dark:bg-violet-500/15 dark:border-violet-400/40',
+    text: 'text-violet-900 dark:text-violet-200',
     key: 'status.ordered_from_supplier',
+    icon: Send,
   },
   shipped: {
-    bg: 'bg-[#F47125]/10 border-[#F47125]/25 dark:bg-[#F47125]/20 dark:border-[#F47125]/35',
-    text: 'text-[#D95F18] dark:text-[#FF8A47]',
+    bg: 'bg-orange-50 border-orange-300 dark:bg-[#F47125]/20 dark:border-[#F47125]/45',
+    text: 'text-[#9A3412] dark:text-orange-200',
     key: 'status.shipped',
+    icon: Truck,
   },
   delivered: {
-    bg: 'bg-[#16A34A]/10 border-[#16A34A]/25 dark:bg-emerald-500/15 dark:border-emerald-500/30',
-    text: 'text-[#16A34A] dark:text-emerald-300',
+    bg: 'bg-emerald-50 border-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40',
+    text: 'text-emerald-900 dark:text-emerald-200',
     key: 'status.delivered',
+    icon: PackageCheck,
   },
   courier_paid: {
-    bg: 'bg-teal-50 border-teal-200 dark:bg-teal-500/15 dark:border-teal-500/30',
-    text: 'text-teal-700 dark:text-teal-300',
+    bg: 'bg-teal-50 border-teal-300 dark:bg-teal-500/15 dark:border-teal-400/40',
+    text: 'text-teal-900 dark:text-teal-200',
     key: 'status.courier_paid',
+    icon: Wallet,
   },
   supplier_paid: {
-    bg: 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/15 dark:border-emerald-500/30',
-    text: 'text-emerald-700 dark:text-emerald-300',
+    bg: 'bg-green-50 border-green-300 dark:bg-green-500/15 dark:border-green-400/40',
+    text: 'text-green-900 dark:text-green-200',
     key: 'status.supplier_paid',
+    icon: Banknote,
   },
   cancelled: {
-    bg: 'bg-[#DC2626]/10 border-[#DC2626]/25 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-[#DC2626] dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.cancelled',
+    icon: XCircle,
   },
   rejected: {
-    bg: 'bg-rose-50 border-rose-200 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-rose-700 dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.rejected',
+    icon: Ban,
   },
   returned: {
-    bg: 'bg-[#DC2626]/10 border-[#DC2626]/25 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-[#DC2626] dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.returned',
+    icon: RotateCcw,
   },
 };
 
-const PAYMENT_STATUS_CLASSES: Record<string, { bg: string; text: string; key: string }> = {
+const PAYMENT_STATUS_CLASSES: Record<string, StatusStyleConfig> = {
   unpaid: {
-    bg: 'bg-[#DC2626]/10 border-[#DC2626]/25 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-[#DC2626] dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.unpaid',
+    icon: Clock,
   },
   paid: {
-    bg: 'bg-[#16A34A]/10 border-[#16A34A]/25 dark:bg-emerald-500/15 dark:border-emerald-500/30',
-    text: 'text-[#16A34A] dark:text-emerald-300',
+    bg: 'bg-emerald-50 border-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40',
+    text: 'text-emerald-900 dark:text-emerald-200',
     key: 'status.paid',
+    icon: CheckCircle2,
   },
   refunded: {
-    bg: 'bg-[#F5F7FA] border-[#17263E]/20 dark:bg-[#182640] dark:border-[#23334F]',
-    text: 'text-[#5B6577] dark:text-slate-300',
+    bg: 'bg-slate-100 border-slate-300 dark:bg-[#1A2844] dark:border-[#3A4F73]',
+    text: 'text-slate-800 dark:text-slate-200',
     key: 'status.refunded',
+    icon: RotateCcw,
   },
 };
 
-const SUPPLIER_STATUS_CLASSES: Record<string, { bg: string; text: string; key: string }> = {
+const SUPPLIER_STATUS_CLASSES: Record<string, StatusStyleConfig> = {
   not_ordered: {
-    bg: 'bg-[#F5F7FA] border-[#17263E]/15 dark:bg-[#182640] dark:border-[#23334F]',
-    text: 'text-[#5B6577] dark:text-slate-300',
+    bg: 'bg-slate-100 border-slate-300 dark:bg-[#1A2844] dark:border-[#3A4F73]',
+    text: 'text-slate-800 dark:text-slate-200',
     key: 'status.not_ordered',
+    icon: Clock,
   },
   ordered: {
-    bg: 'bg-[#F47125]/10 border-[#F47125]/25 dark:bg-[#F47125]/20 dark:border-[#F47125]/35',
-    text: 'text-[#D95F18] dark:text-[#FF8A47]',
+    bg: 'bg-orange-50 border-orange-300 dark:bg-[#F47125]/20 dark:border-[#F47125]/45',
+    text: 'text-[#9A3412] dark:text-orange-200',
     key: 'status.ordered',
+    icon: Send,
   },
   placed: {
-    bg: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/25 dark:bg-violet-500/15 dark:border-violet-500/30',
-    text: 'text-[#7C3AED] dark:text-violet-300',
+    bg: 'bg-violet-50 border-violet-300 dark:bg-violet-500/15 dark:border-violet-400/40',
+    text: 'text-violet-900 dark:text-violet-200',
     key: 'status.placed_with_supplier',
+    icon: Send,
   },
   dispatched: {
-    bg: 'bg-[#F47125]/10 border-[#F47125]/25 dark:bg-[#F47125]/20 dark:border-[#F47125]/35',
-    text: 'text-[#D95F18] dark:text-[#FF8A47]',
+    bg: 'bg-orange-50 border-orange-300 dark:bg-[#F47125]/20 dark:border-[#F47125]/45',
+    text: 'text-[#9A3412] dark:text-orange-200',
     key: 'status.shipped',
+    icon: Truck,
   },
   delivered: {
-    bg: 'bg-[#16A34A]/10 border-[#16A34A]/25 dark:bg-emerald-500/15 dark:border-emerald-500/30',
-    text: 'text-[#16A34A] dark:text-emerald-300',
+    bg: 'bg-emerald-50 border-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40',
+    text: 'text-emerald-900 dark:text-emerald-200',
     key: 'status.delivered',
+    icon: PackageCheck,
   },
   received: {
-    bg: 'bg-[#16A34A]/10 border-[#16A34A]/25 dark:bg-emerald-500/15 dark:border-emerald-500/30',
-    text: 'text-[#16A34A] dark:text-emerald-300',
+    bg: 'bg-emerald-50 border-emerald-300 dark:bg-emerald-500/15 dark:border-emerald-400/40',
+    text: 'text-emerald-900 dark:text-emerald-200',
     key: 'status.received',
+    icon: PackageCheck,
   },
   returned: {
-    bg: 'bg-[#DC2626]/10 border-[#DC2626]/25 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-[#DC2626] dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.returned',
+    icon: RotateCcw,
   },
   cancelled: {
-    bg: 'bg-[#DC2626]/10 border-[#DC2626]/25 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-[#DC2626] dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.cancelled',
+    icon: XCircle,
   },
   failed: {
-    bg: 'bg-[#DC2626]/10 border-[#DC2626]/25 dark:bg-rose-500/15 dark:border-rose-500/30',
-    text: 'text-[#DC2626] dark:text-rose-300',
+    bg: 'bg-rose-50 border-rose-300 dark:bg-rose-500/15 dark:border-rose-400/40',
+    text: 'text-rose-900 dark:text-rose-200',
     key: 'status.failed',
+    icon: Ban,
   },
 };
 
@@ -148,20 +190,22 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       : ORDER_STATUS_CLASSES;
 
   const conf = map[status];
-  const bg = conf?.bg ?? 'bg-[#F5F7FA] border-[#17263E]/10 dark:bg-[#182640] dark:border-[#23334F]';
-  const text = conf?.text ?? 'text-[#5B6577] dark:text-slate-300';
+  const bg = conf?.bg ?? 'bg-slate-100 border-slate-300 dark:bg-[#1A2844] dark:border-[#3A4F73]';
+  const text = conf?.text ?? 'text-slate-800 dark:text-slate-200';
   const label = conf ? at(conf.key) : status.replace(/_/g, ' ');
+  const Icon = conf?.icon ?? Clock;
 
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-[6px] border px-2.5 py-1 text-xs font-semibold leading-[1.45] whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-semibold leading-[1.45] whitespace-nowrap',
         bg,
         text,
         className,
       )}
     >
-      {label}
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{label}</span>
     </span>
   );
 };

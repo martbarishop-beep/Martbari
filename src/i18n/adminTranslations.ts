@@ -1078,4 +1078,804 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: '4. Once it completes successfully, refresh this page — this notice will disappear and Factory Reset will run smoothly.',
     bn: '৪. সফলভাবে রান হওয়ার পর এই পেজটি রিলোড দিন — তখন এই বার্তাটি আর দেখাবে না এবং ফ্যাক্টরি রিসেট কোনো এরর ছাড়াই কাজ করবে।',
   },
+
+  // Common Form Guidance & Helpers
+  'guide.requiredTag': { en: 'Required', bn: 'আবশ্যক' },
+  'guide.optionalTag': { en: 'Optional', bn: 'ঐচ্ছিক' },
+  'guide.infoPrefix': { en: 'Field Help', bn: 'বিস্তারিত সহায়তা' },
+  'guide.showGuide': { en: 'Show Quick Guide', bn: 'দ্রুত গাইড দেখুন' },
+  'guide.hideGuide': { en: 'Got it, Hide', bn: 'বুঝেছি / লুকান' },
+  'guide.selectedDateLabel': { en: 'Formatted (DD/MM/YYYY)', bn: 'নির্বাচিত তারিখ (দিন/মাস/সাল)' },
+  'guide.bilingualWriteBn': {
+    en: 'Enter Bangla text here — shown to visitors browsing in Bangla.',
+    bn: 'এখানে বাংলায় লিখুন — বাংলা ভাষায় স্টোর দেখা কাস্টমাররা এটি দেখবেন।',
+  },
+  'guide.bilingualWriteEn': {
+    en: 'Enter English text here — shown to visitors browsing in English.',
+    bn: 'এখানে ইংরেজিতে লিখুন — ইংরেজি ভাষায় স্টোর দেখা কাস্টমাররা এটি দেখবেন।',
+  },
+  'guide.tabCueBn': { en: 'Active Tab: বাংলা', bn: 'সক্রিয় ট্যাব: বাংলা লিখুন' },
+  'guide.tabCueEn': { en: 'Active Tab: English', bn: 'সক্রিয় ট্যাব: English লিখুন' },
+  'guide.bilingualPlaceholderBn': { en: 'Write in Bangla...', bn: 'বাংলায় লিখুন...' },
+  'guide.bilingualPlaceholderEn': { en: 'Write in English...', bn: 'ইংরেজিতে লিখুন...' },
+  'guide.otherLangFilledEn': { en: 'English tab is filled', bn: 'ইংরেজি (EN) ট্যাব পূরণ করা আছে ✓' },
+  'guide.otherLangPendingEn': { en: 'Tip: Switch to English (EN) tab to fill English version', bn: 'টিপস: English (EN) ট্যাবে ক্লিক করে ইংরেজি নামও দিন' },
+  'guide.otherLangFilledBn': { en: 'Bangla tab is filled', bn: 'বাংলা (BN) ট্যাব পূরণ করা আছে ✓' },
+  'guide.otherLangPendingBn': { en: 'Tip: Switch to বাংলা (BN) tab to fill Bangla version', bn: 'টিপস: বাংলা (BN) ট্যাবে ক্লিক করে বাংলা নামও দিন' },
+
+  // Product Form Guidance, Hints & Tips
+  'productForm.guideTitle': { en: 'Quick Guide: Add a Product in 5 Simple Steps', bn: 'দ্রুত গাইড: ৫টি সহজ ধাপে পণ্য যোগ করুন' },
+  'productForm.guideSubtitle': {
+    en: 'Follow this order so your dropshipping profit, stock alerts, and product page look complete.',
+    bn: 'এই ক্রম অনুসরণ করলে পণ্যের ছবি, লাভের হিসাব, স্টক ও অর্ডার ট্র্যাকিং সঠিকভাবে কাজ করবে।',
+  },
+  'productForm.guideStep1': { en: 'Add clear product photos', bn: 'ছবি দিন (প্রথম ছবি মূল ছবি হবে)' },
+  'productForm.guideStep2': { en: 'Enter title & pick category', bn: 'নাম ও ক্যাটাগরি নির্বাচন করুন' },
+  'productForm.guideStep3': { en: 'Set supplier cost & selling price', bn: 'কেনা দাম ও বিক্রয় মূল্য লিখুন' },
+  'productForm.guideStep4': { en: 'Check stock & SKU code', bn: 'স্টক সংখ্যা ও SKU যাচাই করুন' },
+  'productForm.guideStep5': { en: 'Click Save Product at top', bn: 'উপরের "পণ্য সংরক্ষণ করুন" চাপুন' },
+
+  'productForm.titleLabel': { en: 'Product Title', bn: 'পণ্যের নাম' },
+  'productForm.titleHint': {
+    en: 'Clear, customer-friendly product name in Bangla and English.',
+    bn: 'কাস্টমার স্টোরে যে নামে পণ্যটি দেখবে তা বাংলা ও ইংরেজিতে লিখুন।',
+  },
+  'productForm.titleTip': {
+    en: 'Include brand, model, or key feature (e.g. "SoundWave Pods Pro ANC Earbuds"). Both BN and EN tabs improve search & Google SEO.',
+    bn: 'নামের সাথে মডেল বা মূল বৈশিষ্ট্য রাখলে কাস্টমার সহজে খুঁজে পায়। উদাহরণ: "সাউন্ডওয়েভ পডস প্রো ইয়ারবাডস"। বাংলা ও ইংরেজি দুটো ট্যাবই পূরণ করুন।',
+  },
+  'productForm.slugLabel': { en: 'Product Page URL (Slug)', bn: 'পণ্যের ওয়েব লিংক (URL Slug)' },
+  'productForm.slugHint': {
+    en: 'Auto-created from English title; lowercase letters and hyphens only.',
+    bn: 'ইংরেজি নাম থেকে অটো তৈরি হয়; শুধু ছোট হাতের ইংরেজি অক্ষর ও হাইফেন ব্যবহার করুন।',
+  },
+  'productForm.shortDescLabel': { en: 'Short Highlight Summary', bn: 'সংক্ষিপ্ত আকর্ষণীয় বিবরণ' },
+  'productForm.shortDescHint': {
+    en: '1–2 lines summarizing why customers should buy this item.',
+    bn: 'পণ্যের মূল ২-১টি সুবিধা লিখুন যা পণ্য কার্ডের নিচে দেখাবে।',
+  },
+  'productForm.fullDescHint': {
+    en: 'Detailed features, box contents, usage instructions & sizing in BN/EN tabs.',
+    bn: 'বিস্তারিত বৈশিষ্ট্য, বক্সে কী কী থাকছে ও ব্যবহারবিধি বাংলা এবং ইংরেজি ট্যাবে লিখুন।',
+  },
+  'productForm.priceHint': {
+    en: 'Standard selling price shown to customers (without discount).',
+    bn: 'ডিসকাউন্ট ছাড়া কাস্টমারকে যে নিয়মিত দামে বিক্রি করবেন তা লিখুন (যেমন: 1490)।',
+  },
+  'productForm.priceTip': {
+    en: 'Set a selling price that covers your Supplier Cost + Packaging/Ad margin. Example: Cost 920 -> Selling 1490.',
+    bn: 'বিক্রয় মূল্য এমনভাবে দিন যাতে সাপ্লায়ার কেনা দাম ও বিজ্ঞাপন খরচ বাদে আপনার ভালো লাভ থাকে। যেমন: কেনা ৯২০ টাকা হলে বিক্রয় ১৪৯০ টাকা।',
+  },
+  'productForm.salePriceHint': {
+    en: 'Discounted offer price if on sale; leave empty if no discount.',
+    bn: 'ছাড়ে বিক্রি করতে চাইলে অফার মূল্য লিখুন; ছাড় না থাকলে খালি রাখুন।',
+  },
+  'productForm.salePriceTip': {
+    en: 'When filled, the regular price appears crossed out and customers pay this Offer Price.',
+    bn: 'এখানে কম দাম দিলে রেগুলার দামটি কাটা দেখাবে এবং কাস্টমার এই অফার দামে অর্ডার করতে পারবে।',
+  },
+  'productForm.costPriceHint': {
+    en: 'Exact wholesale price you pay the dropshipping supplier (only visible to admin).',
+    bn: 'সাপ্লায়ারকে পণ্যটির জন্য যা দেবেন (শুধু অ্যাডমিন প্যানেলে লাভের হিসাবের জন্য)।',
+  },
+  'productForm.costPriceTip': {
+    en: 'Cost Price = what you pay the supplier, Selling Price = what customer pays you. Net profit is calculated automatically from these two.',
+    bn: 'কেনা দাম = সাপ্লায়ারকে যা দেবেন, বিক্রয় মূল্য = কাস্টমারকে যা নেবেন, লাভ স্বয়ংক্রিয় হিসাব হবে।',
+  },
+  'productForm.flashStartHint': {
+    en: 'Optional start date & time when the offer price becomes active.',
+    bn: 'নির্দিষ্ট সময় থেকে অফার চালু করতে চাইলে তারিখ ও সময় দিন (নাহলে খালি রাখুন)।',
+  },
+  'productForm.flashEndHint': {
+    en: 'Optional deadline when the flash sale countdown stops.',
+    bn: 'অফার কবে শেষ হবে তা দিন; স্টোরে কাউন্টডাউন টাইমার দেখাবে।',
+  },
+  'productForm.imagesTip': {
+    en: 'Upload clear front, side, and lifestyle photos. Drag thumbnails to reorder — the #1 photo appears on category cards.',
+    bn: 'সামনের, পাশের ও ব্যবহারের পরিষ্কার ছবি দিন। ড্র্যাগ করে ক্রম সাজান — ১ম ছবিটিই হোমপেজে প্রধান ছবি হিসেবে দেখাবে।',
+  },
+  'productForm.variantsHint': {
+    en: 'Add Color, Size, Storage, or Pack Unit options (e.g. Black / XL / 500ml) if this product has choices.',
+    bn: 'পণ্যে রঙ, সাইজ বা ওজন/ইউনিট অপশন থাকলে (যেমন: কালো, সাদা, XL, ৫০০ গ্রাম) ভ্যারিয়েন্ট যোগ করুন।',
+  },
+  'productForm.specsHint': {
+    en: 'Structured rows like Battery: 40h, Material: Cotton, Weight: 250g.',
+    bn: 'পণ্যের টেকনিক্যাল তথ্য যেমন ব্যাটারি: ৪০ ঘণ্টা, ওজন: ২৫০ গ্রাম, উপাদান: কটন যোগ করুন।',
+  },
+  'productForm.visibilityHint': {
+    en: 'Control whether customers can currently see and order this product.',
+    bn: 'পণ্যটি স্টোরে দৃশ্যমান থাকবে কিনা এবং হোমপেজ সেকশনে দেখাবে কিনা ঠিক করুন।',
+  },
+  'productForm.categoryHint': {
+    en: 'Helps shoppers filter products and auto-builds your SKU prefix.',
+    bn: 'সঠিক ক্যাটাগরি বাছাই করলে কাস্টমার সহজে পণ্য পাবে এবং SKU কোড অটো তৈরি হবে।',
+  },
+  'productForm.brandHint': {
+    en: 'Optional brand/manufacturer name for filtering and trust.',
+    bn: 'ব্র্যান্ড জানা থাকলে বাছাই করুন; ব্র্যান্ডবিহীন পণ্যের জন্য খালি রাখতে পারেন।',
+  },
+  'productForm.skuLabel': { en: 'Product SKU Code', bn: 'পণ্যের SKU কোড' },
+  'productForm.skuTip': {
+    en: 'Unique code identifying this item in orders, inventory, and supplier lists. Auto mode generates one cleanly, or switch to Manual.',
+    bn: 'প্রতিটি পণ্যের ইউনিক কোড। অর্ডার ও সাপ্লায়ার তালিকা মিলাতে এটি লাগে। Auto রাখলে ক্যাটাগরি-ব্র্যান্ড অনুযায়ী অটো তৈরি হয়, অথবা Manual বেছে নিয়ে নিজের কোড লিখুন।',
+  },
+  'productForm.barcodeHint': {
+    en: 'Manufacturer barcode or QR number if printed on packaging.',
+    bn: 'প্যাকেটের গায়ে বারকোড নম্বর থাকলে লিখুন, নাহলে খালি রাখুন।',
+  },
+  'productForm.stockHint': {
+    en: 'Available quantity for sale (or supplier ready-stock limit).',
+    bn: 'বর্তমানে কত পিস অর্ডার নেওয়া যাবে তা লিখুন (যেমন: 10)।',
+  },
+  'productForm.thresholdHint': {
+    en: 'Warn on Dashboard when stock drops to or below this number.',
+    bn: 'স্টক এই সংখ্যার নিচে নামলে ড্যাশবোর্ডে "লো স্টক সতর্কতা" দেখাবে।',
+  },
+  'productForm.supplierHint': {
+    en: 'Choose the wholesaler who fulfills this product.',
+    bn: 'এই পণ্যটি কোন পাইকার/সাপ্লায়ার সরবরাহ করে তা বাছাই করুন।',
+  },
+  'productForm.supplierSkuHint': {
+    en: 'Supplier’s own product code so they recognize it quickly.',
+    bn: 'সাপ্লায়ারের নিজের পণ্যের কোড/মডেল থাকলে লিখুন যাতে অর্ডার দিতে সুবিধা হয়।',
+  },
+  'productForm.supplierUrlHint': {
+    en: 'Direct link to supplier catalog, Daraz/1688, or Facebook/WhatsApp item.',
+    bn: 'সাপ্লায়ারের ক্যাটালগ বা প্রোডাক্ট পেজের লিংক (ভবিষ্যতে দ্রুত খুঁজে পেতে)।',
+  },
+  'productForm.deliveryDaysHint': {
+    en: 'Typical total days needed to deliver to customer.',
+    bn: 'সাপ্লায়ার থেকে প্রসেস করে কাস্টমারের হাতে পৌঁছাতে সাধারণত কত দিন লাগে (যেমন: ৩)।',
+  },
+  'productForm.warrantyHint': {
+    en: 'Mention replacement/service warranty if offered.',
+    bn: '৭ দিনের রিপ্লেসমেন্ট বা ব্র্যান্ড ওয়ারেন্টি থাকলে বাংলা ও ইংরেজিতে লিখুন।',
+  },
+  'productForm.seoTitleHint': {
+    en: 'Optional title shown on Google search results (defaults to product title).',
+    bn: 'গুগলে সার্চ করলে যে শিরোনাম দেখাবে (খালি রাখলে পণ্যের নামই ব্যবহৃত হবে)।',
+  },
+  'productForm.seoDescHint': {
+    en: 'Short 150-character summary for Google search snippets.',
+    bn: 'গুগল সার্চ রেজাল্টে নামের নিচে যে ছোট বিবরণ দেখাবে।',
+  },
+  'productForm.errNameRequired': {
+    en: 'Please enter the Product Title in English (switch to the English tab).',
+    bn: 'পণ্যের ইংরেজি নাম দেওয়া আবশ্যক (English ট্যাবে গিয়ে নামটি লিখুন)।',
+  },
+  'productForm.errPriceRequired': {
+    en: 'Please enter a Regular Selling Price greater than 0.',
+    bn: 'নিয়মিত বিক্রয় মূল্য অবশ্যই ০ টাকার বেশি হতে হবে।',
+  },
+  'productForm.errSkuRequired': {
+    en: 'Please enter or generate a unique SKU code.',
+    bn: 'পণ্যের একটি ইউনিক SKU কোড দিন অথবা অটো তৈরি করুন।',
+  },
+
+  // Order Detail Lifecycle Tracker, Next Action & Supplier Copy Tools
+  'orderDetail.trackerTitle': { en: 'Order Progress Tracker', bn: 'অর্ডার অগ্রগতি ধাপসমূহ' },
+  'orderDetail.trackerStepPending': { en: 'New Order', bn: 'নতুন অর্ডার' },
+  'orderDetail.trackerStepConfirmed': { en: 'Confirmed', bn: 'কনফার্ম' },
+  'orderDetail.trackerStepSupplier': { en: 'Sent to Supplier', bn: 'সাপ্লায়ারকে দেওয়া' },
+  'orderDetail.trackerStepShipped': { en: 'Shipped', bn: 'কুরিয়ারে পাঠানো' },
+  'orderDetail.trackerStepDelivered': { en: 'Delivered', bn: 'ডেলিভারি সম্পন্ন' },
+  'orderDetail.trackerStepCourierPaid': { en: 'Courier Settled', bn: 'কুরিয়ার টাকা প্রাপ্তি' },
+  'orderDetail.trackerStepSupplierPaid': { en: 'Supplier Paid', bn: 'সাপ্লায়ার পরিশোধ' },
+  'orderDetail.trackerTerminalCancelled': { en: 'Cancelled', bn: 'অর্ডার বাতিল' },
+  'orderDetail.trackerTerminalRejected': { en: 'Rejected', bn: 'রিজেক্টেড' },
+  'orderDetail.trackerTerminalReturned': { en: 'Returned', bn: 'রিটার্ন হয়েছে' },
+
+  'orderDetail.nextActionTitle': { en: 'What To Do Now', bn: 'এখন কী করবেন' },
+  'orderDetail.actionPending': {
+    en: 'Call the customer to verify name, phone, and full address, then click "1. Confirm Order".',
+    bn: 'কাস্টমারকে কল করে নাম, মোবাইল নম্বর ও সম্পূর্ণ ঠিকানা যাচাই করুন, তারপর "১. অর্ডার কনফার্ম" বাটনে চাপুন।',
+  },
+  'orderDetail.actionConfirmed': {
+    en: 'Copy the supplier order message below and send it to your supplier, then mark "2. Place with Supplier" (or process in Supplier Orders).',
+    bn: 'নিচের "সাপ্লায়ারকে পাঠানোর তথ্য কপি করুন" বাটনে চেপে সাপ্লায়ারকে অর্ডার পাঠান এবং "২. সাপ্লায়ারে দিন" চিহ্নিত করুন।',
+  },
+  'orderDetail.actionPlacedSupplier': {
+    en: 'Once the supplier hands the parcel to the courier, enter the Courier & Tracking Code on the right and click "3. Handed to Courier".',
+    bn: 'সাপ্লায়ার কুরিয়ারে পার্সেল দিলে ডান পাশের বক্সে কুরিয়ার ও ট্র্যাকিং কোড বসিয়ে "৩. কুরিয়ারে পাঠানো" চাপুন।',
+  },
+  'orderDetail.actionShipped': {
+    en: 'Monitor courier delivery using the tracking link. When the customer receives the parcel, click "4. Delivered to Customer".',
+    bn: 'ট্র্যাকিং লিংক দিয়ে ডেলিভারি পর্যবেক্ষণ করুন। কাস্টমার পার্সেল বুঝে পেলে "৪. ডেলিভারি সম্পন্ন" চাপুন।',
+  },
+  'orderDetail.actionDelivered': {
+    en: 'Parcel delivered! Record the Cash-on-Delivery payout from the courier in Settlements & Payments or mark "5. Courier Settled".',
+    bn: 'ডেলিভারি সম্পন্ন হয়েছে! কুরিয়ার থেকে COD টাকা হাতে পেলে কুরিয়ার সেটেলমেন্টে যুক্ত করুন বা "৫. কুরিয়ার পেইড" চাপুন।',
+  },
+  'orderDetail.actionCourierPaid': {
+    en: 'Courier payment received! Now settle the wholesale product cost with your supplier and mark "6. Supplier Paid".',
+    bn: 'কুরিয়ার থেকে টাকা পাওয়া গেছে! এখন সাপ্লায়ারকে তার কেনা দাম পরিশোধ করে "৬. সাপ্লায়ার পেইড" চিহ্নিত করুন।',
+  },
+  'orderDetail.actionSupplierPaid': {
+    en: 'All steps completed — customer delivery, courier COD collection, and supplier settlement are closed.',
+    bn: 'সব ধাপ সম্পূর্ণ হয়েছে — ডেলিভারি, কুরিয়ার টাকা প্রাপ্তি ও সাপ্লায়ার পরিশোধ সব হিসাব সম্পন্ন।',
+  },
+  'orderDetail.actionCancelled': {
+    en: 'This order was cancelled or rejected. No further shipping or supplier payment is required.',
+    bn: 'এই অর্ডারটি বাতিল বা রিজেক্ট করা হয়েছে। এখানে আর কোনো ডেলিভারি বা সাপ্লায়ার পেমেন্টের প্রয়োজন নেই।',
+  },
+  'orderDetail.actionReturned': {
+    en: 'This parcel was returned by courier. Record any courier return/delivery charge loss in Order Accounting below.',
+    bn: 'পার্সেলটি রিটার্ন এসেছে। রিটার্ন/কুরিয়ার ক্ষতির পরিমাণ নিচের "অর্ডার হিসাব ও নিট লাভ" কার্ডে আপডেট করুন।',
+  },
+
+  'orderDetail.highlightCustomerTitle': { en: 'Customer & Delivery Summary', bn: 'কাস্টমার ও ডেলিভারি সারসংক্ষেপ' },
+  'orderDetail.highlightFinanceTitle': { en: 'Order Value & Dropship Profit', bn: 'বিল, কেনা খরচ ও নিট লাভ' },
+  'orderDetail.copyPhoneBtn': { en: 'Copy Phone', bn: 'নম্বর কপি' },
+  'orderDetail.phoneCopiedToast': { en: 'Phone number copied', bn: 'ফোন নম্বর কপি হয়েছে' },
+  'orderDetail.copyForSupplierBtn': {
+    en: 'Copy Info to Send Supplier',
+    bn: 'সাপ্লায়ারকে পাঠানোর তথ্য কপি করুন',
+  },
+  'orderDetail.supplierInfoCopiedToast': {
+    en: 'Formatted order & customer details copied for supplier WhatsApp/message!',
+    bn: 'কাস্টমারের নাম, নম্বর, ঠিকানা ও পণ্যের তালিকা সাপ্লায়ারের জন্য কপি হয়েছে!',
+  },
+
+  // Supplier Orders Page Guidance & Empty States
+  'supOrders.guideTitle': {
+    en: 'How Dropshipping Supplier Ordering Works (6 Steps)',
+    bn: 'সাপ্লায়ারকে অর্ডার পাঠানোর ৬টি সহজ ধাপ',
+  },
+  'supOrders.guideSubtitle': {
+    en: 'Confirmed customer orders are automatically grouped by supplier so you can order in batches.',
+    bn: 'কাস্টমার কনফার্ম করা অর্ডারগুলো অটো সাপ্লায়ার অনুযায়ী গ্রুপ হয়ে এখানে আসে।',
+  },
+  'supOrders.guideStep1': { en: 'Pick confirmed orders below', bn: 'কোন কাস্টমার অর্ডার থেকে নেবেন বাছুন' },
+  'supOrders.guideStep2': { en: 'Check orders grouped by supplier', bn: 'সাপ্লায়ার অনুযায়ী গ্রুপ দেখুন' },
+  'supOrders.guideStep3': { en: 'Verify product names & quantities', bn: 'পণ্য ও পরিমাণ মিলিয়ে নিন' },
+  'supOrders.guideStep4': { en: 'Verify or edit wholesale cost (৳)', bn: 'সাপ্লায়ারের কেনা দাম (৳) যাচাই/লিখুন' },
+  'supOrders.guideStep5': { en: 'Copy message or send on WhatsApp', bn: 'ঠিকানা ও মেসেজ কপি করে সাপ্লায়ারে দিন' },
+  'supOrders.guideStep6': { en: 'Click Place Order with Supplier', bn: 'শেষে "সাপ্লায়ারে অর্ডার প্লেস করুন" চাপুন' },
+  'supOrders.refTip': {
+    en: 'Optional supplier invoice/memo/chat number so you can match this order later when paying the supplier.',
+    bn: 'সাপ্লায়ার কোনো ইনভয়েস বা মেমো নম্বর দিলে এখানে লিখুন (পরে পেমেন্ট মেলাতে সুবিধা হবে)। না থাকলে খালি রাখুন।',
+  },
+  'supOrders.costTip': {
+    en: 'Total wholesale purchase cost you will pay the supplier for this order. Pre-filled from product cost, editable if supplier price changed.',
+    bn: 'এই অর্ডারের জন্য সাপ্লায়ারকে মোট কত টাকা কেনা দাম দিতে হবে। পণ্যের কেনা দাম থেকে অটো এসেছে, বদলালে এডিট করুন।',
+  },
+  'supOrders.emptyReadyTitle': {
+    en: 'No confirmed orders waiting for supplier',
+    bn: 'সাপ্লায়ারে পাঠানোর মতো কোনো কনফার্মড অর্ডার নেই',
+  },
+  'supOrders.emptyReadyDesc': {
+    en: 'Go to Orders and approve/confirm pending customer orders — they will automatically appear here grouped by supplier.',
+    bn: 'অর্ডার পেজ থেকে কাস্টমার অর্ডার "কনফার্ম" করলে এখানে সাপ্লায়ার অনুযায়ী গ্রুপ হয়ে চলে আসবে।',
+  },
+  'supOrders.emptyReadyCta': { en: 'Review Pending Orders', bn: 'পেন্ডিং অর্ডার দেখুন' },
+  'supOrders.emptyLedgerTitle': {
+    en: 'No placed supplier orders yet',
+    bn: 'এখনো কোনো সাপ্লায়ার অর্ডার প্লেস করা হয়নি',
+  },
+  'supOrders.emptyLedgerDesc': {
+    en: 'Once you place orders from the Ready tab, all supplier payables and invoice references will be tracked here.',
+    bn: 'প্রথম ট্যাব থেকে সাপ্লায়ারে অর্ডার প্লেস করলে এখানে সব অর্ডার ও বকেয়া হিসাব দেখা যাবে।',
+  },
+
+  // Orders List Page Empty & Date Guidance
+  'orders.emptyTitle': { en: 'No matching orders found', bn: 'কোনো অর্ডার পাওয়া যায়নি' },
+  'orders.emptyDesc': {
+    en: 'No orders match your current search or date filters. Try clearing filters or create a manual phone/Facebook order.',
+    bn: 'বর্তমান সার্চ বা তারিখ ফিল্টারে কোনো অর্ডার নেই। ফিল্টার বদলান অথবা ফোন/ফেসবুকের ম্যানুয়াল অর্ডার যোগ করুন।',
+  },
+
+  // Reports Empty Guidance
+  'reports.emptyTitle': { en: 'No financial report data yet', bn: 'এখনো রিপোর্ট দেখানোর মতো ডেটা নেই' },
+  'reports.emptyDesc': {
+    en: 'Reports and charts will populate automatically once orders are delivered or settled in the selected date range.',
+    bn: 'নির্বাচিত সময়ের মধ্যে অর্ডার ডেলিভারি বা সেটেল হলে এখানে স্বয়ংক্রিয়ভাবে চার্ট ও লাভ-ক্ষতির হিসাব দেখাবে।',
+  },
+
+  // Batch A: Categories, Brands, Suppliers & Couriers Guidance
+  'categories.nameLabel': { en: 'Category Name', bn: 'ক্যাটাগরির নাম' },
+  'categories.nameHint': {
+    en: 'Shown in navigation menus and product filters.',
+    bn: 'স্টোরের মেনু ও ফিল্টারে কাস্টমাররা যে নামে ক্যাটাগরি দেখবে।',
+  },
+  'categories.slugHint': {
+    en: 'Auto-created from English name for the category URL (lowercase & hyphens).',
+    bn: 'ইংরেজি নাম থেকে অটো তৈরি হয়; ওয়েবসাইটের ক্যাটাগরি লিংকে ব্যবহৃত হয়।',
+  },
+  'categories.parentHint': {
+    en: 'Leave empty for a main category, or pick a parent to make this a subcategory.',
+    bn: 'মূল ক্যাটাগরি হলে খালি রাখুন; সাব-ক্যাটাগরি বানাতে মূল ক্যাটাগরি বাছাই করুন।',
+  },
+  'categories.parentTip': {
+    en: 'Example: Create "Electronics" first as Top-Level, then create "Smart Watches" with Parent = Electronics.',
+    bn: 'উদাহরণ: আগে "ইলেকট্রনিক্স" মূল ক্যাটাগরি বানান, তারপর "স্মার্ট ওয়াচ" বানানোর সময় মূল ক্যাটাগরি হিসেবে "ইলেকট্রনিক্স" বাছাই করুন।',
+  },
+  'categories.imageLabel': { en: 'Category Icon / Photo', bn: 'ক্যাটাগরি ছবি / আইকন' },
+  'categories.imageHint': {
+    en: 'Square photo shown on homepage category circles.',
+    bn: 'হোমপেজের ক্যাটাগরি কার্ডে যে ছবি দেখাবে।',
+  },
+  'categories.sortHint': {
+    en: 'Lower numbers (0, 1, 2) appear first in menus.',
+    bn: 'কম সংখ্যা (যেমন: 0, 1, 2) মেনুতে সবার আগে দেখাবে।',
+  },
+  'categories.sortTip': {
+    en: 'Use numbers like 1, 2, 3 to control the exact display order on your homepage.',
+    bn: 'হোমপেজে কোন ক্যাটাগরি আগে বা পরে থাকবে তা ক্রম সংখ্যা (যেমন: ১, ২, ৩) দিয়ে ঠিক করুন।',
+  },
+  'categories.emptyDesc': {
+    en: 'Create categories like Electronics, Fashion, or Home Gadgets to organize your store.',
+    bn: 'ইলেকট্রনিক্স, ফ্যাশন বা গ্যাজেটের মতো ক্যাটাগরি তৈরি করে আপনার পণ্যগুলো গুছিয়ে নিন।',
+  },
+
+  'brands.nameOnlyLabel': { en: 'Brand Name', bn: 'ব্র্যান্ডের নাম' },
+  'brands.nameHint': {
+    en: 'Official brand or manufacturer name (e.g. Baseus, Xiaomi, Anker).',
+    bn: 'পণ্যের আসল ব্র্যান্ড বা প্রস্তুতকারকের নাম লিখুন (যেমন: Baseus, Anker, SoundWave)।',
+  },
+  'brands.slugHint': {
+    en: 'URL-friendly lowercase name auto-generated from Brand Name.',
+    bn: 'ব্র্যান্ড লিংকের জন্য ছোট অক্ষরের নাম (অটো তৈরি হয়)।',
+  },
+  'brands.logoHint': {
+    en: 'Optional square or transparent brand logo image.',
+    bn: 'ব্র্যান্ডের লোগো থাকলে আপলোড করুন (না থাকলে খালি রাখুন)।',
+  },
+  'brands.emptyDesc': {
+    en: 'Add product brands to help customers filter trusted manufacturers and generate clean SKUs.',
+    bn: 'ব্র্যান্ড যোগ করলে কাস্টমাররা ব্র্যান্ড অনুযায়ী পণ্য খুঁজতে পারবে এবং SKU কোড সুন্দরভাবে তৈরি হবে।',
+  },
+
+  'suppliers.nameOnlyLabel': { en: 'Supplier / Shop Name', bn: 'সাপ্লায়ার / দোকানের নাম' },
+  'suppliers.nameHint': {
+    en: 'Wholesaler, importer, or market shop name you buy products from.',
+    bn: 'যে পাইকারি দোকান বা ইম্পোর্টার থেকে আপনি ড্রপশিপিং পণ্য সংগ্রহ করেন।',
+  },
+  'suppliers.phoneHint': {
+    en: 'Direct 11-digit BD mobile number for quick call.',
+    bn: 'সরাসরি কথা বলার জন্য ১১ ডিজিটের মোবাইল নম্বর (যেমন: 01712345678)।',
+  },
+  'suppliers.whatsappHint': {
+    en: 'Used by 1-click WhatsApp batch ordering on Supplier Orders page.',
+    bn: 'হোয়াটসঅ্যাপে ১ ক্লিকে অর্ডার পাঠাতে এই নম্বরটি কাজে লাগবে।',
+  },
+  'suppliers.emailHint': {
+    en: 'Optional email if the supplier sends invoices by email.',
+    bn: 'সাপ্লায়ারের ইমেইল থাকলে লিখুন, নাহলে খালি রাখুন।',
+  },
+  'suppliers.websiteHint': {
+    en: 'Supplier website, Facebook page, or catalog Google Sheet link.',
+    bn: 'সাপ্লায়ারের ওয়েবসাইট, ফেসবুক পেজ বা ক্যাটালগ লিংক।',
+  },
+  'suppliers.addressHint': {
+    en: 'Market name, shop number, or pickup hub location.',
+    bn: 'দোকান/মার্কেটের ঠিকানা (যেমন: দোকান ১২, স্টেডিয়াম মার্কেট, ঢাকা)।',
+  },
+  'suppliers.notesHint': {
+    en: 'Private notes: bKash payment number, cutoff time, return rules.',
+    bn: 'পেমেন্ট শর্ত, বিকাশ/ব্যাংক নম্বর বা কয়টার আগে অর্ডার দিলে আজ ডেলিভারি হয় তা লিখুন।',
+  },
+  'suppliers.emptyDesc': {
+    en: 'Add your dropshipping wholesalers with WhatsApp numbers so you can batch-order with 1 click.',
+    bn: 'আপনার পাইকারি সাপ্লায়ারদের নাম ও হোয়াটসঅ্যাপ নম্বর যোগ করুন — তাহলে ১ ক্লিকেই অর্ডার পাঠানো যাবে।',
+  },
+
+  'couriers.nameOnlyLabel': { en: 'Courier Name', bn: 'কুরিয়ারের নাম' },
+  'couriers.nameHint': {
+    en: 'Delivery partner name (e.g. Steadfast Courier, Pathao, RedX).',
+    bn: 'কুরিয়ার সার্ভিসের নাম লিখুন (যেমন: Steadfast Courier, Pathao, RedX)।',
+  },
+  'couriers.phoneHint': {
+    en: 'Merchant support or pickup rider phone number.',
+    bn: 'কুরিয়ার মার্চেন্ট সাপোর্ট বা পিকআপ ম্যানের ফোন নম্বর।',
+  },
+  'couriers.codHint': {
+    en: 'Cash collection fee % charged by courier (usually 1%).',
+    bn: 'ক্যাশ অন ডেলিভারিতে কুরিয়ার যে % চার্জ কাটে (সাধারণত 1%)।',
+  },
+  'couriers.codTip': {
+    en: 'Most BD couriers charge 1% COD fee on Outside Dhaka (or all) cash collections. Used to auto-calculate courier profit deductions.',
+    bn: 'বাংলাদেশের বেশিরভাগ কুরিয়ার মোট COD টাকার উপর ১% ফি কাটে। লাভের সঠিক হিসাব করতে এটি কাজে লাগে।',
+  },
+  'couriers.dhakaHint': {
+    en: 'Standard courier fee inside Dhaka.',
+    bn: 'ঢাকার ভেতরে কুরিয়ারকে যে চার্জ দিতে হয় (যেমন: 60 বা 70)।',
+  },
+  'couriers.outsideHint': {
+    en: 'Standard courier fee outside Dhaka.',
+    bn: 'ঢাকার বাইরে কুরিয়ারকে যে চার্জ দিতে হয় (যেমন: 120 বা 130)।',
+  },
+  'couriers.trackingHint': {
+    en: 'Keep {tracking_code} where the parcel consignment ID goes.',
+    bn: 'লিংকের ভেতর কনসাইনমেন্ট কোডের জায়গায় {tracking_code} রাখুন।',
+  },
+  'couriers.trackingTip': {
+    en: 'Example: https://steadfast.com.bd/t/{tracking_code} — MartBari automatically replaces {tracking_code} with each order tracking ID.',
+    bn: 'উদাহরণ: https://steadfast.com.bd/t/{tracking_code} — অর্ডারে ট্র্যাকিং কোড বসালে সিস্টেম অটো লাইভ ট্র্যাকিং লিংক বানিয়ে দেবে।',
+  },
+  'couriers.emptyDesc': {
+    en: 'Configure Steadfast, Pathao, or RedX with default rates and tracking templates.',
+    bn: 'Steadfast, Pathao বা RedX কুরিয়ারের চার্জ ও ট্র্যাকিং লিংক যোগ করুন।',
+  },
+
+  'coupons.codeHint': {
+    en: 'Uppercase code shoppers enter at checkout (no spaces).',
+    bn: 'চেকআউটে কাস্টমার যে কোড লিখবে (ফাঁকা বা স্পেস ছাড়া বড় হাতের অক্ষরে)।',
+  },
+  'coupons.typeLabel': { en: 'Discount Type', bn: 'ডিসকাউন্ট ধরন' },
+  'coupons.typeHint': {
+    en: 'Percent (%) or fixed Taka (৳) off.',
+    bn: 'শতাংশ (%) নাকি নির্দিষ্ট টাকা (৳) ছাড়।',
+  },
+  'coupons.valueLabel': { en: 'Discount Value', bn: 'ছাড়ের পরিমাণ' },
+  'coupons.valueHint': {
+    en: 'Enter 10 for 10% off or 100 for ৳100 off.',
+    bn: 'যেমন: 10 দিলে ১০% ছাড় বা 100 দিলে ৳১০০ ছাড়।',
+  },
+  'coupons.minOrderHint': {
+    en: 'Minimum order subtotal required to apply coupon.',
+    bn: 'কুপনটি ব্যবহার করতে কমপক্ষে কত টাকার অর্ডার লাগবে।',
+  },
+  'coupons.maxCapHint': {
+    en: 'Upper Taka limit for % discounts (leave blank = unlimited).',
+    bn: '% ছাড়ে সর্বোচ্চ কত টাকা কমবে (খালি থাকলে সীমাহীন)।',
+  },
+  'coupons.maxCapTip': {
+    en: 'Example: 10% off with a ৳200 max cap means even on a ৳5,000 order, the discount stops at ৳200 instead of ৳500.',
+    bn: 'উদাহরণ: ১০% ছাড়ে সর্বোচ্চ সীমা ৳২০০ দিলে, ৫,০০০ টাকার অর্ডারেও ৫০০-এর বদলে সর্বোচ্চ ৳২০০ ছাড় হবে।',
+  },
+  'coupons.usageLimitLabel': { en: 'Usage Limit', bn: 'সর্বোচ্চ ব্যবহার সীমা' },
+  'coupons.usageLimitHint': {
+    en: 'Total redemptions allowed (leave blank = unlimited).',
+    bn: 'মোট কতবার ব্যবহার করা যাবে (খালি = সীমাহীন)।',
+  },
+  'coupons.expiryLabel': { en: 'Expiry Date & Time', bn: 'মেয়াদ শেষের সময়' },
+  'coupons.expiryHint': {
+    en: 'Leave blank if the coupon should never expire.',
+    bn: 'খালি রাখলে এই কুপন আজীবন সচল থাকবে।',
+  },
+  'coupons.activeHint': {
+    en: 'Allow shoppers to apply this coupon at checkout right now.',
+    bn: 'চেকআউটে কাস্টমার এখনই এই কুপন কোড ব্যবহার করতে পারবে।',
+  },
+  'coupons.emptyDesc': {
+    en: 'Create promo codes like EID10 or WELCOME50 to encourage repeat orders.',
+    bn: 'বিক্রি বাড়াতে EID10 বা WELCOME50-এর মতো ডিসকাউন্ট কুপন তৈরি করুন।',
+  },
+
+  'banners.imageLabel': { en: 'Banner Image', bn: 'ব্যানার ছবি' },
+  'banners.imageHint': {
+    en: 'Use a wide 16:5 graphic (recommended 1600×500 px) for sharp display.',
+    bn: 'হোমপেজ স্লাইডারের জন্য চওড়া ১৬:৫ ছবি (১৬০০×৫০০ px) ব্যবহার করলে স্পষ্ট দেখাবে।',
+  },
+  'banners.urlLabel': { en: 'Direct Image URL', bn: 'সরাসরি ছবির URL' },
+  'banners.urlHint': {
+    en: 'Paste an image URL if you prefer not to upload a file.',
+    bn: 'ফাইল আপলোড না করলে সরাসরি ছবির লিংক দিন।',
+  },
+  'banners.linkProductHint': {
+    en: 'Auto-fills the click destination to open this product.',
+    bn: 'পণ্য বাছাই করলে ব্যানারে ক্লিক করে সরাসরি ওই পণ্যে যাওয়া যাবে।',
+  },
+  'banners.linkUrlLabel': { en: 'Click Link URL', bn: 'ক্লিক লিংক URL' },
+  'banners.linkUrlHint': {
+    en: 'Page path when a shopper taps the banner (e.g. /shop).',
+    bn: 'ব্যানারে ক্লিক করলে ক্রেতা কোন পেজে যাবে (যেমন: /shop বা /category/gadgets)।',
+  },
+  'banners.modeTip': {
+    en: 'Select Clean Cover Slide if your banner graphic already includes text. Choose With Text Overlay when uploading a plain photo and adding MartBari text on top.',
+    bn: 'ছবির ভেতরে আগে থেকেই লেখা ডিজাইন করা থাকলে "শুধু ছবি" বেছে নিন; আর সাধারণ ছবির উপর শিরোনাম ও বাটন দেখাতে "টেক্সট ওভারলে" ব্যবহার করুন।',
+  },
+  'banners.sortOrderHint': {
+    en: 'Lower numbers appear first in the homepage slider (0 = first).',
+    bn: 'ছোট সংখ্যা আগে দেখাবে (০ মানে একদম প্রথম স্লাইড)।',
+  },
+  'banners.emptyDesc': {
+    en: 'Upload promotional cover banners for your homepage slideshow.',
+    bn: 'হোমপেজ স্লাইডারের জন্য আপনার অফারের কভার ব্যানার আপলোড করুন।',
+  },
+
+  'expenses.catLabel': { en: 'Expense Category', bn: 'খরচের ক্যাটাগরি' },
+  'expenses.catHint': {
+    en: 'Select which cost bucket this expense belongs to.',
+    bn: 'খরচটি কোন খাতের তা নির্বাচন করুন।',
+  },
+  'expenses.dateLabel': { en: 'Expense Date', bn: 'খরচের তারিখ' },
+  'expenses.dateHint': {
+    en: 'Date the money was spent (today or earlier).',
+    bn: 'যে তারিখে খরচ হয়েছে (আজ বা আগের তারিখ)।',
+  },
+  'expenses.titleLabel': { en: 'Expense Title', bn: 'খরচের বিবরণ' },
+  'expenses.titleHint': {
+    en: 'Short label such as campaign name or packaging batch.',
+    bn: 'সংক্ষিপ্ত নাম লিখুন (যেমন: Facebook Boost — Smart Watch)।',
+  },
+  'expenses.amountLabel': { en: 'Amount (৳)', bn: 'পরিমাণ (৳)' },
+  'expenses.amountHint': {
+    en: 'Deducted automatically from Net Profit in Reports.',
+    bn: 'মোট টাকার পরিমাণ — এটি রিপোর্টের নিট লাভ থেকে বাদ যাবে।',
+  },
+  'expenses.noteLabel': { en: 'Note / Reference', bn: 'নোট / রেফারেন্স' },
+  'expenses.noteHint': {
+    en: 'Optional receipt number, ad ID, or extra note.',
+    bn: 'রসিদ নম্বর, অ্যাড আইডি বা বাড়তি কোনো তথ্য।',
+  },
+  'expenses.emptyDesc': {
+    en: 'Record ad spend, packaging boxes, and courier adjustments so net profit stays accurate.',
+    bn: 'ফেসবুক বুস্ট, প্যাকেজিং ও অফিস খরচ যোগ করুন — তাহলে প্রকৃত নিট লাভের হিসাব সঠিক থাকবে।',
+  },
+
+  'staff.role.adminDesc': {
+    en: 'Full access to every section: settings, financial reports, staff roles, and catalog.',
+    bn: 'সব সেকশনে পূর্ণ অধিকার: সেটিংস, লাভ-ক্ষতির হিসাব, স্টাফ ম্যানেজমেন্ট ও পণ্য ক্যাটালগ।',
+  },
+  'staff.role.managerDesc': {
+    en: 'Access to orders, products, inventory, customers, and reports. Cannot change staff roles or reset data.',
+    bn: 'অর্ডার, পণ্য, স্টক, কাস্টমার ও রিপোর্ট ব্যবহার করতে পারবেন; স্টাফ রোল বা রিসেট করতে পারবেন না।',
+  },
+  'staff.role.staffDesc': {
+    en: 'Restricted to Orders and Customers only — ideal for call confirmation & support.',
+    bn: 'শুধু অর্ডার ও কাস্টমার সেকশন দেখতে পারবেন — কল কনফার্মেশন ও সাপোর্ট কর্মীদের জন্য।',
+  },
+  'staff.onboardDesc': {
+    en: 'Create the user in Supabase Authentication → Users, then set their role in the profiles table to "manager" or "staff" via SQL Editor.',
+    bn: 'নতুন স্টাফ যোগ করতে Supabase Authentication → Users থেকে ইউজার তৈরি করে SQL Editor-এ profiles টেবিলে role হিসেবে "manager" বা "staff" সেট করুন।',
+  },
+  'staff.emptyDesc': {
+    en: 'No admin, manager, or support staff accounts found yet.',
+    bn: 'এখনো কোনো অ্যাডমিন, ম্যানেজার বা স্টাফ অ্যাকাউন্ট পাওয়া যায়নি।',
+  },
+
+  'payments.courierTip': {
+    en: 'Pick a courier to filter delivered COD orders, tick the settled parcels, adjust courier/COD fees if the invoice differs, and create a voucher.',
+    bn: 'কুরিয়ার বেছে ডেলিভারি হওয়া COD অর্ডারগুলো টিক দিন। কুরিয়ার চার্জ বা COD ফি কম-বেশি হলে মিলিয়ে নিয়ে "ভাউচার তৈরি করুন" চাপুন।',
+  },
+  'payments.supplierTip': {
+    en: 'Select a supplier, enter full or partial payments per order, and choose bKash/Nagad/Bank to record the payout voucher.',
+    bn: 'সাপ্লায়ার বাছাই করে প্রতিটি অর্ডারের পাশে Full বা আংশিক টাকা বসান ও বিকাশ/নগদ/ব্যাংক TrxID দিয়ে পেমেন্ট সেভ করুন।',
+  },
+  'payments.receivableEmpty': {
+    en: 'All delivered COD orders are already settled, or no orders are marked Delivered yet.',
+    bn: 'ডেলিভারি হওয়া সব COD অর্ডার সেটেল হয়ে গেছে, অথবা এখনো কোনো COD অর্ডার Delivered হয়নি।',
+  },
+  'payments.supplierEmpty': {
+    en: 'No unpaid supplier dues right now. Delivered supplier bills appear here automatically.',
+    bn: 'এই মুহূর্তে সাপ্লায়ারের কোনো বকেয়া বিল নেই। অর্ডার ডেলিভারি হলে স্বয়ংক্রিয়ভাবে এখানে দেখাবে।',
+  },
+  'payments.settlementDateHint': {
+    en: 'Date courier transferred money to your account.',
+    bn: 'যে তারিখে কুরিয়ার টাকা পাঠিয়েছে (DD/MM/YYYY)।',
+  },
+  'payments.paidDateHint': {
+    en: 'Date you sent payment to the supplier.',
+    bn: 'যে তারিখে সাপ্লায়ারকে টাকা পাঠিয়েছেন (DD/MM/YYYY)।',
+  },
+
+  'inventory.thresholdTip': {
+    en: 'When product stock reaches or drops below this threshold, MartBari highlights it on the Dashboard and in Low Stock Alerts.',
+    bn: 'পণ্যের স্টক এই সংখ্যার সমান বা কম হলে ড্যাশবোর্ড ও লো স্টক তালিকায় সতর্কতা দেখানো হবে।',
+  },
+  'inventory.emptyDesc': {
+    en: 'No products match this stock filter, or add your first product to track inventory.',
+    bn: 'এই ফিল্টারে কোনো পণ্য পাওয়া যায়নি, অথবা স্টক ট্র্যাক করতে নতুন পণ্য যোগ করুন।',
+  },
+
+  'products.emptyDesc': {
+    en: 'Add your first dropshipping product or clear active filters to view the catalog.',
+    bn: 'আপনার প্রথম পণ্য যোগ করুন অথবা উপরের ফিল্টার রিসেট করে সব পণ্য দেখুন।',
+  },
+
+  'orderCreate.phoneHint': {
+    en: 'Enter 11-digit BD number (01XXXXXXXXX). Existing customers auto-fill automatically.',
+    bn: '১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX) — পুরনো কাস্টমারের নাম-ঠিকানা অটো চলে আসবে।',
+  },
+  'orderCreate.nameHint': {
+    en: 'Customer full name for the courier parcel label.',
+    bn: 'পার্সেল লেবেলে লেখার জন্য কাস্টমারের পূর্ণ নাম।',
+  },
+  'orderCreate.districtHint': {
+    en: 'Selecting Dhaka sets ৳60 delivery; outside Dhaka auto-sets ৳120 (editable on the right).',
+    bn: 'ঢাকা নিলে ডেলিভারি চার্জ অটো ৳৬০ এবং ঢাকার বাইরে ৳১২০ হবে (ডানপাশ থেকে বদলানো যাবে)।',
+  },
+  'orderCreate.emailHint': {
+    en: 'Optional email if the buyer wants order updates by email.',
+    bn: 'কাস্টমার ইমেইল আপডেট চাইলে লিখুন, নাহলে খালি রাখুন।',
+  },
+  'orderCreate.addressHint': {
+    en: 'House, road, area, and landmark so the delivery rider can call and find easily.',
+    bn: 'বাড়ি, রোড, এলাকা ও পরিচিত জায়গার নাম দিন যাতে রাইডার সহজে খুঁজে পায়।',
+  },
+  'orderCreate.sourceTip': {
+    en: 'Record whether this order came via Messenger, WhatsApp, Phone call, or Website so sales reports stay accurate.',
+    bn: 'অর্ডারটি Messenger, WhatsApp নাকি ফোনে এসেছে তা নির্বাচন করুন — এতে রিপোর্টে কোন মাধ্যম থেকে বেশি বিক্রি হচ্ছে তা বোঝা যাবে।',
+  },
+  'orderCreate.courierTip': {
+    en: 'Optional: pick a courier now to auto-apply their Dhaka/Outside rate, or assign later from Order Details.',
+    bn: 'চাইলে এখনই কুরিয়ার নির্বাচন করতে পারেন, অথবা অর্ডার তৈরির পর অর্ডার ডিটেইলস পেজ থেকেও সেট করতে পারবেন।',
+  },
+  'orderCreate.noteHint': {
+    en: 'Internal note for team or packaging team (not printed for customer).',
+    bn: 'টিম বা প্যাকেজিংয়ের জন্য ভেতরের নোট (কাস্টমার দেখবে না)।',
+  },
+
+  'customers.emptyDesc': {
+    en: 'Customers appear here automatically after placing orders or being added manually.',
+    bn: 'নতুন অর্ডার এলে বা ম্যানুয়ালি অর্ডার তৈরি করলে কাস্টমারদের তথ্য স্বয়ংক্রিয়ভাবে এখানে যুক্ত হবে।',
+  },
+  'customerDetail.ordersEmptyDesc': {
+    en: 'This customer has no visible orders yet (check "Show Voided" if testing orders were voided).',
+    bn: 'এই কাস্টমারের কোনো দৃশ্যমান অর্ডার নেই।',
+  },
+  'customerDetail.notesHint': {
+    en: 'Private staff note (delivery preference, past return history). Never visible to the customer.',
+    bn: 'টিমের জন্য গোপন নোট (যেমন: বিকেলে ডেলিভারি চান বা রিটার্ন হিস্ট্রি) — কাস্টমার দেখবেন না।',
+  },
+
+  'reviews.emptyDesc': {
+    en: 'Customer product reviews waiting for moderation or already approved will show here.',
+    bn: 'কাস্টমারদের দেওয়া পণ্যের রিভিউ ও রেটিং অনুমোদনের জন্য এখানে দেখাবে।',
+  },
+
+  'pages.titleHint': {
+    en: 'Shown as the page heading and in the storefront footer link.',
+    bn: 'ওয়েবসাইটের ফুটার মেনু ও পেজের শীর্ষে এই শিরোনামটি দেখাবে।',
+  },
+  'pages.bodyHint': {
+    en: 'Write complete policy details in both Bangla and English using formatting tools below.',
+    bn: 'বাংলা ও ইংরেজি — উভয় ট্যাবে নীতিমালার পূর্ণ বিবরণ লিখুন।',
+  },
+  'pages.bodyTip': {
+    en: 'Storefront visitors automatically see Bangla text on /bn/* pages and English text on /en/* pages.',
+    bn: 'ভিজিটর বাংলা সাইটে বাংলা লেখা এবং ইংরেজি সাইটে ইংরেজি লেখা দেখতে পাবেন।',
+  },
+
+  'settings.tab.suppliers': { en: 'Supplier Orders', bn: 'সাপ্লায়ার অর্ডার' },
+  'settings.storeNameLabel': { en: 'Store Name', bn: 'স্টোরের নাম' },
+  'settings.storeNameHint': {
+    en: 'Displayed in storefront header, page titles, and printed customer invoices.',
+    bn: 'ওয়েবসাইটের হেডার, ব্রাউজার টাইটেল ও কাস্টমার ইনভয়েসে এই নাম দেখাবে।',
+  },
+  'settings.logoLabel': { en: 'Store Logo', bn: 'স্টোরের লোগো' },
+  'settings.logoHint': {
+    en: 'Transparent PNG or SVG works best for header & invoice branding.',
+    bn: 'স্বচ্ছ ব্যাকগ্রাউন্ডের PNG লোগো ব্যবহার করলে হেডার ও ইনভয়েসে সুন্দর দেখায়।',
+  },
+  'settings.faviconLabel': { en: 'Favicon', bn: 'ফ্যাভিকন (ট্যাব আইকন)' },
+  'settings.faviconHint': {
+    en: 'Square icon (32×32 or 64×64 px) shown in browser tabs.',
+    bn: 'ব্রাউজার ট্যাবে দেখানোর জন্য বর্গাকার ছোট আইকন।',
+  },
+  'settings.contactPhoneLabel': { en: 'Contact Phone', bn: 'যোগাযোগের ফোন নম্বর' },
+  'settings.contactPhoneHint': {
+    en: 'Main helpline printed on invoices & contact header.',
+    bn: 'ইনভয়েস ও কাস্টমার হেল্পলাইনে এই নম্বর দেখাবে।',
+  },
+  'settings.whatsappLabel': { en: 'WhatsApp Hotline', bn: 'হোয়াটসঅ্যাপ হটলাইন' },
+  'settings.whatsappHint': {
+    en: 'Used for floating WhatsApp order/chat button.',
+    bn: 'কাস্টমার সরাসরি হোয়াটসঅ্যাপে চ্যাট করলে এই নম্বরে আসবে।',
+  },
+  'settings.supportEmailLabel': { en: 'Support Email', bn: 'সাপোর্ট ইমেইল' },
+  'settings.supportEmailHint': {
+    en: 'Public customer support email address.',
+    bn: 'কাস্টমার সাপোর্টের ইমেইল (যেমন: support@martbari.com)।',
+  },
+  'settings.addressLabel': { en: 'Physical Office / Warehouse Address', bn: 'অফিস / গুদামের ঠিকানা' },
+  'settings.addressHint': {
+    en: 'Shown in website footer, Contact page, and printed receipts.',
+    bn: 'ওয়েবসাইটের ফুটার ও ইনভয়েসে আপনার স্টোরের ঠিকানা হিসেবে দেখাবে।',
+  },
+  'settings.numberStyleLabel': { en: 'Number style in Bangla mode', bn: 'বাংলা মোডে সংখ্যার ধরন' },
+  'settings.numberStyleHint': {
+    en: 'Choose whether prices and counts use Bangla (১২৩) or English (123) numerals when viewing in Bangla.',
+    bn: 'বাংলা ভাষায় মূল্য ও সংখ্যা কীভাবে দেখাবে তা নির্বাচন করুন।',
+  },
+  'settings.numberStyleTip': {
+    en: 'This only changes how numbers are displayed to visitors in Bangla mode — English mode always uses 0-9.',
+    bn: 'এটি শুধু ভিজিটর ও অ্যাডমিনের বাংলা মোডে সংখ্যার রূপ বদলায়; ডেটাবেসে আসল সংখ্যা অপরিবর্তিত থাকে।',
+  },
+  'settings.numberStyleBn': { en: 'Bangla digits (০১২৩)', bn: 'বাংলা সংখ্যা (০১২৩)' },
+  'settings.numberStyleEn': { en: 'English digits (0123)', bn: 'ইংরেজি সংখ্যা (0123)' },
+  'settings.insideDhakaLabel': { en: 'Inside Dhaka (৳)', bn: 'ঢাকার ভেতরে ডেলিভারি চার্জ (৳)' },
+  'settings.insideDhakaHint': {
+    en: 'Default checkout shipping fee for Dhaka orders (typically ৳60).',
+    bn: 'ঢাকা সিটির অর্ডারে কাস্টমারের জন্য ডেলিভারি ফি (সাধারণত ৳৬০)।',
+  },
+  'settings.outsideDhakaLabel': { en: 'Outside Dhaka (৳)', bn: 'ঢাকার বাইরে ডেলিভারি চার্জ (৳)' },
+  'settings.outsideDhakaHint': {
+    en: 'Default checkout shipping fee for all other districts (typically ৳120).',
+    bn: 'ঢাকার বাইরের সব জেলার ডেলিভারি ফি (সাধারণত ৳১২০)।',
+  },
+  'settings.freeDeliveryLabel': { en: 'Free Delivery Minimum Order (৳)', bn: 'ফ্রি ডেলিভারির ন্যূনতম অর্ডার (৳)' },
+  'settings.freeDeliveryHint': {
+    en: 'Subtotal threshold for automatic free shipping (leave empty to disable).',
+    bn: 'কত টাকার বেশি অর্ডারে ফ্রি ডেলিভারি পাবেন (বন্ধ রাখতে খালি রাখুন)।',
+  },
+  'settings.freeDeliveryTip': {
+    en: 'Example: entering 2000 makes delivery ৳0 automatically at checkout when cart subtotal reaches ৳2,000.',
+    bn: 'উদাহরণ: 2000 লিখলে ২,০০০ টাকা বা তার বেশি অর্ডারে চেকআউটে অটো ডেলিভারি চার্জ ৳০ হয়ে যাবে।',
+  },
+  'settings.freeDeliveryPlaceholder': { en: 'Leave empty for none', bn: 'ফ্রি ডেলিভারি না থাকলে খালি রাখুন' },
+  'settings.bkashLabel': { en: 'bKash Personal / Merchant Number', bn: 'বিকাশ পার্সোনাল / মার্চেন্ট নম্বর' },
+  'settings.bkashHint': {
+    en: 'Shown at checkout when buyers select bKash advance/full payment.',
+    bn: 'চেকআউটে কাস্টমার বিকাশ বেছে নিলে এই নম্বরে টাকা পাঠাবে।',
+  },
+  'settings.nagadLabel': { en: 'Nagad Personal / Merchant Number', bn: 'নগদ পার্সোনাল / মার্চেন্ট নম্বর' },
+  'settings.nagadHint': {
+    en: 'Shown at checkout when buyers select Nagad payment.',
+    bn: 'চেকআউটে কাস্টমার নগদ বেছে নিলে এই নম্বরে টাকা পাঠাবে।',
+  },
+  'settings.paymentNoteLabel': { en: 'Payment Instructions Note', bn: 'পেমেন্ট নির্দেশনা নোট' },
+  'settings.paymentNoteHint': {
+    en: 'Step-by-step instruction displayed beside bKash/Nagad numbers at checkout.',
+    bn: 'চেকআউটে বিকাশ/নগদ নম্বরের নিচে কাস্টমার যে নির্দেশনা দেখবে।',
+  },
+  'settings.fbUrlLabel': { en: 'Facebook Page URL', bn: 'ফেসবুক পেজ লিংক' },
+  'settings.fbUrlHint': {
+    en: 'Full link to your store Facebook page.',
+    bn: 'আপনার স্টোরের ফেসবুক পেজের সম্পূর্ণ লিংক।',
+  },
+  'settings.instaUrlLabel': { en: 'Instagram URL', bn: 'ইনস্টাগ্রাম লিংক' },
+  'settings.instaUrlHint': {
+    en: 'Link shown in footer social icons.',
+    bn: 'ফুটার আইকনে দেখানোর জন্য ইনস্টাগ্রাম লিংক।',
+  },
+  'settings.tiktokUrlLabel': { en: 'TikTok Profile', bn: 'টিকটক প্রোফাইল' },
+  'settings.tiktokUrlHint': {
+    en: 'Short product video showcase profile URL.',
+    bn: 'আপনার শপের টিকটক প্রোফাইল লিংক।',
+  },
+  'settings.youtubeUrlLabel': { en: 'YouTube Channel', bn: 'ইউটিউব চ্যানেল' },
+  'settings.youtubeUrlHint': {
+    en: 'Product unboxing & review channel URL.',
+    bn: 'পণ্যের ভিডিও রিভিউ চ্যানেলের লিংক।',
+  },
+  'settings.pixelLabel': { en: 'Facebook Pixel ID', bn: 'ফেসবুক পিক্সেল আইডি' },
+  'settings.pixelHint': {
+    en: 'Numeric Meta Pixel ID for Facebook/Instagram ad tracking.',
+    bn: 'ফেসবুক ও ইনস্টাগ্রাম অ্যাড ট্র্যাকিংয়ের জন্য ১৫-১৬ সংখ্যার পিক্সেল আইডি।',
+  },
+  'settings.pixelTip': {
+    en: 'Fires PageView, AddToCart, InitiateCheckout, and Purchase events automatically for Meta Ads optimization.',
+    bn: 'এটি বসালে ভিজিটর প্রোডাক্ট দেখলে, কার্টে নিলে বা অর্ডার করলে ফেসবুক অ্যাডস ম্যানেজার অটোমেটিক ডাটা পাবে।',
+  },
+  'settings.gaLabel': { en: 'Google Analytics 4 Measurement ID', bn: 'গুগল অ্যানালিটিক্স (GA4) আইডি' },
+  'settings.gaHint': {
+    en: 'Starts with G- (e.g. G-XXXXXXXXXX) for visitor & traffic analytics.',
+    bn: 'ভিজিটর পরিসংখ্যানের জন্য G- দিয়ে শুরু হওয়া আইডি লিখুন।',
+  },
+  'settings.announcementLabel': { en: 'Storefront Header Announcement Bar', bn: 'ওয়েবসাইটের টপ ঘোষণা বার (Announcement Bar)' },
+  'settings.announcementHint': {
+    en: 'Short banner message shown at the very top of the website (leave blank to hide).',
+    bn: 'স্টোরের একদম উপরে যে অফারের লেখা দেখাতে চান (বন্ধ রাখতে খালি রাখুন)।',
+  },
+  'settings.supplierTitle': {
+    en: 'Supplier Order WhatsApp / SMS Templates',
+    bn: 'সাপ্লায়ার অর্ডার হোয়াটসঅ্যাপ / মেসেজ টেমপ্লেট',
+  },
+  'settings.supplierDesc': {
+    en: 'Configure the default message format when forwarding dropshipping orders to suppliers. Available placeholders: {order_number}, {product}, {qty}, {name}, {phone}, {address}.',
+    bn: 'সাপ্লায়ারকে হোয়াটসঅ্যাপে অর্ডার পাঠানোর ডিফল্ট ফরম্যাট সেট করুন। ব্যবহারযোগ্য কোড: {order_number}, {product}, {qty}, {name}, {phone}, {address}।',
+  },
+  'settings.supplierTemplateLabel': { en: 'Supplier Message Template', bn: 'সাপ্লায়ার মেসেজ টেমপ্লেট' },
+  'settings.supplierTemplateHint': {
+    en: 'Keep variables inside curly braces like {order_number} so they auto-fill per order.',
+    bn: 'অর্ডারের তথ্য অটো বসানোর জন্য {order_number} বা {product}-এর মতো কোডগুলো ঠিক রাখুন।',
+  },
+  'settings.supplierTemplateTip': {
+    en: 'Used when clicking Copy / WhatsApp in Supplier Orders or Order Details to forward parcel dispatch instructions.',
+    bn: 'অর্ডার ডিটেইলস বা সাপ্লায়ার অর্ডার থেকে "সাপ্লায়ারকে পাঠানোর তথ্য কপি" চাপলে এই টেমপ্লেট ব্যবহার হবে।',
+  },
+
+  'activity.emptyDesc': {
+    en: 'Staff actions such as creating products, updating orders, or changing settings are logged here.',
+    bn: 'স্টাফ লগইন, পণ্য যোগ বা অর্ডার পরিবর্তনের প্রতিটি কাজের লগ এখানে স্বয়ংক্রিয়ভাবে জমা হয়।',
+  },
+
+  'backup.tip': {
+    en: 'Download a full JSON backup before clearing demo/test data or making bulk updates so you can restore anytime.',
+    bn: 'বড় কোনো পরিবর্তন বা ডেটা রিসেট করার আগে একটি সম্পূর্ণ JSON ব্যাকআপ নামিয়ে সংরক্ষণ করে রাখা নিরাপদ।',
+  },
 };
+
+

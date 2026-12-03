@@ -238,18 +238,18 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
     return (
       <div className="admin-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-3 dark:border-[#23334F] dark:bg-[#131E33]">
         {isSearching ? (
-          <div className="p-4 text-center text-xs text-[#5B6577] dark:text-slate-400">
+          <div className="p-4 text-center text-xs text-[#475569] dark:text-[#B8C5D8]">
             {at('header.searching')}
           </div>
         ) : searchResults.orders.length === 0 && searchResults.products.length === 0 ? (
-          <div className="p-4 text-center text-xs text-[#5B6577] dark:text-slate-400">
+          <div className="p-4 text-center text-xs text-[#475569] dark:text-[#B8C5D8]">
             {at('header.noSearchMatch', { query: globalSearch })}
           </div>
         ) : (
           <>
             {searchResults.orders.length > 0 && (
               <div>
-                <span className="block px-2 text-[10px] font-bold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
+                <span className="block px-2 text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
                   {at('nav.orders')}
                 </span>
                 <div className="divide-y divide-slate-100 dark:divide-[#1E2E4A]">
@@ -269,7 +269,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                         <p className="font-mono text-xs font-bold text-[#F47125]">
                           {ord.order_number}
                         </p>
-                        <p className="truncate text-[11px] text-[#5B6577] dark:text-slate-400">
+                        <p className="truncate text-[11px] text-[#475569] dark:text-[#B8C5D8]">
                           {ord.customer_name} • {ord.phone}
                         </p>
                       </div>
@@ -284,7 +284,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
 
             {searchResults.products.length > 0 && (
               <div>
-                <span className="block px-2 text-[10px] font-bold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
+                <span className="block px-2 text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
                   {at('nav.products')}
                 </span>
                 <div className="divide-y divide-slate-100 dark:divide-[#1E2E4A]">
@@ -304,7 +304,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                         <p className="truncate text-xs font-semibold text-[#0F1A2C] dark:text-slate-100">
                           {tAdminField(prod, 'name')}
                         </p>
-                        <p className="font-mono text-[11px] text-[#5B6577] dark:text-slate-400">
+                        <p className="font-mono text-[11px] text-[#475569] dark:text-[#B8C5D8]">
                           SKU: {prod.sku} • Stock: {prod.stock}
                         </p>
                       </div>
@@ -338,7 +338,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                 if (globalSearch.trim().length >= 2) setShowSearchDropdown(true);
               }}
               placeholder={at('header.searchPlaceholder')}
-              className="min-h-[44px] w-full rounded-xl border border-[#F47125] bg-slate-50 pl-9 pr-9 text-sm text-[#0F1A2C] placeholder:text-[#5B6577] focus:outline-none dark:bg-[#16233B] dark:text-slate-100 dark:placeholder:text-slate-400"
+              className="min-h-[44px] w-full rounded-xl border border-[#F47125] bg-slate-50 pl-9 pr-9 text-sm text-[#0F1A2C] placeholder:text-[#475569] focus:outline-none dark:bg-[#16233B] dark:text-slate-100 dark:placeholder:text-[#94A3B8]"
             />
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#F47125]" />
             {globalSearch && (
@@ -399,14 +399,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                   if (globalSearch.trim().length >= 2) setShowSearchDropdown(true);
                 }}
                 placeholder={at('header.searchPlaceholder')}
-                className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50 pl-9 pr-11 text-xs text-[#0F1A2C] placeholder:text-[#5B6577] hover:bg-slate-100/80 focus:border-[#F47125] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F47125]/15 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:bg-[#182640] dark:focus:border-[#F47125] dark:focus:bg-[#131E33] transition-colors"
+                className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50 pl-9 pr-11 text-xs text-[#0F1A2C] placeholder:text-[#475569] hover:bg-slate-100/80 focus:border-[#F47125] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F47125]/15 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-100 dark:placeholder:text-[#94A3B8] dark:hover:bg-[#182640] dark:focus:border-[#F47125] dark:focus:bg-[#131E33] transition-colors"
               />
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5B6577] dark:text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#475569] dark:text-[#B8C5D8]" />
 
               {!globalSearch ? (
                 <kbd
                   title={at('header.searchShortcut')}
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex h-5 items-center rounded border border-slate-200 bg-white px-1.5 font-mono text-[10px] font-semibold text-slate-500 dark:border-[#23334F] dark:bg-[#0E1729] dark:text-slate-400"
+                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex h-5 items-center rounded border border-[#CBD5E1] bg-white px-1.5 font-mono text-[10px] font-semibold text-[#475569] dark:border-[#2D4063] dark:bg-[#0E1729] dark:text-[#B8C5D8]"
                 >
                   /
                 </kbd>
@@ -524,13 +524,13 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                     <span className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
                       {at('header.notifications')}
                     </span>
-                    <span className="text-[10px] font-semibold text-[#5B6577] dark:text-slate-400">
+                    <span className="text-[10px] font-semibold text-[#475569] dark:text-[#B8C5D8]">
                       {at('header.actionable', { count: totalAlerts })}
                     </span>
                   </div>
 
                   {totalAlerts === 0 ? (
-                    <div className="flex flex-col items-center gap-1.5 py-4 text-center text-xs text-[#5B6577] dark:text-slate-400">
+                    <div className="flex flex-col items-center gap-1.5 py-4 text-center text-xs text-[#475569] dark:text-[#B8C5D8]">
                       <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                       <span>{at('header.noAlerts')}</span>
                     </div>
@@ -601,7 +601,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                       {displayEmail}
                     </p>
                     {profile?.full_name && userEmail && profile.full_name !== userEmail && (
-                      <p className="truncate text-[11px] text-[#5B6577] dark:text-slate-400 mt-0.5">
+                      <p className="truncate text-[11px] text-[#475569] dark:text-[#B8C5D8] mt-0.5">
                         {profile.full_name}
                       </p>
                     )}

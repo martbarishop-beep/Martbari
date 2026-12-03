@@ -33,6 +33,7 @@ import {
   Pie,
   Cell,
 } from 'recharts';
+import { formatAdminShortDayMonth } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Spinner } from '../../components/ui/Spinner';
@@ -231,10 +232,10 @@ export const AdminDashboardPage: React.FC = () => {
         cancellationRate: cancelRate,
       });
 
-      // 5. Build Sales Trend (by Day)
+      // 5. Build Sales Trend (by Day, day-first e.g. "3 Dec" / "৩ ডিসে")
       const dayMap: Record<string, { sales: number; orders: number }> = {};
       activeOrders.forEach((o) => {
-        const d = new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const d = formatAdminShortDayMonth(o.created_at, adminLang);
         if (!dayMap[d]) dayMap[d] = { sales: 0, orders: 0 };
         dayMap[d].sales += o.total || 0;
         dayMap[d].orders += 1;
@@ -290,7 +291,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   useEffect(() => {
     void fetchDashboardData();
-  }, [timeRange]);
+  }, [timeRange, adminLang]);
 
   const handleQuickRestock = async (productId: string, currentStock: number) => {
     if (!supabase) return;
@@ -373,11 +374,11 @@ export const AdminDashboardPage: React.FC = () => {
   const visibleOrders = recentOrders.slice(0, 4);
   const visibleLowStock = lowStockProducts.slice(0, 3);
 
-  const chartGridColor = isDark ? '#1E2E4A' : '#F1F3F5';
-  const chartTickColor = isDark ? '#94A3B8' : '#64748B';
+  const chartGridColor = isDark ? '#243554' : '#E2E8F0';
+  const chartTickColor = isDark ? '#CBD5E1' : '#334155';
   const chartTooltipStyle = {
     borderRadius: '10px',
-    border: isDark ? '1px solid #23334F' : '1px solid #E2E8F0',
+    border: isDark ? '1px solid #2D4063' : '1px solid #CBD5E1',
     backgroundColor: isDark ? '#0E1729' : '#FFFFFF',
     color: isDark ? '#F1F5F9' : '#0F1A2C',
     fontSize: '11px',
@@ -386,11 +387,16 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      {/* Compact Single-Line Header: Title Left + Range Tabs & Refresh Icon Right */}
+      {/* Compact Header: Title + 1-line Subtitle Left, Range Tabs & Refresh Icon Right */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
-          {at('dashboard.title')}
-        </h1>
+        <div>
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
+            {at('dashboard.title')}
+          </h1>
+          <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">
+            {at('dashboard.subtitle')}
+          </p>
+        </div>
 
         <div className="flex items-center gap-1.5">
           <div className="inline-flex rounded-xl border border-slate-200/90 bg-white p-0.5 dark:border-[#23334F] dark:bg-[#131E33]">
@@ -486,89 +492,93 @@ export const AdminDashboardPage: React.FC = () => {
         {/* 1. Total Revenue */}
         <Link
           to="/admin/reports"
-          className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 hover:border-[#F47125]/40 dark:border-[#23334F] dark:bg-[#131E33] dark:hover:border-slate-600 transition-colors min-w-0"
+          className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-2.5 sm:p-3 hover:border-[#F47125]/50 dark:border-[#2D4063] dark:bg-[#131E33] dark:hover:border-slate-500 transition-colors min-w-0"
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-semibold text-[#5B6577] dark:text-slate-400">
+            <span className="truncate text-[11px] font-bold text-[#475569] dark:text-[#B8C5D8]">
               {at('dashboard.kpi.revenue')}
             </span>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               <DollarSign className="h-3.5 w-3.5" />
             </span>
           </div>
-          <div className="mt-1.5 text-base sm:text-lg font-extrabold text-[#0F1A2C] dark:text-slate-100 tabular-nums truncate">
+          <div className="mt-1.5 text-lg sm:text-xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums truncate">
             {formatAdminPrice(metrics.totalRevenue)}
           </div>
-          <p className="mt-0.5 truncate text-[10px] text-[#5B6577] dark:text-slate-400 tabular-nums">
+          <p className="mt-0.5 truncate text-[11px] text-[#475569] dark:text-[#B8C5D8] tabular-nums">
             {at('dashboard.kpi.avgOrder')} {formatAdminPrice(metrics.averageOrderValue)}
           </p>
         </Link>
 
-        {/* 2. Total Orders */}
+        {/* 2. Total Orders (Urgent Amber Highlight when pending > 0) */}
         <Link
-          to="/admin/orders"
-          className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 hover:border-[#F47125]/40 dark:border-[#23334F] dark:bg-[#131E33] dark:hover:border-slate-600 transition-colors min-w-0"
+          to={metrics.pendingOrders > 0 ? '/admin/orders?status=pending' : '/admin/orders'}
+          className={`flex flex-col justify-between rounded-xl border p-2.5 sm:p-3 transition-colors min-w-0 ${
+            metrics.pendingOrders > 0
+              ? 'border-[#F59E0B] bg-[#FFFBEB]/70 hover:border-[#D97706] dark:border-amber-500/50 dark:bg-amber-950/25'
+              : 'border-[#CBD5E1] bg-white hover:border-[#F47125]/50 dark:border-[#2D4063] dark:bg-[#131E33]'
+          }`}
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-semibold text-[#5B6577] dark:text-slate-400">
+            <span className="truncate text-[11px] font-bold text-[#475569] dark:text-[#B8C5D8]">
               {at('dashboard.kpi.orders')}
             </span>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-sky-500/15 dark:text-sky-300">
               <ShoppingBag className="h-3.5 w-3.5" />
             </span>
           </div>
-          <div className="mt-1.5 text-base sm:text-lg font-extrabold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
+          <div className="mt-1.5 text-lg sm:text-xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">
             {metrics.totalOrders.toLocaleString()}
           </div>
-          <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-medium text-amber-600 dark:text-amber-400">
+          <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-bold text-[#B45309] dark:text-amber-300">
             <Clock className="h-3 w-3 shrink-0" />
             <span className="truncate">{at('dashboard.kpi.pendingConfirm', { count: metrics.pendingOrders })}</span>
           </p>
         </Link>
 
         {/* 3. Realized Net Profit */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 dark:border-[#23334F] dark:bg-[#131E33] min-w-0">
+        <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-2.5 sm:p-3 dark:border-[#2D4063] dark:bg-[#131E33] min-w-0">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-semibold text-[#5B6577] dark:text-slate-400">
+            <span className="truncate text-[11px] font-bold text-[#475569] dark:text-[#B8C5D8]">
               {at('dashboard.kpi.profit')}
             </span>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#F47125] dark:bg-[#F47125]/15 dark:text-[#FF8A47]">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#C2410C] dark:bg-[#F47125]/15 dark:text-[#FF9458]">
               <TrendingUp className="h-3.5 w-3.5" />
             </span>
           </div>
-          <div className="mt-1.5 text-base sm:text-lg font-extrabold text-[#F47125] dark:text-[#FF8A47] tabular-nums truncate">
+          <div className="mt-1.5 text-lg sm:text-xl font-black text-[#C2410C] dark:text-[#FF9458] tabular-nums truncate">
             {formatAdminPrice(metrics.totalProfit)}
           </div>
-          <p className="mt-0.5 truncate text-[10px] text-[#5B6577] dark:text-slate-400" title={at('dashboard.kpi.profitNote')}>
+          <p className="mt-0.5 truncate text-[11px] text-[#475569] dark:text-[#B8C5D8]" title={at('dashboard.kpi.profitNote')}>
             {at('dashboard.kpi.profitNote')}
           </p>
         </div>
 
         {/* 4. Customers & Return Rate */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 dark:border-[#23334F] dark:bg-[#131E33] min-w-0">
+        <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-2.5 sm:p-3 dark:border-[#2D4063] dark:bg-[#131E33] min-w-0">
           <div className="flex items-center justify-between gap-1.5">
-            <span className="truncate text-[11px] font-semibold text-[#5B6577] dark:text-slate-400">
+            <span className="truncate text-[11px] font-bold text-[#475569] dark:text-[#B8C5D8]">
               {at('dashboard.kpi.customers')}
             </span>
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-purple-600 dark:bg-violet-500/15 dark:text-violet-400">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-purple-700 dark:bg-violet-500/15 dark:text-violet-300">
               <Users className="h-3.5 w-3.5" />
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline justify-between gap-1.5">
-            <span className="text-base sm:text-lg font-extrabold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
+            <span className="text-lg sm:text-xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">
               {metrics.newCustomers}
             </span>
             <span
-              className={`truncate text-[10px] font-semibold tabular-nums ${
+              className={`truncate text-[11px] font-bold tabular-nums ${
                 metrics.cancellationRate > 15
-                  ? 'text-red-600 dark:text-rose-400'
-                  : 'text-[#5B6577] dark:text-slate-400'
+                  ? 'text-[#B91C1C] dark:text-rose-300'
+                  : 'text-[#475569] dark:text-[#B8C5D8]'
               }`}
             >
               {at('dashboard.kpi.cancelRate', { rate: metrics.cancellationRate })}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[10px] text-[#5B6577] dark:text-slate-400">
+          <p className="mt-0.5 truncate text-[11px] text-[#475569] dark:text-[#B8C5D8]">
             {at('dashboard.kpi.newCustomersNote')}
           </p>
         </div>
@@ -865,11 +875,17 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Low Stock Alert (Max 3 items) */}
-        <div className="rounded-xl border border-slate-200/90 bg-white p-3 sm:p-3.5 dark:border-[#23334F] dark:bg-[#131E33] flex flex-col">
+        {/* Low Stock Alert (Max 3 items, amber/red urgency tint when low items exist) */}
+        <div
+          className={`rounded-xl border p-3 sm:p-3.5 flex flex-col ${
+            visibleLowStock.length > 0
+              ? 'border-[#F59E0B] bg-[#FFFBEB]/60 dark:border-amber-500/45 dark:bg-amber-950/20'
+              : 'border-[#CBD5E1] bg-white dark:border-[#2D4063] dark:bg-[#131E33]'
+          }`}
+        >
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <AlertTriangle className="h-3.5 w-3.5 text-[#D97706] dark:text-amber-400 shrink-0" />
               <h2 className="truncate text-sm font-bold text-[#0F1A2C] dark:text-slate-100">
                 {at('dashboard.lowStock')}
               </h2>

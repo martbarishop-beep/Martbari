@@ -10,6 +10,9 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { AdminDateTimePreview } from '../../components/admin/AdminDateInput';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { Coupon, CouponType } from '../../types/database';
 
 export const AdminCouponsPage: React.FC = () => {
@@ -161,7 +164,7 @@ export const AdminCouponsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('coupons.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('coupons.subtitle')}
           </p>
         </div>
@@ -176,17 +179,26 @@ export const AdminCouponsPage: React.FC = () => {
         </Button>
       </div>
 
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : coupons.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('coupons.noneFound')}</div>
+          <AdminEmptyState
+            icon={<Tag className="h-6 w-6 text-[#F47125]" />}
+            title={at('coupons.noneFound')}
+            description={at('coupons.emptyDesc')}
+            action={{
+              label: at('coupons.add'),
+              onClick: () => openModal(),
+              icon: <Plus className="h-4 w-4" />,
+            }}
+          />
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('coupons.col.code')}</th>
                   <th className="py-3 px-4 font-semibold">{at('coupons.col.discount')}</th>
@@ -275,64 +287,75 @@ export const AdminCouponsPage: React.FC = () => {
               </button>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('coupons.col.code')} *</label>
+            <AdminFieldWrapper
+              label={at('coupons.col.code')}
+              required
+              hint={at('coupons.codeHint')}
+            >
               <Input
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="e.g. MART10, EID2024"
+                placeholder="e.g. EID10, WELCOME50"
                 required
                 className="font-mono text-xs font-bold uppercase"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('coupons.col.discount')}</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('coupons.typeLabel')}
+                required
+                hint={at('coupons.typeHint')}
+              >
                 <select
                   value={type}
                   onChange={(e) => setType(e.target.value as CouponType)}
-                  className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
-                  <option value="percent">%</option>
-                  <option value="fixed">৳</option>
+                  <option value="percent">% ({at('coupons.col.discount')})</option>
+                  <option value="fixed">৳ ({at('coupons.col.discount')})</option>
                 </select>
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('coupons.col.discount')} *
-                </label>
+              <AdminFieldWrapper
+                label={at('coupons.valueLabel')}
+                required
+                hint={at('coupons.valueHint')}
+              >
                 <Input
                   type="number"
                   min="1"
                   value={value}
                   onChange={(e) => setValue(Number(e.target.value))}
+                  placeholder={type === 'percent' ? '10' : '100'}
                   required
                   className="text-xs font-bold"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('coupons.col.minOrder')} (৳)
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={`${at('coupons.col.minOrder')} (৳)`}
+                hint={at('coupons.minOrderHint')}
+              >
                 <Input
                   type="number"
                   min="0"
                   value={minOrderAmount}
                   onChange={(e) => setMinOrderAmount(Number(e.target.value))}
+                  placeholder="500"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('coupons.col.maxCap')} (৳) <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
-                </label>
+              <AdminFieldWrapper
+                label={`${at('coupons.col.maxCap')} (৳)`}
+                optional
+                hint={at('coupons.maxCapHint')}
+                tip={at('coupons.maxCapTip')}
+              >
                 <Input
                   type="number"
                   min="0"
@@ -340,41 +363,44 @@ export const AdminCouponsPage: React.FC = () => {
                   onChange={(e) =>
                     setMaxDiscount(e.target.value ? Number(e.target.value) : null)
                   }
-                  placeholder="%"
+                  placeholder="200"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('coupons.col.used')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('coupons.usageLimitLabel')}
+                optional
+                hint={at('coupons.usageLimitHint')}
+              >
                 <Input
                   type="number"
                   min="1"
                   value={usageLimit ?? ''}
                   onChange={(e) => setUsageLimit(e.target.value ? Number(e.target.value) : null)}
-                  placeholder="∞"
+                  placeholder="100"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('coupons.col.validity')} <span className="text-[#5B6577] dark:text-slate-400">({at('common.optional')})</span>
-                </label>
+              <AdminFieldWrapper
+                label={at('coupons.expiryLabel')}
+                optional
+                hint={at('coupons.expiryHint')}
+              >
                 <Input
                   type="datetime-local"
                   value={endsAt}
                   onChange={(e) => setEndsAt(e.target.value)}
                   className="text-xs"
                 />
-              </div>
+                <AdminDateTimePreview value={endsAt} />
+              </AdminFieldWrapper>
             </div>
 
-            <div className="flex items-center pt-2">
+            <div className="pt-1">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                 <input
                   type="checkbox"
@@ -384,9 +410,12 @@ export const AdminCouponsPage: React.FC = () => {
                 />
                 <span>{at('common.active')}</span>
               </label>
+              <p className="mt-1 pl-5 text-[11px] text-[#475569] dark:text-[#B8C5D8]">
+                {at('coupons.activeHint')}
+              </p>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#CBD5E1] dark:border-[#2D4063]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
                 {at('common.cancel')}
               </Button>

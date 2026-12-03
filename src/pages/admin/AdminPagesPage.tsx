@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { SimpleRichTextEditor } from '../../components/admin/SimpleRichTextEditor';
 import { BilingualField } from '../../components/admin/BilingualField';
+import { AdminFieldLabel } from '../../components/admin/AdminFieldHint';
 import { PageContent } from '../../types/database';
 
 const DEFAULT_PAGES = [
@@ -119,7 +120,7 @@ export const AdminPagesPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('pages.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('pages.subtitle')}
           </p>
         </div>
@@ -135,7 +136,7 @@ export const AdminPagesPage: React.FC = () => {
       </div>
 
       {/* Page Tabs */}
-      <div className="flex gap-2 overflow-x-auto admin-scrollbar border-b border-[#E1E4EA] dark:border-[#23334F] pb-2">
+      <div className="flex gap-2 overflow-x-auto admin-scrollbar border-b border-[#CBD5E1] dark:border-[#2D4063] pb-2">
         {DEFAULT_PAGES.map((page) => (
           <button
             key={page.slug}
@@ -143,7 +144,7 @@ export const AdminPagesPage: React.FC = () => {
             className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeSlug === page.slug
                 ? 'bg-[#17263E] dark:bg-[#F47125] text-white shadow-xs'
-                : 'text-[#5B6577] dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100'
+                : 'text-[#475569] dark:text-[#B8C5D8] hover:bg-gray-100 dark:hover:bg-[#182640] hover:text-[#0F1A2C] dark:hover:text-slate-100'
             }`}
           >
             {at(page.labelKey)}
@@ -157,10 +158,11 @@ export const AdminPagesPage: React.FC = () => {
         </div>
       ) : (
         <form onSubmit={handleSave} className="space-y-6">
-          <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-4">
+          <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-6 shadow-xs space-y-5">
             <BilingualField
               label={at('pages.pageTitle')}
               required
+              helperText={at('pages.titleHint')}
               valueBn={titleBn}
               valueEn={titleEn}
               onChangeBn={setTitleBn}
@@ -170,29 +172,34 @@ export const AdminPagesPage: React.FC = () => {
             />
 
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2 flex-wrap">
-                <label className="text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">{at('pages.pageBody')}</label>
-                <div className="inline-flex rounded-lg border border-[#E1E4EA] dark:border-[#23334F] p-0.5 bg-gray-50 dark:bg-[#0E1729] text-[11px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setContentLangTab('bn')}
-                    className={`rounded px-3 py-1 transition-colors cursor-pointer ${
-                      contentLangTab === 'bn' ? 'bg-[#17263E] dark:bg-[#F47125] text-white' : 'text-[#5B6577] dark:text-slate-400'
-                    }`}
-                  >
-                    Bangla (বাংলা)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setContentLangTab('en')}
-                    className={`rounded px-3 py-1 transition-colors cursor-pointer ${
-                      contentLangTab === 'en' ? 'bg-[#17263E] dark:bg-[#F47125] text-white' : 'text-[#5B6577] dark:text-slate-400'
-                    }`}
-                  >
-                    English
-                  </button>
-                </div>
-              </div>
+              <AdminFieldLabel
+                label={at('pages.pageBody')}
+                required
+                hint={at('pages.bodyHint')}
+                tip={at('pages.bodyTip')}
+                rightSlot={
+                  <div className="inline-flex rounded-lg border border-[#CBD5E1] dark:border-[#2D4063] p-0.5 bg-[#F1F5F9] dark:bg-[#0E1729] text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setContentLangTab('bn')}
+                      className={`rounded px-3 py-1 transition-colors cursor-pointer ${
+                        contentLangTab === 'bn' ? 'bg-[#C2410C] dark:bg-[#F47125] text-white' : 'text-[#334155] dark:text-[#B8C5D8]'
+                      }`}
+                    >
+                      বাংলা (BN)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setContentLangTab('en')}
+                      className={`rounded px-3 py-1 transition-colors cursor-pointer ${
+                        contentLangTab === 'en' ? 'bg-[#C2410C] dark:bg-[#F47125] text-white' : 'text-[#334155] dark:text-[#B8C5D8]'
+                      }`}
+                    >
+                      English (EN)
+                    </button>
+                  </div>
+                }
+              />
 
               {contentLangTab === 'bn' ? (
                 <SimpleRichTextEditor

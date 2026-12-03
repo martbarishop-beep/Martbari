@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   Ban,
   Calculator,
+  Check,
+  Compass,
   Copy,
   Edit2,
   ExternalLink,
@@ -573,6 +575,16 @@ Please confirm & share tracking code once dispatched.`;
     }
   };
 
+  const copyCustomerPhone = async () => {
+    if (!order?.phone) return;
+    await navigator.clipboard.writeText(order.phone);
+    showToast({
+      type: 'success',
+      title: at('orderDetail.phoneCopiedToast'),
+      description: order.phone,
+    });
+  };
+
   const copyCustomerConfirmationMsg = async () => {
     if (!order) return;
     const msg = `আসসালামু আলাইকুম ${order.customer_name}, মার্টবাড়ি (MartBari) থেকে আপনার #${order.order_number} অর্ডারটি সফলভাবে কনফার্ম করা হয়েছে। মোট বিল: ৳${order.total}। দ্রুত ডেলিভারির জন্য আমাদের সাথেই থাকুন।`;
@@ -625,6 +637,50 @@ Please confirm & share tracking code once dispatched.`;
 
   const customerInvoiceData = buildInvoiceFromAdminOrder(order, items);
 
+  const lifecycleSteps = [
+    { key: 'pending', label: at('orderDetail.trackerStepPending') },
+    { key: 'confirmed', label: at('orderDetail.trackerStepConfirmed') },
+    { key: 'placed_with_supplier', label: at('orderDetail.trackerStepSupplier') },
+    { key: 'shipped', label: at('orderDetail.trackerStepShipped') },
+    { key: 'delivered', label: at('orderDetail.trackerStepDelivered') },
+    { key: 'courier_paid', label: at('orderDetail.trackerStepCourierPaid') },
+    { key: 'supplier_paid', label: at('orderDetail.trackerStepSupplierPaid') },
+  ] as const;
+
+  const normalizedTrackerStatus =
+    order.status === 'ordered_from_supplier' ? 'placed_with_supplier' : order.status;
+  const activeStepIndex = lifecycleSteps.findIndex((s) => s.key === normalizedTrackerStatus);
+
+  const getNextActionText = (status: OrderStatus): string => {
+    switch (status) {
+      case 'pending':
+        return at('orderDetail.actionPending');
+      case 'confirmed':
+        return at('orderDetail.actionConfirmed');
+      case 'placed_with_supplier':
+      case 'ordered_from_supplier':
+        return at('orderDetail.actionPlacedSupplier');
+      case 'shipped':
+        return at('orderDetail.actionShipped');
+      case 'delivered':
+        return at('orderDetail.actionDelivered');
+      case 'courier_paid':
+        return at('orderDetail.actionCourierPaid');
+      case 'supplier_paid':
+        return at('orderDetail.actionSupplierPaid');
+      case 'returned':
+        return at('orderDetail.actionReturned');
+      case 'cancelled':
+      case 'rejected':
+        return at('orderDetail.actionCancelled');
+      default:
+        return at('orderDetail.actionPending');
+    }
+  };
+
+  const isTerminalState =
+    order.status === 'cancelled' || order.status === 'rejected' || order.status === 'returned';
+
   return (
     <>
       <div className="space-y-6 pb-16 print:hidden">
@@ -633,7 +689,7 @@ Please confirm & share tracking code once dispatched.`;
         <div className="flex items-center gap-3">
           <Link
             to="/admin/orders"
-            className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] text-[#5B6577] dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-[#182640] transition-colors shrink-0"
+            className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] text-[#475569] dark:text-[#B8C5D8] hover:bg-[#F1F5F9] dark:hover:bg-[#1A2844] transition-colors shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -645,35 +701,45 @@ Please confirm & share tracking code once dispatched.`;
               <StatusBadge type="order" status={order.status} />
               <StatusBadge type="payment" status={order.payment_status} />
               {isVoided && (
-                <span className="rounded bg-rose-100 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                <span className="rounded bg-rose-100 dark:bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-800 dark:text-rose-200">
                   {at('common.voidedBadge')} ({at('common.readOnly')})
                 </span>
               )}
               {order.is_test && (
-                <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                <span className="rounded bg-amber-100 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:text-amber-200">
                   {at('orders.testBadge')}
                 </span>
               )}
               {order.source === 'ai_chat' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-500/30 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:text-purple-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 dark:bg-purple-500/20 border border-purple-200 dark:border-purple-500/30 px-2 py-0.5 text-[10px] font-bold text-purple-800 dark:text-purple-200">
                   AI Chat
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400">
+            <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">
               {at('orderDetail.placedOn', { date: formatAdminDate(order.created_at, true) })} •{' '}
               {at('orderDetail.source')}:{' '}
-              <span className="font-semibold uppercase">{order.source}</span>
+              <span className="font-semibold uppercase text-[#0F1A2C] dark:text-slate-100">{order.source}</span>
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => void copySupplierOrderMessage(null)}
+            className="gap-1.5 min-h-[44px] sm:min-h-[38px]"
+          >
+            <Copy className="h-4 w-4" />
+            {at('orderDetail.copyForSupplierBtn')}
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             onClick={() => setShowInvoiceModal(true)}
-            className="gap-1.5 min-h-[40px] sm:min-h-0"
+            className="gap-1.5 min-h-[44px] sm:min-h-[38px]"
           >
             <Printer className="h-4 w-4" />
             {at('orderDetail.printInvoice')}
@@ -682,9 +748,9 @@ Please confirm & share tracking code once dispatched.`;
       </div>
 
       {isVoided && (
-        <div className="rounded-2xl border border-rose-200 dark:border-rose-500/35 bg-rose-50/90 dark:bg-rose-950/30 p-4 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+        <div className="rounded-2xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/35 p-4 text-xs text-rose-900 dark:text-rose-200 space-y-1">
           <div className="font-bold text-sm flex items-center gap-2">
-            <Ban className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <Ban className="h-4 w-4 shrink-0 text-rose-700 dark:text-rose-300" />
             <span>{at('orderDetail.voidedBannerTitle')}</span>
           </div>
           <p>{at('orderDetail.voidedBannerDesc')}</p>
@@ -696,13 +762,224 @@ Please confirm & share tracking code once dispatched.`;
         </div>
       )}
 
-      {/* 7-Step Lifecycle Transition Action Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+      {/* Horizontal Order Lifecycle Step Tracker */}
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
+            {at('orderDetail.trackerTitle')}
+          </span>
+          {isTerminalState && (
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-900 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
+              {order.status === 'cancelled'
+                ? at('orderDetail.trackerTerminalCancelled')
+                : order.status === 'rejected'
+                ? at('orderDetail.trackerTerminalRejected')
+                : at('orderDetail.trackerTerminalReturned')}
+            </span>
+          )}
+        </div>
+
+        <div className="admin-scrollbar overflow-x-auto pb-1">
+          <ol className="flex min-w-[680px] items-center justify-between gap-2">
+            {lifecycleSteps.map((step, idx) => {
+              const isCompleted = !isTerminalState && activeStepIndex > idx;
+              const isCurrent = !isTerminalState && activeStepIndex === idx;
+              return (
+                <li
+                  key={step.key}
+                  className="flex flex-1 items-center gap-2 min-w-0"
+                >
+                  <div
+                    className={`flex flex-1 items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors ${
+                      isCurrent
+                        ? 'border-[#C2410C] bg-[#FFF4EC] text-[#9A3412] dark:border-[#F47125] dark:bg-[#F47125]/20 dark:text-orange-100 shadow-xs'
+                        : isCompleted
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200'
+                        : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569] dark:border-[#2D4063] dark:bg-[#0E1729] dark:text-[#B8C5D8]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${
+                        isCurrent
+                          ? 'bg-[#C2410C] text-white dark:bg-[#F47125]'
+                          : isCompleted
+                          ? 'bg-emerald-700 text-white dark:bg-emerald-600'
+                          : 'bg-[#E2E8F0] text-[#334155] dark:bg-[#1A2844] dark:text-[#B8C5D8]'
+                      }`}
+                    >
+                      {isCompleted ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                    </span>
+                    <span className="truncate text-[11px] font-bold leading-tight">
+                      {step.label}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        {/* Highlighted "What To Do Now" Guidance Box */}
+        <div
+          className={`rounded-xl border p-4 ${
+            isTerminalState
+              ? 'border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-950/30'
+              : 'border-[#F47125]/45 bg-[#FFF8F3] dark:border-[#F47125]/45 dark:bg-[#192338]'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div
+                className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                  isTerminalState
+                    ? 'bg-rose-200/70 text-rose-900 dark:bg-rose-500/25 dark:text-rose-200'
+                    : 'bg-[#F47125]/15 text-[#C2410C] dark:bg-[#F47125]/25 dark:text-[#FF9458]'
+                }`}
+              >
+                <Compass className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
+                  {at('orderDetail.nextActionTitle')}
+                </p>
+                <p className="mt-0.5 text-sm font-semibold leading-snug text-[#0F1A2C] dark:text-slate-100">
+                  {getNextActionText(order.status)}
+                </p>
+              </div>
+            </div>
+
+            {order.status === 'confirmed' && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void copySupplierOrderMessage(null)}
+                leftIcon={<Copy className="h-3.5 w-3.5" />}
+                className="shrink-0"
+              >
+                {at('orderDetail.copyForSupplierBtn')}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* High-Contrast Customer & Financial Key Info Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#23334F] pb-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
+              {at('orderDetail.highlightCustomerTitle')}
+            </h2>
+            <span className="rounded-md bg-[#F1F5F9] dark:bg-[#1A2844] px-2 py-0.5 text-[11px] font-bold text-[#0F1A2C] dark:text-slate-100 uppercase">
+              {order.payment_method}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <p className="text-base font-extrabold text-[#0F1A2C] dark:text-white">
+                {order.customer_name}
+              </p>
+              <a
+                href={`tel:${order.phone}`}
+                className="inline-flex items-center gap-1.5 text-base font-mono font-bold text-[#C2410C] dark:text-[#FF9458] hover:underline"
+              >
+                <Phone className="h-4 w-4 shrink-0" />
+                <span>{order.phone}</span>
+              </a>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`tel:${order.phone}`}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] px-3 py-1.5 text-xs font-bold text-[#0F1A2C] dark:text-slate-100 hover:bg-[#F1F5F9] dark:hover:bg-[#1A2844]"
+              >
+                <Phone className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+                {at('orderDetail.callCustomer')}
+              </a>
+              <button
+                type="button"
+                onClick={() => void copyCustomerPhone()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-1.5 text-xs font-bold text-[#0F1A2C] dark:text-slate-100 hover:bg-[#F1F5F9] dark:hover:bg-[#1A2844] cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5 text-[#475569] dark:text-[#B8C5D8]" />
+                {at('orderDetail.copyPhoneBtn')}
+              </button>
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] border border-[#E2E8F0] dark:border-[#23334F] p-3 text-sm text-[#0F1A2C] dark:text-slate-100">
+            <p className="font-medium leading-snug">{order.address}</p>
+            <p className="mt-1 text-xs font-bold text-[#C2410C] dark:text-[#FF9458]">
+              {at('orderDetail.districtLabel')} {order.district}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#23334F] pb-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
+              {at('orderDetail.highlightFinanceTitle')}
+            </h2>
+            <span className="text-xs font-bold text-[#475569] dark:text-[#B8C5D8] tabular-nums">
+              {at('orderDetail.orderedItems', { count: items.length })}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] border border-[#E2E8F0] dark:border-[#23334F] p-3">
+              <span className="block text-[11px] font-semibold text-[#475569] dark:text-[#B8C5D8]">
+                {at('orderDetail.totalAmount').replace(':', '')}
+              </span>
+              <span className="mt-1 block text-lg font-black text-[#0F1A2C] dark:text-white tabular-nums">
+                {formatAdminPrice(order.total)}
+              </span>
+            </div>
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] border border-[#E2E8F0] dark:border-[#23334F] p-3">
+              <span className="block text-[11px] font-semibold text-[#475569] dark:text-[#B8C5D8]">
+                {at('orderDetail.supplierPurchaseCost').replace(/\s*\(৳\)$/, '')}
+              </span>
+              <span className="mt-1 block text-lg font-black text-rose-700 dark:text-rose-300 tabular-nums">
+                {formatAdminPrice(supplierCost)}
+              </span>
+            </div>
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/35 p-3">
+              <span className="block text-[11px] font-semibold text-emerald-900 dark:text-emerald-200">
+                {at('orderDetail.netProfit').replace(':', '')}
+              </span>
+              <span
+                className={`mt-1 block text-lg font-black tabular-nums ${
+                  netOrderProfit >= 0
+                    ? 'text-emerald-800 dark:text-emerald-200'
+                    : 'text-rose-800 dark:text-rose-200'
+                }`}
+              >
+                {formatAdminPrice(netOrderProfit)}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span className="text-xs font-semibold text-[#334155] dark:text-[#B8C5D8]">
+              {at('orderDetail.codToCollect')}:{' '}
+              <strong className="text-sm text-[#0F1A2C] dark:text-white tabular-nums">
+                {formatAdminPrice(Number(codAmount || 0))}
+              </strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => void copySupplierOrderMessage(null)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#17263E] dark:bg-[#F47125] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1F3252] dark:hover:bg-[#D95F18] cursor-pointer transition-colors"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              {at('orderDetail.copyForSupplierBtn')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 7-Step Lifecycle Transition Action Bar */}
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#334155] dark:text-[#B8C5D8]">
             {at('orderDetail.updateStatusTitle')}
           </span>
-          <span className="text-xs text-[#5B6577] dark:text-slate-400">
+          <span className="text-xs text-[#475569] dark:text-[#B8C5D8]">
             {at('orderDetail.current')}{' '}
             <strong className="text-[#0F1A2C] dark:text-slate-100">{at(`status.${order.status}`)}</strong>
           </span>
@@ -711,15 +988,15 @@ Please confirm & share tracking code once dispatched.`;
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { status: 'confirmed', label: at('orderDetail.step1'), color: 'bg-blue-600 hover:bg-blue-700' },
-              { status: 'placed_with_supplier', label: at('orderDetail.step2New'), color: 'bg-purple-600 hover:bg-purple-700' },
-              { status: 'shipped', label: at('orderDetail.step3'), color: 'bg-indigo-600 hover:bg-indigo-700' },
-              { status: 'delivered', label: at('orderDetail.step4'), color: 'bg-emerald-600 hover:bg-emerald-700' },
-              { status: 'courier_paid', label: at('orderDetail.step5'), color: 'bg-teal-600 hover:bg-teal-700' },
-              { status: 'supplier_paid', label: at('orderDetail.step6'), color: 'bg-cyan-700 hover:bg-cyan-800' },
-              { status: 'rejected', label: at('status.rejected'), color: 'bg-rose-600 hover:bg-rose-700' },
-              { status: 'cancelled', label: at('orderDetail.cancelOrder'), color: 'bg-red-600 hover:bg-red-700' },
-              { status: 'returned', label: at('orderDetail.returnOrder'), color: 'bg-gray-600 hover:bg-gray-700' },
+              { status: 'confirmed', label: at('orderDetail.step1'), color: 'bg-blue-700 hover:bg-blue-800' },
+              { status: 'placed_with_supplier', label: at('orderDetail.step2New'), color: 'bg-purple-700 hover:bg-purple-800' },
+              { status: 'shipped', label: at('orderDetail.step3'), color: 'bg-indigo-700 hover:bg-indigo-800' },
+              { status: 'delivered', label: at('orderDetail.step4'), color: 'bg-emerald-700 hover:bg-emerald-800' },
+              { status: 'courier_paid', label: at('orderDetail.step5'), color: 'bg-teal-700 hover:bg-teal-800' },
+              { status: 'supplier_paid', label: at('orderDetail.step6'), color: 'bg-cyan-800 hover:bg-cyan-900' },
+              { status: 'rejected', label: at('status.rejected'), color: 'bg-rose-700 hover:bg-rose-800' },
+              { status: 'cancelled', label: at('orderDetail.cancelOrder'), color: 'bg-red-700 hover:bg-red-800' },
+              { status: 'returned', label: at('orderDetail.returnOrder'), color: 'bg-slate-700 hover:bg-slate-800' },
             ] as const
           ).map((btn) => (
             <button
@@ -741,7 +1018,7 @@ Please confirm & share tracking code once dispatched.`;
             placeholder={at('orderDetail.auditPlaceholder')}
             value={statusNote}
             onChange={(e) => setStatusNote(e.target.value)}
-            className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 py-1.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none disabled:opacity-50"
+            className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 py-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none disabled:opacity-50"
           />
         </div>
       </div>

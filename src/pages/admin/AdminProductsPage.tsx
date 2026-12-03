@@ -13,7 +13,7 @@ import {
   Check,
   X,
   ExternalLink,
-  AlertCircle,
+  Package,
   FileSpreadsheet,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -24,12 +24,13 @@ import { isNonNegativeNumber } from '../../lib/validation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { clearHomeCache } from '../HomePage';
-import { Product, Category, Brand, Supplier, ProductImage } from '../../types/database';
+import { Product, Category, Brand, Supplier } from '../../types/database';
 
 export const AdminProductsPage: React.FC = () => {
   const { user } = useAdminAuth();
@@ -645,7 +646,7 @@ export const AdminProductsPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('products.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('products.subtitle')}
           </p>
         </div>
@@ -683,11 +684,11 @@ export const AdminProductsPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {/* Search box */}
           <div className="lg:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-[#B8C5D8]" />
             <Input
               type="text"
               placeholder={at('products.searchPlaceholder')}
@@ -839,48 +840,40 @@ export const AdminProductsPage: React.FC = () => {
       )}
 
       {/* Products Data Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-sm text-[#5B6577] dark:text-slate-400 px-4">
-            <AlertCircle className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-            <p className="font-semibold text-[#0F1A2C] dark:text-slate-100">{at('products.noneFound')}</p>
-            <p className="text-xs text-[#5B6577] dark:text-slate-400 mt-1 max-w-sm">
-              {at('products.noneFoundSub')}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {(searchQuery || categoryFilter || brandFilter || stockFilter !== 'all' || statusFilter !== 'all') && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setCategoryFilter('');
-                    setBrandFilter('');
-                    setStockFilter('all');
-                    setStatusFilter('all');
-                  }}
-                >
-                  {at('products.clearFilters')}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                onClick={() => navigate('/admin/products/new')}
-                className="gap-1.5 bg-[#F47125] text-white hover:bg-[#e05e13]"
-              >
-                <Plus className="h-4 w-4" />
-                {at('products.addProduct')}
-              </Button>
-            </div>
-          </div>
+          <AdminEmptyState
+            icon={<Package className="h-6 w-6 text-[#F47125]" />}
+            title={at('products.noneFound')}
+            description={at('products.emptyDesc')}
+            action={{
+              label: at('products.addProduct'),
+              onClick: () => navigate('/admin/products/new'),
+              icon: <Plus className="h-4 w-4" />,
+            }}
+            secondaryAction={
+              searchQuery || categoryFilter || brandFilter || stockFilter !== 'all' || statusFilter !== 'all'
+                ? {
+                    label: at('products.clearFilters'),
+                    onClick: () => {
+                      setSearchQuery('');
+                      setCategoryFilter('');
+                      setBrandFilter('');
+                      setStockFilter('all');
+                      setStatusFilter('all');
+                    },
+                  }
+                : undefined
+            }
+          />
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="py-3 px-3 w-8">
                     <input

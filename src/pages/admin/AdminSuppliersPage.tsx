@@ -20,6 +20,8 @@ import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { Supplier } from '../../types/database';
 
@@ -200,18 +202,18 @@ export const AdminSuppliersPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('suppliers.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('suppliers.subtitle')}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={showArchived}
               onChange={(e) => setShowArchived(e.target.checked)}
-              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
             />
             <span>{at('common.showArchived')}</span>
           </label>
@@ -232,8 +234,22 @@ export const AdminSuppliersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : visibleSuppliers.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('suppliers.noneFound')}
+          <div className="col-span-full">
+            <AdminEmptyState
+              icon={<Truck className="h-6 w-6" />}
+              title={at('suppliers.noneFound')}
+              description={at('suppliers.emptyDesc')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => openModal()}
+                  className="gap-1.5 bg-[#F47125] text-white hover:bg-[#D95F18]"
+                >
+                  <Plus className="h-4 w-4" />
+                  {at('suppliers.add')}
+                </Button>
+              }
+            />
           </div>
         ) : (
           visibleSuppliers.map((s) => {
@@ -367,91 +383,106 @@ export const AdminSuppliersPage: React.FC = () => {
               </button>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                {at('suppliers.nameLabel')}
-              </label>
+            <AdminFieldWrapper
+              label={at('suppliers.nameOnlyLabel')}
+              required
+              hint={at('suppliers.nameHint')}
+            >
               <Input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Dhaka Gadget Wholesale"
+                placeholder="e.g. Dhaka Tech Wholesale"
                 required
                 className="text-xs font-bold"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('suppliers.phone')}</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('suppliers.phone')}
+                optional
+                hint={at('suppliers.phoneHint')}
+              >
                 <Input
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="01XXXXXXXXX"
+                  placeholder="01712345678"
                   className="font-mono text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">WhatsApp</label>
+              <AdminFieldWrapper
+                label="WhatsApp"
+                optional
+                hint={at('suppliers.whatsappHint')}
+              >
                 <Input
                   type="text"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="01XXXXXXXXX"
+                  placeholder="01712345678"
                   className="font-mono text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('suppliers.email')}</label>
+            <AdminFieldWrapper
+              label={at('suppliers.email')}
+              optional
+              hint={at('suppliers.emailHint')}
+            >
               <Input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="supplier@gmail.com"
+                placeholder="orders@dhakatech.com"
                 className="text-xs"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                {at('suppliers.website')}
-              </label>
+            <AdminFieldWrapper
+              label={at('suppliers.website')}
+              optional
+              hint={at('suppliers.websiteHint')}
+            >
               <Input
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://..."
+                placeholder="https://facebook.com/dhakatech"
                 className="text-xs"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('suppliers.address')}</label>
+            <AdminFieldWrapper
+              label={at('suppliers.address')}
+              optional
+              hint={at('suppliers.addressHint')}
+            >
               <Input
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. Stadium Market, Dhaka"
+                placeholder="Shop 12, Stadium Market, Dhaka"
                 className="text-xs"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                {at('suppliers.notes')}
-              </label>
+            <AdminFieldWrapper
+              label={at('suppliers.notes')}
+              optional
+              hint={at('suppliers.notesHint')}
+            >
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Payment terms, delivery cutoff time..."
-                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+                placeholder="bKash 01712..., daily dispatch cutoff 4 PM"
+                className="w-full rounded-[10px] border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
               />
-            </div>
+            </AdminFieldWrapper>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>

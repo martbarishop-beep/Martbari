@@ -18,6 +18,7 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { Customer } from '../../types/database';
 
 export const AdminCustomersPage: React.FC = () => {
@@ -103,7 +104,7 @@ export const AdminCustomersPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('customers.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
             {at('customers.subtitle')}
           </p>
         </div>
@@ -121,22 +122,22 @@ export const AdminCustomersPage: React.FC = () => {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
             {at('customers.total')}
           </span>
           <div className="mt-2 text-2xl font-black text-[#0F1A2C] dark:text-slate-100 tabular-nums">{totalCustomers}</div>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
             {at('customers.repeat')}
           </span>
           <div className="mt-2 text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">{repeatCustomers}</div>
         </div>
 
-        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#5B6577] dark:text-slate-400">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-5 shadow-xs">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-[#B8C5D8]">
             {at('customers.blocked')}
           </span>
           <div className="mt-2 text-2xl font-black text-red-600 dark:text-rose-400 tabular-nums">{blockedCount}</div>
@@ -144,10 +145,10 @@ export const AdminCustomersPage: React.FC = () => {
       </div>
 
       {/* Search and Filters */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-[#B8C5D8]" />
             <Input
               type="text"
               placeholder={at('customers.searchPlaceholder')}
@@ -161,18 +162,18 @@ export const AdminCustomersPage: React.FC = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="all">{at('customers.filterAll')}</option>
               <option value="active">{at('customers.filterActive')}</option>
               <option value="blocked">{at('customers.filterBlocked')}</option>
             </select>
-            <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer whitespace-nowrap">
+            <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-slate-300 cursor-pointer whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={showArchived}
                 onChange={(e) => setShowArchived(e.target.checked)}
-                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
               />
               <span>{at('common.showArchived')}</span>
             </label>
@@ -181,17 +182,39 @@ export const AdminCustomersPage: React.FC = () => {
       </div>
 
       {/* Customers Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredCustomers.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('customers.noneFound')}</div>
+          <div className="p-6">
+            <AdminEmptyState
+              icon={<Users className="h-6 w-6" />}
+              title={at('customers.noneFound')}
+              description={at('customers.emptyDesc')}
+              action={
+                searchQuery || statusFilter !== 'all' || showArchived ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setStatusFilter('all');
+                      setShowArchived(false);
+                    }}
+                  >
+                    {at('products.clearFilters')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('orders.col.customer')}</th>
                   <th className="py-3 px-4 font-semibold">{at('suppliers.phone')}</th>
@@ -212,10 +235,10 @@ export const AdminCustomersPage: React.FC = () => {
                   >
                     <td className="py-3 px-4">
                       <div className="font-bold text-[#0F1A2C] dark:text-slate-100">{c.name}</div>
-                      {c.email && <div className="text-[11px] text-[#5B6577] dark:text-slate-400">{c.email}</div>}
+                      {c.email && <div className="text-[11px] text-[#475569] dark:text-[#B8C5D8]">{c.email}</div>}
                     </td>
                     <td className="py-3 px-4 font-mono font-medium text-[#0F1A2C] dark:text-slate-200">{c.phone}</td>
-                    <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400">{c.district || '—'}</td>
+                    <td className="py-3 px-4 text-[#475569] dark:text-[#B8C5D8]">{c.district || '—'}</td>
                     <td className="py-3 px-4 font-bold text-[#0F1A2C] dark:text-slate-100">
                       {c.total_orders}
                       {c.total_orders > 1 && (
@@ -224,7 +247,7 @@ export const AdminCustomersPage: React.FC = () => {
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#F47125] dark:text-[#FF8A47] tabular-nums">
+                    <td className="py-3 px-4 font-bold text-[#C2410C] dark:text-[#FF9458] tabular-nums">
                       {formatAdminPrice(c.total_spent)}
                     </td>
                     <td className="py-3 px-4">

@@ -137,9 +137,9 @@ export function DataTable<T extends Record<string, unknown>>({
               onSearchChange?.(e.target.value);
             }}
             placeholder={searchPlaceholder ?? at('common.search')}
-            className="h-10 w-full rounded-[10px] border border-[#17263E]/15 bg-white pl-9 pr-3 text-xs text-[#0F1A2C] placeholder:text-[#5B6577] focus:border-[#F47125] focus:outline-none dark:border-[#23334F] dark:bg-[#0E1729] dark:text-slate-100 dark:placeholder:text-slate-400"
+            className="h-10 w-full rounded-[10px] border border-[#CBD5E1] bg-white pl-9 pr-3 text-xs text-[#0F1A2C] placeholder:text-[#64748B] focus:border-[#F47125] focus:outline-none focus:ring-2 focus:ring-[#F47125]/20 dark:border-[#2D4063] dark:bg-[#0E1729] dark:text-slate-100 dark:placeholder:text-[#94A3B8]"
           />
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#5B6577] dark:text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#475569] dark:text-[#B8C5D8]" />
         </div>
 
         <div className="flex items-center gap-2">
@@ -148,20 +148,20 @@ export function DataTable<T extends Record<string, unknown>>({
             <button
               type="button"
               onClick={() => setIsColMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[#17263E]/15 bg-white px-3 text-xs font-semibold text-[#0F1A2C] hover:bg-[#F5F7FA] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:bg-[#182640] cursor-pointer transition-colors"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F1A2C] hover:bg-[#F1F5F9] dark:border-[#2D4063] dark:bg-[#131E33] dark:text-slate-100 dark:hover:bg-[#1A2844] cursor-pointer transition-colors"
             >
-              <Eye className="h-3.5 w-3.5 text-[#5B6577] dark:text-slate-400" />
+              <Eye className="h-3.5 w-3.5 text-[#475569] dark:text-[#B8C5D8]" />
               <span>{at('common.columns')}</span>
             </button>
 
             {isColMenuOpen && (
-              <div className="absolute right-0 top-full z-30 mt-1 w-48 rounded-[12px] border border-[#17263E]/15 bg-white p-2 shadow-card space-y-1 dark:border-[#23334F] dark:bg-[#131E33]">
+              <div className="absolute right-0 top-full z-30 mt-1 w-48 rounded-[12px] border border-[#CBD5E1] bg-white p-2 shadow-card space-y-1 dark:border-[#2D4063] dark:bg-[#131E33]">
                 {columns.map((c) => {
                   const isChecked = visibleColumnKeys.includes(c.key);
                   return (
                     <label
                       key={c.key}
-                      className="flex items-center gap-2 px-2 py-1.5 text-xs text-[#0F1A2C] hover:bg-[#F5F7FA] dark:text-slate-200 dark:hover:bg-[#182640] rounded-lg cursor-pointer"
+                      className="flex items-center gap-2 px-2 py-1.5 text-xs text-[#0F1A2C] hover:bg-[#F1F5F9] dark:text-slate-100 dark:hover:bg-[#1A2844] rounded-lg cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -175,7 +175,7 @@ export function DataTable<T extends Record<string, unknown>>({
                             );
                           }
                         }}
-                        className="h-3.5 w-3.5 text-[#F47125] rounded border-[#17263E]/20 dark:border-[#23334F]"
+                        className="h-3.5 w-3.5 text-[#F47125] rounded border-[#CBD5E1] dark:border-[#2D4063]"
                       />
                       <span>{c.header}</span>
                     </label>
@@ -189,7 +189,7 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {/* Bulk action strip if rows are selected */}
       {selectedIds.length > 0 && bulkActions && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-[#17263E]/5 border border-[#17263E]/15 p-2.5 px-3.5 text-xs dark:bg-[#182640] dark:border-[#23334F]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-[#F1F5F9] border border-[#CBD5E1] p-2.5 px-3.5 text-xs dark:bg-[#1A2844] dark:border-[#2D4063]">
           <span className="font-semibold text-[#0F1A2C] dark:text-slate-100">
             {at('common.selectedItems', { count: selectedIds.length })}
           </span>
@@ -202,9 +202,9 @@ export function DataTable<T extends Record<string, unknown>>({
       )}
 
       {/* Main Table Container */}
-      <div className="admin-scrollbar overflow-x-auto rounded-[12px] border border-[#17263E]/15 bg-white shadow-soft dark:border-[#23334F] dark:bg-[#131E33]">
-        <table className="w-full text-left text-xs text-[#0F1A2C] dark:text-slate-200">
-          <thead className="border-b border-[#17263E]/10 bg-[#F5F7FA] text-[11px] font-bold uppercase tracking-wider text-[#5B6577] dark:border-[#1E2E4A] dark:bg-[#0E1729] dark:text-slate-400">
+      <div className="admin-scrollbar overflow-x-auto rounded-[12px] border border-[#CBD5E1] bg-white shadow-soft dark:border-[#2D4063] dark:bg-[#131E33]">
+        <table className="w-full text-left text-xs text-[#0F1A2C] dark:text-slate-100">
+          <thead className="border-b border-[#CBD5E1] bg-[#F1F5F9] text-[11px] font-bold uppercase tracking-wider text-[#334155] dark:border-[#2D4063] dark:bg-[#0E1729] dark:text-[#B8C5D8]">
             <tr>
               <th className="w-10 px-3.5 py-3 text-center">
                 <input
@@ -212,7 +212,7 @@ export function DataTable<T extends Record<string, unknown>>({
                   checked={isAllSelected}
                   onChange={handleSelectAll}
                   aria-label="Select all"
-                  className="h-3.5 w-3.5 rounded border-[#17263E]/20 text-[#F47125] focus:ring-[#F47125] cursor-pointer dark:border-[#23334F]"
+                  className="h-3.5 w-3.5 rounded border-[#CBD5E1] text-[#F47125] focus:ring-[#F47125] cursor-pointer dark:border-[#2D4063]"
                 />
               </th>
               {visibleColumns.map((col) => (
@@ -222,18 +222,18 @@ export function DataTable<T extends Record<string, unknown>>({
                   onClick={() => col.sortable && handleSort(col.key)}
                   className={cn(
                     'px-3.5 py-3 whitespace-nowrap',
-                    col.sortable && 'cursor-pointer select-none hover:text-[#0F1A2C] dark:hover:text-slate-200',
+                    col.sortable && 'cursor-pointer select-none hover:text-[#0F1A2C] dark:hover:text-white',
                   )}
                 >
                   <div className="flex items-center gap-1.5">
                     <span>{col.header}</span>
                     {col.sortable && (
-                      <span className="text-[#5B6577]/60 dark:text-slate-500">
+                      <span className="text-[#475569] dark:text-[#B8C5D8]">
                         {sortKey === col.key ? (
                           sortOrder === 'asc' ? (
-                            <ArrowUp className="h-3 w-3 text-[#F47125]" />
+                            <ArrowUp className="h-3 w-3 text-[#C2410C] dark:text-[#FF9458]" />
                           ) : (
-                            <ArrowDown className="h-3 w-3 text-[#F47125]" />
+                            <ArrowDown className="h-3 w-3 text-[#C2410C] dark:text-[#FF9458]" />
                           )
                         ) : (
                           <ArrowUpDown className="h-3 w-3" />
@@ -245,7 +245,7 @@ export function DataTable<T extends Record<string, unknown>>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#17263E]/5 dark:divide-[#1E2E4A]">
+          <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#23334F]">
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} className="animate-pulse">
@@ -258,7 +258,7 @@ export function DataTable<T extends Record<string, unknown>>({
               <tr>
                 <td
                   colSpan={visibleColumns.length + 1}
-                  className="p-8 text-center text-xs text-[#5B6577] dark:text-slate-400"
+                  className="p-10 text-center text-xs font-medium text-[#475569] dark:text-[#B8C5D8]"
                 >
                   {emptyMessage ?? at('common.noRecords')}
                 </td>

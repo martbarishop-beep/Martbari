@@ -11,6 +11,9 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { InfoTipButton } from '../../components/admin/AdminFieldHint';
+import { QuickGuideBanner } from '../../components/admin/QuickGuideBanner';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -475,9 +478,23 @@ export const AdminSupplierOrdersPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('supplierOrders.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('supplierOrders.subtitle')}</p>
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">{at('supplierOrders.subtitle')}</p>
         </div>
       </div>
+
+      <QuickGuideBanner
+        guideKey="supplier_orders"
+        title={at('supOrders.guideTitle')}
+        subtitle={at('supOrders.guideSubtitle')}
+        steps={[
+          at('supOrders.guideStep1'),
+          at('supOrders.guideStep2'),
+          at('supOrders.guideStep3'),
+          at('supOrders.guideStep4'),
+          at('supOrders.guideStep5'),
+          at('supOrders.guideStep6'),
+        ]}
+      />
 
       {ledgerTableMissing && (
         <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200">
@@ -493,7 +510,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
       )}
 
       {/* Tabs + Search */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -501,7 +518,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'ready'
                 ? 'bg-[#17263E] dark:bg-[#F47125] text-white'
-                : 'bg-gray-100 dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-[#182640]'
+                : 'bg-[#F1F5F9] dark:bg-[#0E1729] text-[#334155] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#182640]'
             }`}
           >
             {at('supplierOrders.tabPending')} ({confirmedOrders.length})
@@ -512,7 +529,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === 'ledger'
                 ? 'bg-[#17263E] dark:bg-[#F47125] text-white'
-                : 'bg-gray-100 dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-[#182640]'
+                : 'bg-[#F1F5F9] dark:bg-[#0E1729] text-[#334155] dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#182640]'
             }`}
           >
             {at('supplierOrders.tabPlaced')} ({supplierOrders.filter((s) => !s.is_void).length})
@@ -521,23 +538,23 @@ export const AdminSupplierOrdersPage: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-3">
           {activeTab === 'ledger' && (
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={showVoidedLedger}
                 onChange={(e) => setShowVoidedLedger(e.target.checked)}
-                className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+                className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
               />
               {at('common.showVoided')}
             </label>
           )}
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-[#B8C5D8]" />
             <Input
               type="text"
               placeholder={
                 adminLang === 'bn'
-                  ? 'অর্ডার #, সাপ্লায়ার বা পণ্য খুঁজুন...'
+                  ? 'যেমন: MB-2026, রহিম বা ইয়ারবাডস...'
                   : 'Search order #, supplier, product...'
               }
               value={searchQuery}
@@ -549,24 +566,24 @@ export const AdminSupplierOrdersPage: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="flex h-64 items-center justify-center rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33]">
+        <div className="flex h-64 items-center justify-center rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33]">
           <Spinner size="lg" className="text-[#F47125]" />
         </div>
       ) : activeTab === 'ready' ? (
         supplierGroups.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-16 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            <Package className="h-10 w-10 text-gray-300 dark:text-slate-600 mb-2" />
-            <p className="font-semibold text-[#0F1A2C] dark:text-slate-100">
-              {adminLang === 'bn'
-                ? 'সাপ্লায়ারে পাঠানোর মতো কোনো কনফার্মড অর্ডার নেই'
-                : 'No confirmed orders waiting for supplier placement'}
-            </p>
-            <p className="text-xs mt-1">
-              {adminLang === 'bn'
-                ? 'অর্ডার পেজ থেকে অর্ডার অ্যাপ্রুভ (Confirmed) করলে এখানে সাপ্লায়ার অনুযায়ী গ্রুপ হয়ে দেখাবে।'
-                : 'Confirmed orders appear here automatically grouped by supplier.'}
-            </p>
-          </div>
+          <AdminEmptyState
+            icon={<Package className="h-6 w-6" />}
+            title={at('supOrders.emptyReadyTitle')}
+            description={at('supOrders.emptyReadyDesc')}
+            action={
+              <Link
+                to="/admin/orders?status=pending"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#F47125] px-4 text-xs font-bold text-white hover:bg-[#D95F18] transition-colors"
+              >
+                {at('supOrders.emptyReadyCta')}
+              </Link>
+            }
+          />
         ) : (
           <div className="space-y-5">
             {supplierGroups.map((group) => {
@@ -701,34 +718,47 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                   {/* Entries Table */}
                   <div className="overflow-x-auto admin-scrollbar">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#F1F3F5] dark:border-[#1E2E4A] text-[#5B6577] dark:text-slate-400">
+                      <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#334155] dark:text-slate-200">
                         <tr>
                           <th className="py-2.5 px-4 w-8"></th>
-                          <th className="py-2.5 px-4 font-semibold">{at('orders.col.order')}</th>
-                          <th className="py-2.5 px-4 font-semibold">
+                          <th className="py-2.5 px-4 font-bold">{at('orders.col.order')}</th>
+                          <th className="py-2.5 px-4 font-bold">
                             {adminLang === 'bn' ? 'পণ্য ও পরিমাণ' : 'Products'}
                           </th>
-                          <th className="py-2.5 px-4 font-semibold">{at('orders.col.customer')}</th>
-                          <th className="py-2.5 px-4 font-semibold">
-                            {adminLang === 'bn' ? 'সাপ্লায়ার রেফ (ঐচ্ছিক)' : 'Supplier Ref'}
+                          <th className="py-2.5 px-4 font-bold">{at('orders.col.customer')}</th>
+                          <th className="py-2.5 px-4 font-bold">
+                            <span className="inline-flex items-center gap-1">
+                              <span>{adminLang === 'bn' ? 'সাপ্লায়ার রেফ (ঐচ্ছিক)' : 'Supplier Ref (Optional)'}</span>
+                              <InfoTipButton
+                                tip={at('supOrders.refTip')}
+                                label={adminLang === 'bn' ? 'সাপ্লায়ার রেফ' : 'Supplier Ref'}
+                              />
+                            </span>
                           </th>
-                          <th className="py-2.5 px-4 text-right font-semibold">
-                            {adminLang === 'bn' ? 'ক্রয়মূল্য (৳)' : 'Supplier Cost (৳)'}
+                          <th className="py-2.5 px-4 text-right font-bold">
+                            <span className="inline-flex items-center justify-end gap-1">
+                              <span>{adminLang === 'bn' ? 'ক্রয়মূল্য (৳)' : 'Supplier Cost (৳)'}</span>
+                              <InfoTipButton
+                                tip={at('supOrders.costTip')}
+                                label={adminLang === 'bn' ? 'ক্রয়মূল্য (৳)' : 'Supplier Cost (৳)'}
+                              />
+                            </span>
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
+                      <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#1E2E4A]">
                         {group.entries.map((entry) => (
                           <tr
                             key={entry.key}
                             className={
-                              selectedKeys.has(entry.key) ? 'bg-orange-50/40 dark:bg-[#F47125]/10' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
+                              selectedKeys.has(entry.key) ? 'bg-orange-50/50 dark:bg-[#F47125]/10' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60'
                             }
                           >
                             <td className="py-3 px-4">
                               <input
                                 type="checkbox"
                                 checked={selectedKeys.has(entry.key)}
+                                aria-label={entry.order.order_number}
                                 onChange={(e) => {
                                   setSelectedKeys((prev) => {
                                     const next = new Set(prev);
@@ -737,45 +767,46 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                     return next;
                                   });
                                 }}
-                                className="rounded border-[#E1E4EA] dark:border-[#23334F]"
+                                className="rounded border-[#CBD5E1] dark:border-[#2D4063]"
                               />
                             </td>
                             <td className="py-3 px-4 whitespace-nowrap">
                               <Link
                                 to={`/admin/orders/${entry.order.id}`}
-                                className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#F47125]"
+                                className="font-mono font-bold text-[#0F1A2C] dark:text-slate-100 hover:text-[#C2410C] dark:hover:text-[#FF9458]"
                               >
                                 {entry.order.order_number}
                               </Link>
-                              <div className="text-[10px] text-[#5B6577] dark:text-slate-400">
+                              <div className="text-[11px] text-[#475569] dark:text-[#B8C5D8] tabular-nums">
                                 {formatAdminDate(entry.order.created_at, true)}
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               {entry.items.map((it) => (
-                                <div key={it.id} className="text-[#0F1A2C] dark:text-slate-200">
+                                <div key={it.id} className="text-[#0F1A2C] dark:text-slate-100">
                                   <span className="font-semibold">{it.product_name}</span>{' '}
-                                  <span className="font-mono text-[#F47125] dark:text-[#FF8A47] font-bold">
+                                  <span className="font-mono text-[#C2410C] dark:text-[#FF9458] font-bold">
                                     × {it.quantity}
                                   </span>
                                 </div>
                               ))}
                             </td>
-                            <td className="py-3 px-4 max-w-[200px]">
+                            <td className="py-3 px-4 max-w-[210px]">
                               <div className="font-semibold text-[#0F1A2C] dark:text-slate-100">
                                 {entry.order.customer_name}
                               </div>
-                              <div className="text-[11px] font-mono text-[#5B6577] dark:text-slate-400">
+                              <div className="text-[11px] font-mono text-[#475569] dark:text-[#B8C5D8]">
                                 {entry.order.phone}
                               </div>
-                              <div className="truncate text-[10px] text-[#5B6577] dark:text-slate-400" title={entry.order.address}>
+                              <div className="truncate text-[11px] text-[#475569] dark:text-[#B8C5D8]" title={entry.order.address}>
                                 {entry.order.district} • {entry.order.address}
                               </div>
                             </td>
                             <td className="py-3 px-4">
                               <input
                                 type="text"
-                                placeholder="e.g. INV-102"
+                                aria-label={`Supplier Ref for ${entry.order.order_number}`}
+                                placeholder={adminLang === 'bn' ? 'যেমন: INV-204' : 'e.g. INV-204'}
                                 value={editedRefs[entry.key] ?? ''}
                                 onChange={(e) =>
                                   setEditedRefs((prev) => ({
@@ -783,13 +814,15 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                     [entry.key]: e.target.value,
                                   }))
                                 }
-                                className="w-28 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-xs font-mono text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+                                className="w-28 rounded-lg border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-2.5 py-1.5 text-xs font-mono text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
                               />
                             </td>
                             <td className="py-3 px-4 text-right">
                               <input
                                 type="number"
                                 min={0}
+                                aria-label={`Supplier Cost for ${entry.order.order_number}`}
+                                placeholder="920"
                                 value={editedAmounts[entry.key] ?? String(entry.defaultCost)}
                                 onChange={(e) =>
                                   setEditedAmounts((prev) => ({
@@ -797,7 +830,7 @@ export const AdminSupplierOrdersPage: React.FC = () => {
                                     [entry.key]: e.target.value,
                                   }))
                                 }
-                                className="w-24 rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2 py-1 text-right font-mono text-xs font-bold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                                className="w-24 rounded-lg border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-2.5 py-1.5 text-right font-mono text-xs font-bold text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
                               />
                             </td>
                           </tr>
@@ -812,10 +845,15 @@ export const AdminSupplierOrdersPage: React.FC = () => {
         )
       ) : (
         /* Tab 2: Placed Supplier Orders Ledger */
-        <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
           {filteredLedger.length === 0 ? (
-            <div className="py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-              {at('common.noRecords')}
+            <div className="p-4">
+              <AdminEmptyState
+                icon={<Truck className="h-6 w-6" />}
+                title={at('supOrders.emptyLedgerTitle')}
+                description={at('supOrders.emptyLedgerDesc')}
+                className="border-none py-10"
+              />
             </div>
           ) : (
             <div className="overflow-x-auto admin-scrollbar">

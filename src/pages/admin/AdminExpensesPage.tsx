@@ -15,9 +15,12 @@ import { Spinner } from '../../components/ui/Spinner';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { AdminDateInput } from '../../components/admin/AdminDateInput';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { logActivity } from '../../lib/auth';
 import { exportToCsv } from '../../lib/exportCsv';
-import { formatDate, formatPrice } from '../../lib/format';
+import { formatIsoDateToDDMMYYYY, formatPrice } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { getTodayIsoDate, isNotFutureDate, isPositiveNumber } from '../../lib/validation';
 import type { Expense, ExpenseCategory } from '../../types/database';
@@ -264,7 +267,7 @@ export const AdminExpensesPage: React.FC = () => {
     exportToCsv(
       'martbari_expenses',
       filteredExpenses.map((e) => ({
-        date: e.expense_date,
+        date: formatIsoDateToDDMMYYYY(e.expense_date, 'en'),
         category: at(`expenses.cat.${e.category}`),
         title: e.title,
         amount: e.amount,
@@ -293,7 +296,7 @@ export const AdminExpensesPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('expenses.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('expenses.subtitle')}</p>
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">{at('expenses.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -382,9 +385,9 @@ export const AdminExpensesPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#475569] dark:text-[#B8C5D8]" />
           <Input
             type="text"
             value={search}
@@ -397,7 +400,7 @@ export const AdminExpensesPage: React.FC = () => {
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'all' | ExpenseCategory)}
-          className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+          className="h-10 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
         >
           <option value="all">{adminLang === 'bn' ? 'সব ক্যাটাগরি' : 'All Categories'}</option>
           {CATEGORIES.map((cat) => (
@@ -407,22 +410,24 @@ export const AdminExpensesPage: React.FC = () => {
           ))}
         </select>
 
-        <input
-          type="date"
+        <AdminDateInput
           value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-          className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-          title={at('orders.dateFrom')}
+          onChange={setDateFrom}
+          allowClear
+          placeholder={at('orders.dateFrom')}
+          aria-label={at('orders.dateFrom')}
+          className="w-40"
         />
-        <input
-          type="date"
+        <AdminDateInput
           value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-          className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
-          title={at('orders.dateTo')}
+          onChange={setDateTo}
+          allowClear
+          placeholder={at('orders.dateTo')}
+          aria-label={at('orders.dateTo')}
+          className="w-40"
         />
 
-        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-[#B8C5D8] cursor-pointer">
           <input
             type="checkbox"
             checked={showVoided}
@@ -434,19 +439,29 @@ export const AdminExpensesPage: React.FC = () => {
       </div>
 
       {/* Expenses Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs">
+      <div className="overflow-hidden rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs">
         {loading ? (
           <div className="flex h-48 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredExpenses.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('common.noRecords')}
-          </div>
+          <AdminEmptyState
+            icon={<Receipt className="h-6 w-6 text-[#F47125]" />}
+            title={at('common.noRecords')}
+            description={at('expenses.emptyDesc')}
+            action={{
+              label: at('expenses.add'),
+              onClick: () => {
+                setExpenseDate(getTodayIsoDate());
+                setIsModalOpen(true);
+              },
+              icon: <Plus className="h-4 w-4" />,
+            }}
+          />
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] font-bold text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] font-bold text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="px-4 py-3">{adminLang === 'bn' ? 'তারিখ' : 'Date'}</th>
                   <th className="px-4 py-3">{adminLang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
@@ -455,14 +470,14 @@ export const AdminExpensesPage: React.FC = () => {
                   <th className="px-4 py-3 text-right">{at('common.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
+              <tbody className="divide-y divide-[#E2E8F0] dark:divide-[#243451]">
                 {filteredExpenses.map((exp) => (
                   <tr
                     key={exp.id}
                     className={exp.is_void ? 'bg-gray-50/70 dark:bg-[#0E1729]/60 opacity-60' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors'}
                   >
-                    <td className="px-4 py-3 font-mono text-[#0F1A2C] dark:text-slate-200 whitespace-nowrap">
-                      {formatDate(exp.expense_date, adminLang)}
+                    <td className="px-4 py-3 font-mono text-[#0F1A2C] dark:text-slate-200 whitespace-nowrap tabular-nums">
+                      {formatIsoDateToDDMMYYYY(exp.expense_date, adminLang)}
                     </td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-[#17263E]/10 dark:bg-[#182640] px-2.5 py-0.5 text-[11px] font-bold text-[#17263E] dark:text-slate-200">
@@ -536,15 +551,16 @@ export const AdminExpensesPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {adminLang === 'bn' ? 'ক্যাটাগরি *' : 'Category *'}
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('expenses.catLabel')}
+                required
+                hint={at('expenses.catHint')}
+              >
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                  className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-2.5 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -552,65 +568,67 @@ export const AdminExpensesPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {adminLang === 'bn' ? 'তারিখ *' : 'Expense Date *'}
-                </label>
-                <Input
-                  type="date"
+              <AdminFieldWrapper
+                label={at('expenses.dateLabel')}
+                required
+                hint={at('expenses.dateHint')}
+              >
+                <AdminDateInput
                   max={getTodayIsoDate()}
                   value={expenseDate}
-                  onChange={(e) => setExpenseDate(e.target.value)}
+                  onChange={setExpenseDate}
                   required
-                  className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                {adminLang === 'bn' ? 'খরচের বিবরণ *' : 'Title *'}
-              </label>
+            <AdminFieldWrapper
+              label={at('expenses.titleLabel')}
+              required
+              hint={at('expenses.titleHint')}
+            >
               <Input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={adminLang === 'bn' ? 'যেমন: Facebook Boost ক্যাম্পেইন' : 'e.g. Facebook Ad Boost'}
+                placeholder={adminLang === 'bn' ? 'যেমন: Facebook Boost — Smart Watch' : 'e.g. Facebook Ad Boost'}
                 required
                 className="text-xs font-semibold"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                {adminLang === 'bn' ? 'পরিমাণ (৳) *' : 'Amount (৳) *'}
-              </label>
+            <AdminFieldWrapper
+              label={at('expenses.amountLabel')}
+              required
+              hint={at('expenses.amountHint')}
+            >
               <Input
                 type="number"
                 min={1}
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="0"
+                placeholder="1500"
                 required
                 className="font-mono text-xs font-bold"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                {adminLang === 'bn' ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}
-              </label>
+            <AdminFieldWrapper
+              label={at('expenses.noteLabel')}
+              optional
+              hint={at('expenses.noteHint')}
+            >
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder={adminLang === 'bn' ? 'বিস্তারিত বা রেফারেন্স লিখুন...' : 'Details or receipt reference...'}
-                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+                placeholder={adminLang === 'bn' ? 'যেমন: ইনভয়েস #INV-88 বা ক্যাম্পেইন নোট...' : 'Invoice # or campaign reference...'}
+                className="w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
               />
-            </div>
+            </AdminFieldWrapper>
 
             <label className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
               <input

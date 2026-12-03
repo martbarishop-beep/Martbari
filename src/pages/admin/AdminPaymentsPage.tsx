@@ -11,6 +11,9 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { AdminDateInput } from '../../components/admin/AdminDateInput';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { InfoTipButton } from '../../components/admin/AdminFieldHint';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -20,6 +23,7 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { logActivity } from '../../lib/auth';
 import { exportToCsv } from '../../lib/exportCsv';
+import { formatIsoDateToDDMMYYYY } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { getTodayIsoDate, isNonNegativeNumber, isNotFutureDate, isPositiveNumber } from '../../lib/validation';
 import type {
@@ -780,7 +784,7 @@ export const AdminPaymentsPage: React.FC = () => {
   const handleExportCsv = () => {
     const rows = ledgerFilteredOrders.map((o) => ({
       'Order Number': o.order_number,
-      Date: o.created_at.slice(0, 10),
+      Date: formatIsoDateToDDMMYYYY(o.created_at, 'en'),
       Customer: o.customer_name,
       Phone: o.phone,
       Total: o.total,
@@ -811,7 +815,7 @@ export const AdminPaymentsPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('payments.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('payments.subtitle')}</p>
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">{at('payments.subtitle')}</p>
         </div>
 
         <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-1.5">
@@ -915,12 +919,13 @@ export const AdminPaymentsPage: React.FC = () => {
             onSubmit={handleCreateSettlement}
             className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#CBD5E1] dark:border-[#2D4063] pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
-                  {adminLang === 'bn' ? 'নতুন কুরিয়ার সেটেলমেন্ট ভাউচার' : 'Create Courier Settlement Voucher'}
+                <h2 className="flex items-center gap-1.5 text-base font-bold text-[#0F1A2C] dark:text-slate-100">
+                  <span>{adminLang === 'bn' ? 'নতুন কুরিয়ার সেটেলমেন্ট ভাউচার' : 'Create Courier Settlement Voucher'}</span>
+                  <InfoTipButton tip={at('payments.courierTip')} />
                 </h2>
-                <p className="text-xs text-[#5B6577] dark:text-slate-400">
+                <p className="text-xs text-[#475569] dark:text-[#B8C5D8]">
                   {adminLang === 'bn'
                     ? 'ডেলিভারি সম্পন্ন COD অর্ডার সিলেক্ট করে কুরিয়ার চার্জ ও COD ফি বাদ দিয়ে প্রাপ্ত নিট টাকা হিসাব করুন।'
                     : 'Tick delivered COD orders to reconcile courier charges, COD fees, and net cash payout.'}
@@ -933,7 +938,7 @@ export const AdminPaymentsPage: React.FC = () => {
                   setSelectedCourierName(e.target.value);
                   setSelectedReceivableIds(new Set());
                 }}
-                className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                className="h-10 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
               >
                 <option value="">{adminLang === 'bn' ? 'সকল কুরিয়ার' : 'All Couriers'}</option>
                 {availableCourierNames.map((name) => (
@@ -945,10 +950,12 @@ export const AdminPaymentsPage: React.FC = () => {
             </div>
 
             {filteredReceivables.length === 0 ? (
-              <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] py-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
-                {adminLang === 'bn'
-                  ? 'সেটেলমেন্টের অপেক্ষায় থাকা কোনো ডেলিভার্ড COD অর্ডার নেই।'
-                  : 'No unsettled delivered COD orders found.'}
+              <div className="rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729]">
+                <AdminEmptyState
+                  icon={<Truck className="h-6 w-6 text-[#F47125]" />}
+                  title={adminLang === 'bn' ? 'সেটেলমেন্টের জন্য কোনো COD অর্ডার নেই' : 'No unsettled delivered COD orders'}
+                  description={at('payments.receivableEmpty')}
+                />
               </div>
             ) : (
               <div className="overflow-x-auto admin-scrollbar rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
@@ -1076,19 +1083,20 @@ export const AdminPaymentsPage: React.FC = () => {
             )}
 
             {/* Settlement Totals & Submit */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end bg-[#F8FAFC] dark:bg-[#0E1729] p-4 rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-start bg-[#F8FAFC] dark:bg-[#0E1729] p-4 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063]">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'সেটেলমেন্ট তারিখ *' : 'Settlement Date *'}
                 </label>
-                <Input
-                  type="date"
+                <AdminDateInput
                   max={getTodayIsoDate()}
                   value={settlementDate}
-                  onChange={(e) => setSettlementDate(e.target.value)}
-                  className="h-9 text-xs"
+                  onChange={setSettlementDate}
                   required
                 />
+                <p className="mt-1 text-[10px] text-[#475569] dark:text-[#B8C5D8]">
+                  {at('payments.settlementDateHint')}
+                </p>
               </div>
 
               <div>
@@ -1290,17 +1298,20 @@ export const AdminPaymentsPage: React.FC = () => {
             onSubmit={handleCreateSupplierPayment}
             className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-5 shadow-xs space-y-4"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#F1F3F5] dark:border-[#1E2E4A] pb-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#CBD5E1] dark:border-[#2D4063] pb-3">
               <div>
-                <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
-                  {adminLang === 'bn'
-                    ? 'সাপ্লায়ার পেমেন্ট ভাউচার (আংশিক বা সম্পূর্ণ পরিশোধ)'
-                    : 'Record Supplier Payment (Supports Partial Allocations)'}
+                <h2 className="flex items-center gap-1.5 text-base font-bold text-[#0F1A2C] dark:text-slate-100">
+                  <span>
+                    {adminLang === 'bn'
+                      ? 'সাপ্লায়ার পেমেন্ট ভাউচার (আংশিক বা সম্পূর্ণ পরিশোধ)'
+                      : 'Record Supplier Payment (Supports Partial Allocations)'}
+                  </span>
+                  <InfoTipButton tip={at('payments.supplierTip')} />
                 </h2>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#475569] dark:text-[#B8C5D8] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeAdvanceOrders}
@@ -1316,7 +1327,7 @@ export const AdminPaymentsPage: React.FC = () => {
                     setSelectedSupplierId(e.target.value);
                     setAllocations({});
                   }}
-                  className="h-10 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="h-10 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs font-semibold text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="">
                     {adminLang === 'bn' ? 'সাপ্লায়ার নির্বাচন করুন...' : 'Select Supplier...'}
@@ -1333,10 +1344,12 @@ export const AdminPaymentsPage: React.FC = () => {
             </div>
 
             {filteredSupplierDues.length === 0 ? (
-              <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#0E1729] py-8 text-center text-xs text-[#5B6577] dark:text-slate-400">
-                {adminLang === 'bn'
-                  ? 'পরিশোধযোগ্য কোনো সাপ্লায়ার বকেয়া নেই।'
-                  : 'No payable supplier orders found.'}
+              <div className="rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729]">
+                <AdminEmptyState
+                  icon={<CreditCard className="h-6 w-6 text-[#F47125]" />}
+                  title={adminLang === 'bn' ? 'পরিশোধযোগ্য কোনো সাপ্লায়ার বকেয়া নেই' : 'No payable supplier orders'}
+                  description={at('payments.supplierEmpty')}
+                />
               </div>
             ) : (
               <div className="overflow-x-auto admin-scrollbar rounded-xl border border-[#E1E4EA] dark:border-[#23334F]">
@@ -1445,14 +1458,15 @@ export const AdminPaymentsPage: React.FC = () => {
                 <label className="mb-1 block text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {adminLang === 'bn' ? 'তারিখ *' : 'Paid Date *'}
                 </label>
-                <Input
-                  type="date"
+                <AdminDateInput
                   max={getTodayIsoDate()}
                   value={payDate}
-                  onChange={(e) => setPayDate(e.target.value)}
-                  className="h-9 text-xs"
+                  onChange={setPayDate}
                   required
                 />
+                <p className="mt-1 text-[10px] text-[#475569] dark:text-[#B8C5D8]">
+                  {at('payments.paidDateHint')}
+                </p>
               </div>
 
               <div>

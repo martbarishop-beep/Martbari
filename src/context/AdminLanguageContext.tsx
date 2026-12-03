@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { ADMIN_TRANSLATIONS, type AdminLang } from '../i18n/adminTranslations';
+import { formatAdminNumericDate } from '../lib/format';
 
 const ADMIN_LANG_STORAGE_KEY = 'martbari_admin_lang';
 
@@ -94,15 +95,7 @@ export const AdminLanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const formatAdminDate = useCallback(
     (date: string | Date | null | undefined, includeTime = false): string => {
-      if (!date) return '';
-      const d = typeof date === 'string' ? new Date(date) : date;
-      if (Number.isNaN(d.getTime())) return '';
-      return new Intl.DateTimeFormat(adminLang === 'bn' ? 'bn-BD' : 'en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-      }).format(d);
+      return formatAdminNumericDate(date, adminLang, includeTime);
     },
     [adminLang],
   );

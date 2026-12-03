@@ -1669,7 +1669,7 @@ export const AdminDemoDataPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('demoData.title')}
           </h1>
-          <p className="mt-1 text-sm text-[#5B6577] dark:text-slate-400">{at('demoData.subtitle')}</p>
+          <p className="mt-1 text-sm text-[#475569] dark:text-[#B8C5D8]">{at('demoData.subtitle')}</p>
         </div>
 
         <Link to="/admin/products/new" className="shrink-0">
@@ -1709,7 +1709,7 @@ export const AdminDemoDataPage: React.FC = () => {
                     {at('demoData.statusOff')}
                   </span>
                 </div>
-                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-400 max-w-2xl">
+                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#475569] dark:text-[#B8C5D8] max-w-2xl">
                   {at('demoData.purgedBannerDesc')}
                 </p>
               </div>
@@ -1751,7 +1751,7 @@ export const AdminDemoDataPage: React.FC = () => {
                     {showDemoData ? at('demoData.statusOn') : at('demoData.statusOff')}
                   </span>
                 </div>
-                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-400 max-w-2xl">
+                <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#475569] dark:text-[#B8C5D8] max-w-2xl">
                   {showDemoData ? at('demoData.toggleOnDesc') : at('demoData.toggleOffDesc')}
                 </p>
                 {!isSuperAdmin && (
@@ -1796,7 +1796,7 @@ export const AdminDemoDataPage: React.FC = () => {
           <div className="space-y-2">
             <div>
               <p className="font-semibold">{at('demoData.successTitle')}</p>
-              <p className="mt-0.5 text-xs text-[#5B6577] dark:text-slate-300">{lastResult}</p>
+              <p className="mt-0.5 text-xs text-[#334155] dark:text-slate-200">{lastResult}</p>
             </div>
             {lastResetBreakdown && (
               <div className="space-y-1.5 text-xs">
@@ -1818,7 +1818,7 @@ export const AdminDemoDataPage: React.FC = () => {
                   </span>
                 </div>
                 {lastResetBreakdown.archiveReasons.length > 0 && (
-                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[#5B6577] dark:text-slate-300">
+                  <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[#334155] dark:text-slate-200">
                     {lastResetBreakdown.archiveReasons.map((reason, idx) => (
                       <li key={idx}>{reason}</li>
                     ))}
@@ -1840,14 +1840,14 @@ export const AdminDemoDataPage: React.FC = () => {
           return (
             <div
               key={item.label}
-              className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs"
+              className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs"
             >
-              <p className="text-xs font-medium text-[#5B6577] dark:text-slate-400">{item.label}</p>
+              <p className="text-xs font-medium text-[#475569] dark:text-[#B8C5D8]">{item.label}</p>
               <p className="mt-1 text-2xl font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">
                 {item.total ?? '—'}
               </p>
               {item.total !== undefined && realCount !== null && (
-                <p className="mt-1.5 text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums">
+                <p className="mt-1.5 text-[11px] text-[#475569] dark:text-[#B8C5D8] tabular-nums">
                   {at('demoData.demoItemsBadge', { count: demoCount })} ·{' '}
                   <span className="font-semibold text-[#0F1A2C] dark:text-slate-200">
                     {at('demoData.realItemsBadge', { count: realCount })}
@@ -1867,7 +1867,7 @@ export const AdminDemoDataPage: React.FC = () => {
               <ShieldAlert className="h-5 w-5 shrink-0" />
               <h2 className="text-base font-bold">{at('demoData.dangerZoneTitle')}</h2>
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-300 max-w-3xl">
+            <p className="text-xs sm:text-sm leading-relaxed text-[#334155] dark:text-slate-200 max-w-3xl">
               {at('demoData.dangerZoneDesc')}
             </p>
             {isDemoPurged ? (
@@ -1877,7 +1877,7 @@ export const AdminDemoDataPage: React.FC = () => {
             ) : (
               totalDemoRecords === 0 &&
               counts !== null && (
-                <p className="text-xs font-medium text-[#64748B] dark:text-slate-400">
+                <p className="text-xs font-medium text-[#475569] dark:text-[#B8C5D8]">
                   {at('demoData.noDemoRecordsLeft')}
                 </p>
               )
@@ -1905,7 +1905,7 @@ export const AdminDemoDataPage: React.FC = () => {
             <h2 className="text-base font-bold text-[#0F1A2C] dark:text-slate-100">
               {at('demoData.testPurgeTitle')}
             </h2>
-            <p className="text-xs leading-relaxed text-[#5B6577] dark:text-slate-300 max-w-2xl">
+            <p className="text-xs leading-relaxed text-[#334155] dark:text-slate-200 max-w-2xl">
               {at('demoData.testPurgeDesc')}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-semibold text-[#0F1A2C] dark:text-slate-200">
@@ -1953,7 +1953,7 @@ export const AdminDemoDataPage: React.FC = () => {
                 {at('demoData.factoryResetTitle')}
               </h2>
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed text-[#5B6577] dark:text-slate-300 max-w-3xl">
+            <p className="text-xs sm:text-sm leading-relaxed text-[#334155] dark:text-slate-200 max-w-3xl">
               {at('demoData.factoryResetDesc')}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] font-semibold">
@@ -1963,7 +1963,7 @@ export const AdminDemoDataPage: React.FC = () => {
                   ? 'সেটিংস, অ্যাডমিন অ্যাকাউন্ট ও নীতিমালা পেজ সুরক্ষিত থাকবে'
                   : 'Admin Accounts, Store Settings & Policy Pages Protected'}
               </span>
-              <span className="rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-2.5 py-1 text-[#0F1A2C] dark:text-slate-200 tabular-nums">
+              <span className="rounded-lg border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-2.5 py-1 text-[#0F1A2C] dark:text-slate-200 tabular-nums">
                 {adminLang === 'bn' ? 'মোট রেকর্ড:' : 'Total Records:'} {totalFactoryRecords}
               </span>
             </div>
@@ -2037,10 +2037,10 @@ export const AdminDemoDataPage: React.FC = () => {
             <p>{at('demoData.removeConfirmDesc')}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] p-3 text-xs">
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] p-3 text-xs">
             {deleteBreakdownItems.map((item) => (
               <div key={item.label} className="flex items-center justify-between gap-2">
-                <span className="text-[#5B6577] dark:text-slate-400 truncate">{item.label}</span>
+                <span className="text-[#475569] dark:text-[#B8C5D8] truncate">{item.label}</span>
                 <span className="font-bold text-[#0F1A2C] dark:text-slate-100 tabular-nums">{item.count}</span>
               </div>
             ))}
@@ -2171,14 +2171,14 @@ export const AdminDemoDataPage: React.FC = () => {
                       expenses: false,
                     })
                   }
-                  className="font-semibold text-[#5B6577] dark:text-slate-400 hover:underline cursor-pointer"
+                  className="font-semibold text-[#475569] dark:text-[#B8C5D8] hover:underline cursor-pointer"
                 >
                   {at('demoData.deselectAll')}
                 </button>
               </div>
             </div>
 
-            <div className="max-h-64 overflow-y-auto rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] divide-y divide-[#E1E4EA]/70 dark:divide-[#23334F]">
+            <div className="max-h-64 overflow-y-auto rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] divide-y divide-[#E1E4EA]/70 dark:divide-[#23334F]">
               {factoryResetChecklist.map((item) => {
                 const checked = resetTargets[item.key];
                 const { deleteCount, voidCount, archiveCount } = item.preview;
@@ -2200,7 +2200,7 @@ export const AdminDemoDataPage: React.FC = () => {
                         <span className="block truncate font-semibold text-[#0F1A2C] dark:text-slate-100">
                           {item.label}
                         </span>
-                        <span className="block text-[10px] text-[#5B6577] dark:text-slate-400">
+                        <span className="block text-[10px] text-[#475569] dark:text-[#B8C5D8]">
                           {item.mode === 'void'
                             ? at('demoData.actionBadgeVoid')
                             : item.mode === 'mixed_order'
@@ -2253,7 +2253,7 @@ export const AdminDemoDataPage: React.FC = () => {
                         </span>
                       )}
                       {deleteCount === 0 && voidCount === 0 && archiveCount === 0 && (
-                        <span className="rounded-md bg-gray-100 dark:bg-[#182640] px-2 py-0.5 text-[11px] font-bold text-[#5B6577] dark:text-slate-400 tabular-nums">
+                        <span className="rounded-md bg-gray-100 dark:bg-[#182640] px-2 py-0.5 text-[11px] font-bold text-[#475569] dark:text-[#B8C5D8] tabular-nums">
                           0
                         </span>
                       )}
@@ -2265,7 +2265,7 @@ export const AdminDemoDataPage: React.FC = () => {
           </div>
 
           {/* Pre-Delete Backup Export */}
-          <div className="rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-3.5 space-y-2">
+          <div className="rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-3.5 space-y-2">
             <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
               {at('demoData.backupBeforeDelete')}
             </p>
@@ -2315,8 +2315,8 @@ export const AdminDemoDataPage: React.FC = () => {
           </div>
 
           {/* Footer Actions */}
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between pt-2 border-t border-[#E1E4EA] dark:border-[#23334F]">
-            <span className="text-[11px] font-semibold text-[#5B6577] dark:text-slate-400 tabular-nums">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between pt-2 border-t border-[#CBD5E1] dark:border-[#2D4063]">
+            <span className="text-[11px] font-semibold text-[#475569] dark:text-[#B8C5D8] tabular-nums">
               {at('demoData.previewDeleteCount', { count: selectedTotals.del })} ·{' '}
               {at('demoData.previewVoidCount', { count: selectedTotals.voided })} ·{' '}
               {at('demoData.previewArchiveCount', { count: selectedTotals.arch })}

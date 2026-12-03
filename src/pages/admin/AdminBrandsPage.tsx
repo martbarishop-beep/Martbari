@@ -10,6 +10,8 @@ import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { clearHomeCache } from '../HomePage';
@@ -188,16 +190,16 @@ export const AdminBrandsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('brands.title')}</h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('brands.subtitle')}</p>
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">{at('brands.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5B6577] dark:text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-[#334155] dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
               checked={showArchived}
               onChange={(e) => setShowArchived(e.target.checked)}
-              className="rounded border-[#E1E4EA] dark:border-[#23334F] text-[#F47125]"
+              className="rounded border-[#CBD5E1] dark:border-[#2D4063] text-[#F47125]"
             />
             <span>{at('common.showArchived')}</span>
           </label>
@@ -218,8 +220,22 @@ export const AdminBrandsPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : visibleBrands.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('brands.noneFound')}
+          <div className="col-span-full">
+            <AdminEmptyState
+              icon={<Tag className="h-6 w-6" />}
+              title={at('brands.noneFound')}
+              description={at('brands.emptyDesc')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => openModal()}
+                  className="gap-1.5 bg-[#F47125] text-white hover:bg-[#D95F18]"
+                >
+                  <Plus className="h-4 w-4" />
+                  {at('brands.add')}
+                </Button>
+              }
+            />
           </div>
         ) : (
           visibleBrands.map((b) => {
@@ -294,38 +310,47 @@ export const AdminBrandsPage: React.FC = () => {
               </button>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('brands.nameLabel')}</label>
+            <AdminFieldWrapper
+              label={at('brands.nameOnlyLabel')}
+              required
+              hint={at('brands.nameHint')}
+            >
               <Input
                 type="text"
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
-                placeholder="e.g. Xiaomi, Baseus, Anker"
+                placeholder="e.g. SoundWave, Baseus, Anker"
                 required
                 className="text-xs font-bold"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">Slug</label>
+            <AdminFieldWrapper
+              label="URL Slug"
+              optional
+              hint={at('brands.slugHint')}
+            >
               <Input
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="xiaomi"
-                className="text-xs"
+                placeholder="e.g. soundwave"
+                className="text-xs font-mono"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">{at('brands.logoLabel')}</label>
+            <AdminFieldWrapper
+              label={at('brands.logoLabel')}
+              optional
+              hint={at('brands.logoHint')}
+            >
               <ImageUploader
                 bucket="brands"
                 images={logoUrl ? [logoUrl] : []}
                 onChange={(imgs) => setLogoUrl(imgs[0] || '')}
                 maxImages={1}
               />
-            </div>
+            </AdminFieldWrapper>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
               <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>

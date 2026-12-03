@@ -46,26 +46,54 @@
   --shadow-card-hover: 0 14px 28px -10px rgba(15, 26, 44, 0.13), 0 4px 10px -4px rgba(15, 26, 44, 0.05);
   --admin-bg: #F4F6FA;
   --admin-surface: #FFFFFF;
-  --admin-surface-subtle: #F8FAFC;
-  --admin-border: #E2E8F0;
+  --admin-surface-subtle: #F1F5F9;
+  --admin-border: #CBD5E1;
+  --admin-border-subtle: rgba(15, 26, 44, 0.14);
   --admin-text: #0F1A2C;
-  --admin-text-muted: #5B6577;
+  --admin-text-secondary: #334155;
+  --admin-text-muted: #475569;
+  --admin-placeholder: #64748B;
+  --admin-accent-text: #C2410C;
+  --admin-input-bg: #FFFFFF;
 }
 
 html.dark[data-admin-theme="dark"] {
   color-scheme: dark;
   --admin-bg: #0B1220;
   --admin-surface: #131E33;
-  --admin-surface-subtle: #182640;
-  --admin-border: #23334F;
-  --admin-text: #F1F5F9;
-  --admin-text-muted: #94A3B8;
+  --admin-surface-subtle: #1A2844;
+  --admin-border: #2D4063;
+  --admin-border-subtle: #2B3D5E;
+  --admin-text: #F8FAFC;
+  --admin-text-secondary: #E2E8F0;
+  --admin-text-muted: #B8C5D8;
+  --admin-placeholder: #94A3B8;
+  --admin-accent-text: #FF9458;
+  --admin-input-bg: #0E1729;
 }
 
 html.dark[data-admin-theme="dark"],
 html.dark[data-admin-theme="dark"] body {
   background-color: #0B1220;
-  color: #F1F5F9;
+  color: #F8FAFC;
+}
+
+/* Scoped Admin Panel WCAG AA readability enhancements (public storefront untouched) */
+.admin-shell ::placeholder {
+  color: var(--admin-placeholder);
+  opacity: 1;
+}
+
+.admin-shell th {
+  color: var(--admin-text-muted);
+}
+
+html.dark[data-admin-theme="dark"] .admin-shell .dark\:text-slate-400 {
+  color: #B8C5D8;
+}
+
+html.dark[data-admin-theme="dark"] .admin-shell .dark\:text-slate-500 {
+  color: #9FB0C8;
 }
 
 @theme {

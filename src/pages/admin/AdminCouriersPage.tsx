@@ -9,6 +9,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -277,7 +279,7 @@ export const AdminCouriersPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('couriers.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('couriers.subtitle')}</p>
+          <p className="mt-0.5 text-sm text-[#475569] dark:text-[#B8C5D8]">{at('couriers.subtitle')}</p>
         </div>
 
         {canManage && (
@@ -313,8 +315,24 @@ export const AdminCouriersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : couriers.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('couriers.noneFound')}
+          <div className="col-span-full">
+            <AdminEmptyState
+              icon={<Navigation className="h-6 w-6" />}
+              title={at('couriers.noneFound')}
+              description={at('couriers.emptyDesc')}
+              action={
+                canManage ? (
+                  <Button
+                    size="sm"
+                    onClick={() => openModal()}
+                    className="gap-1.5 bg-[#F47125] text-white hover:bg-[#D95F18]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {at('couriers.add')}
+                  </Button>
+                ) : undefined
+              }
+            />
           </div>
         ) : (
           couriers.map((c) => {
@@ -469,10 +487,11 @@ export const AdminCouriersPage: React.FC = () => {
               </button>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                {at('couriers.nameLabel')}
-              </label>
+            <AdminFieldWrapper
+              label={at('couriers.nameOnlyLabel')}
+              required
+              hint={at('couriers.nameHint')}
+            >
               <Input
                 type="text"
                 value={name}
@@ -481,25 +500,28 @@ export const AdminCouriersPage: React.FC = () => {
                 required
                 className="text-xs font-bold"
               />
-            </div>
+            </AdminFieldWrapper>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {at('suppliers.phone')}
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('suppliers.phone')}
+                optional
+                hint={at('couriers.phoneHint')}
+              >
                 <Input
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="01XXXXXXXXX"
+                  placeholder="01712345678"
                   className="font-mono text-xs"
                 />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {at('couriers.codPercent')}
-                </label>
+              </AdminFieldWrapper>
+              <AdminFieldWrapper
+                label={at('couriers.codPercent')}
+                required
+                hint={at('couriers.codHint')}
+                tip={at('couriers.codTip')}
+              >
                 <Input
                   type="number"
                   min={0}
@@ -507,44 +529,51 @@ export const AdminCouriersPage: React.FC = () => {
                   step="0.1"
                   value={codPercent}
                   onChange={(e) => setCodPercent(e.target.value)}
+                  placeholder="1"
                   className="font-mono text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {at('couriers.dhakaCharge')}
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('couriers.dhakaCharge')}
+                required
+                hint={at('couriers.dhakaHint')}
+              >
                 <Input
                   type="number"
                   min={0}
                   step="1"
                   value={dhakaCharge}
                   onChange={(e) => setDhakaCharge(e.target.value)}
+                  placeholder="60"
                   className="font-mono text-xs"
                 />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {at('couriers.outsideCharge')}
-                </label>
+              </AdminFieldWrapper>
+              <AdminFieldWrapper
+                label={at('couriers.outsideCharge')}
+                required
+                hint={at('couriers.outsideHint')}
+              >
                 <Input
                   type="number"
                   min={0}
                   step="1"
                   value={outsideCharge}
                   onChange={(e) => setOutsideCharge(e.target.value)}
+                  placeholder="120"
                   className="font-mono text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                {at('couriers.trackingTemplate')}
-              </label>
+            <AdminFieldWrapper
+              label={at('couriers.trackingTemplate')}
+              optional
+              hint={at('couriers.trackingHint')}
+              tip={at('couriers.trackingTip')}
+            >
               <Input
                 type="text"
                 value={trackingTemplate}
@@ -552,25 +581,21 @@ export const AdminCouriersPage: React.FC = () => {
                 placeholder="https://steadfast.com.bd/t/{tracking_code}"
                 className="font-mono text-xs"
               />
-              <p className="mt-1 text-[10px] text-[#5B6577] dark:text-slate-400">
-                {adminLang === 'bn'
-                  ? 'ট্র্যাকিং কোডের জায়গায় {tracking_code} ব্যবহার করুন'
-                  : 'Use {tracking_code} placeholder to auto-generate tracking links'}
-              </p>
-            </div>
+            </AdminFieldWrapper>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                {at('suppliers.notes')}
-              </label>
+            <AdminFieldWrapper
+              label={at('suppliers.notes')}
+              optional
+              hint={at('suppliers.notesHint')}
+            >
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={adminLang === 'bn' ? 'হাব ঠিকানা বা পেমেন্ট শর্ত...' : 'Merchant hub / payout schedule...'}
-                className="w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] p-2 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#9CA3AF] dark:placeholder:text-slate-500 focus:border-[#F47125] focus:outline-none"
+                className="w-full rounded-[10px] border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] p-2.5 text-xs text-[#0F1A2C] dark:text-slate-100 placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8] focus:border-[#F47125] focus:outline-none"
               />
-            </div>
+            </AdminFieldWrapper>
 
             <div className="flex items-center justify-between gap-4 pt-1 text-xs">
               <label className="flex items-center gap-2 font-semibold text-[#0F1A2C] dark:text-slate-200 cursor-pointer">

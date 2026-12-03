@@ -5,6 +5,7 @@ import { logActivity } from '../../lib/auth';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { Button } from '../../components/ui/Button';
 import { Spinner } from '../../components/ui/Spinner';
 import { Profile, UserRole } from '../../types/database';
@@ -133,66 +134,66 @@ export const AdminStaffPage: React.FC = () => {
         <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
           {at('staff.title')}
         </h1>
-        <p className="text-sm text-[#5B6577] dark:text-slate-400">
+        <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
           {at('staff.subtitle')}
         </p>
       </div>
 
       {/* Role explanation boxes */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-red-200 dark:border-rose-500/30 bg-red-50/50 dark:bg-rose-950/25 p-4 text-xs space-y-1">
-          <div className="font-bold text-red-900 dark:text-rose-200 flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-red-600 dark:text-rose-400" /> {at('staff.role.admin')}
+        <div className="rounded-2xl border border-red-200 dark:border-rose-500/35 bg-red-50/70 dark:bg-rose-950/30 p-4 text-xs space-y-1.5">
+          <div className="font-bold text-red-950 dark:text-rose-200 flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-red-700 dark:text-rose-400" /> {at('staff.role.admin')}
           </div>
-          <p className="text-red-800 dark:text-rose-300/90">
-            Full access to every section: settings, reports, staff management, and product catalog.
+          <p className="text-red-900 dark:text-rose-200/90 leading-relaxed">
+            {at('staff.role.adminDesc')}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-950/25 p-4 text-xs space-y-1">
-          <div className="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
-            <UserCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" /> {at('staff.role.manager')}
+        <div className="rounded-2xl border border-blue-200 dark:border-blue-500/35 bg-blue-50/70 dark:bg-blue-950/30 p-4 text-xs space-y-1.5">
+          <div className="font-bold text-blue-950 dark:text-blue-200 flex items-center gap-1.5">
+            <UserCheck className="h-4 w-4 text-blue-700 dark:text-blue-400" /> {at('staff.role.manager')}
           </div>
-          <p className="text-blue-800 dark:text-blue-300/90">
-            Access to orders, products, inventory, customers, and reports. Cannot alter staff or
-            critical settings.
+          <p className="text-blue-900 dark:text-blue-200/90 leading-relaxed">
+            {at('staff.role.managerDesc')}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] p-4 text-xs space-y-1">
+        <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] p-4 text-xs space-y-1.5">
           <div className="font-bold text-[#0F1A2C] dark:text-slate-100 flex items-center gap-1.5">
-            <Lock className="h-4 w-4 text-gray-500 dark:text-slate-400" /> {at('staff.role.staff')}
+            <Lock className="h-4 w-4 text-[#475569] dark:text-[#B8C5D8]" /> {at('staff.role.staff')}
           </div>
-          <p className="text-[#5B6577] dark:text-slate-400">
-            Restricted access exclusively to Orders and Customers for customer service and fulfillment.
+          <p className="text-[#475569] dark:text-[#B8C5D8] leading-relaxed">
+            {at('staff.role.staffDesc')}
           </p>
         </div>
       </div>
 
       {/* Staff Notice */}
-      <div className="rounded-2xl border border-blue-100 dark:border-blue-500/30 bg-blue-50/60 dark:bg-blue-950/25 p-4 text-xs text-blue-900 dark:text-blue-200 flex items-start gap-3">
-        <Info className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+      <div className="rounded-2xl border border-blue-200 dark:border-blue-500/35 bg-blue-50/70 dark:bg-blue-950/30 p-4 text-xs text-blue-950 dark:text-blue-200 flex items-start gap-3">
+        <Info className="h-5 w-5 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
         <div>
-          <strong className="block font-bold">{at('staff.onboardTitle')}</strong>
-          <span>
-            Supabase Authentication → Users → SQL Editor (<code className="rounded bg-blue-100/70 dark:bg-blue-900/40 px-1 py-0.5">profiles</code> role:{' '}
-            <code className="rounded bg-blue-100/70 dark:bg-blue-900/40 px-1 py-0.5">'manager'</code> / <code className="rounded bg-blue-100/70 dark:bg-blue-900/40 px-1 py-0.5">'staff'</code>).
-          </span>
+          <strong className="block font-bold mb-0.5">{at('staff.onboardTitle')}</strong>
+          <span className="leading-relaxed">{at('staff.onboardDesc')}</span>
         </div>
       </div>
 
       {/* Staff Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : staffList.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
+          <AdminEmptyState
+            icon={<ShieldCheck className="h-6 w-6 text-[#F47125]" />}
+            title={at('common.noRecords')}
+            description={at('staff.emptyDesc')}
+          />
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('staff.col.user')}</th>
                   <th className="py-3 px-4 font-semibold">{at('staff.col.contact')}</th>

@@ -51,6 +51,137 @@ export function formatPrice(amount: number, lang?: SupportedLanguage): string {
   return `৳${useBanglaDigits ? toBanglaDigits(formatted) : formatted}`;
 }
 
+export const ADMIN_TIMEZONE = 'Asia/Dhaka';
+
+function shouldUseBanglaDigits(lang: SupportedLanguage): boolean {
+  const numberStyle = typeof window !== 'undefined' ? localStorage.getItem('martbari_number_style') : 'bn';
+  return lang === 'bn' && numberStyle !== 'en';
+}
+
+function toValidDate(input: string | Date | null | undefined): Date | null {
+  if (!input) return null;
+  const date = input instanceof Date ? input : new Date(input);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function getDhakaParts(date: Date): {
+  day: string;
+  month: string;
+  year: string;
+  hour12: string;
+  minute: string;
+  dayPeriod: string;
+} {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: ADMIN_TIMEZONE,
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(date);
+
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+
+  return {
+    day: pick('day'),
+    month: pick('month'),
+    year: pick('year'),
+    hour12: pick('hour'),
+    minute: pick('minute'),
+    dayPeriod: pick('dayPeriod').toUpperCase(),
+  };
+}
+
+/**
+ * Unified Admin numeric date formatter: always DD/MM/YYYY (Asia/Dhaka).
+ * Example: EN "03/12/2026" | BN "০৩/১২/২০২৬"
+ */
+export function formatAdminNumericDate(
+  input: string | Date | null | undefined,
+  lang: SupportedLanguage = 'bn',
+  includeTime = false,
+): string {
+  const date = toValidDate(input);
+  if (!date) return '';
+
+  const p = getDhakaParts(date);
+  const datePart = `${p.day}/${p.month}/${p.year}`;
+  const full = includeTime && p.hour12 && p.minute
+    ? `${datePart}, ${p.hour12}:${p.minute} ${p.dayPeriod}`
+    : datePart;
+
+  return shouldUseBanglaDigits(lang) ? toBanglaDigits(full) : full;
+}
+
+/**
+ * Day-first named month formatter for Admin charts / long dates (Asia/Dhaka).
+ * Example: EN "3 Dec 2026" | BN "৩ ডিসেম্বর ২০২৬"
+ */
+export function formatAdminNamedDate(
+  input: string | Date | null | undefined,
+  lang: SupportedLanguage = 'bn',
+  includeYear = true,
+): string {
+  const date = toValidDate(input);
+  if (!date) return '';
+
+  const formatted = new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+    timeZone: ADMIN_TIMEZONE,
+    day: 'numeric',
+    month: 'short',
+    ...(includeYear ? { year: 'numeric' } : {}),
+  }).format(date);
+
+  return lang === 'bn' && !shouldUseBanglaDigits(lang) ? toLatinDigits(formatted) : formatted;
+}
+
+/**
+ * Short day+month label for Admin charts (day first: "3 Dec" / "৩ ডিসে").
+ */
+export function formatAdminShortDayMonth(
+  input: string | Date | null | undefined,
+  lang: SupportedLanguage = 'bn',
+): string {
+  return formatAdminNamedDate(input, lang, false);
+}
+
+/**
+ * Converts a YYYY-MM-DD ISO date string (e.g. from <input type="date">) directly
+ * to DD/MM/YYYY without timezone shifting.
+ */
+export function formatIsoDateToDDMMYYYY(
+  isoDate: string | null | undefined,
+  lang: SupportedLanguage = 'bn',
+): string {
+  if (!isoDate) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim());
+  if (!match) return formatAdminNumericDate(isoDate, lang, false);
+  const formatted = `${match[3]}/${match[2]}/${match[1]}`;
+  return shouldUseBanglaDigits(lang) ? toBanglaDigits(formatted) : formatted;
+}
+
+/**
+ * Converts a YYYY-MM-DDTHH:mm string (e.g. from <input type="datetime-local">)
+ * to DD/MM/YYYY, hh:mm AM/PM for clear preview.
+ */
+export function formatIsoDateTimeToDDMMYYYY(
+  isoLocal: string | null | undefined,
+  lang: SupportedLanguage = 'bn',
+): string {
+  if (!isoLocal) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(isoLocal.trim());
+  if (!match) return formatAdminNumericDate(isoLocal, lang, true);
+  const h24 = Number(match[4]);
+  const min = match[5];
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = String(h24 % 12 || 12).padStart(2, '0');
+  const formatted = `${match[3]}/${match[2]}/${match[1]}, ${h12}:${min} ${period}`;
+  return shouldUseBanglaDigits(lang) ? toBanglaDigits(formatted) : formatted;
+}
+
 export function formatDate(
   input: string | Date | null | undefined,
   lang?: SupportedLanguage,
@@ -61,11 +192,12 @@ export function formatDate(
   if (Number.isNaN(date.getTime())) return '';
 
   const activeLang = lang ?? getCurrentLanguage();
-  const defaultOptions: Intl.DateTimeFormatOptions = options ?? {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  };
+  if (!options) {
+    return formatAdminNumericDate(date, activeLang, false);
+  }
 
-  return new Intl.DateTimeFormat(activeLang === 'bn' ? 'bn-BD' : 'en-US', defaultOptions).format(date);
+  return new Intl.DateTimeFormat(activeLang === 'bn' ? 'bn-BD' : 'en-GB', {
+    timeZone: ADMIN_TIMEZONE,
+    ...options,
+  }).format(date);
 }

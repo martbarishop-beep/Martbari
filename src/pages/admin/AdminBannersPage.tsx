@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/admin/ConfirmDialog';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
+import { AdminFieldLabel, AdminFieldWrapper } from '../../components/admin/AdminFieldHint';
 import { ImageUploader } from '../../components/admin/ImageUploader';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -322,7 +324,7 @@ export const AdminBannersPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">
             {at('banners.title')}
           </h1>
-          <p className="text-sm text-[#5B6577] dark:text-slate-400">{at('banners.subtitle')}</p>
+          <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">{at('banners.subtitle')}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -361,8 +363,17 @@ export const AdminBannersPage: React.FC = () => {
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : banners.length === 0 ? (
-          <div className="col-span-full rounded-2xl border border-dashed border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] py-12 text-center text-sm text-[#5B6577] dark:text-slate-400">
-            {at('banners.noneFound')}
+          <div className="col-span-full rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33]">
+            <AdminEmptyState
+              icon={<ImageIcon className="h-6 w-6 text-[#F47125]" />}
+              title={at('banners.noneFound')}
+              description={at('banners.emptyDesc')}
+              action={{
+                label: at('banners.add'),
+                onClick: () => openModal(),
+                icon: <Plus className="h-4 w-4" />,
+              }}
+            />
           </div>
         ) : (
           banners.map((b, idx) => {
@@ -372,7 +383,7 @@ export const AdminBannersPage: React.FC = () => {
             return (
               <div
                 key={b.id}
-                className="overflow-hidden rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs flex flex-col justify-between"
+                className="overflow-hidden rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs flex flex-col justify-between"
               >
                 {/* Slim-Fit 16:5 Slideshow Cover Preview */}
                 <div className="relative aspect-[16/5] w-full bg-[#17263E] overflow-hidden">
@@ -544,43 +555,49 @@ export const AdminBannersPage: React.FC = () => {
             </div>
 
             {/* Image Uploader + Direct URL Option */}
-            <div className="space-y-2">
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                Banner Image *{' '}
-                <span className="font-normal text-[#5B6577] dark:text-slate-400">
-                  ({at('banners.recommendedSize')})
-                </span>
-              </label>
-              <ImageUploader
-                bucket="banners"
-                value={imageUrl}
-                onChange={(val) => setImageUrl(Array.isArray(val) ? val[0] || '' : val || '')}
-                maxImages={1}
-              />
+            <div className="space-y-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#5B6577] dark:text-slate-400 mb-1">
-                  {at('banners.orPasteUrl')}
-                </label>
+                <AdminFieldLabel
+                  label={at('banners.imageLabel')}
+                  required
+                  tip={at('banners.recommendedSize')}
+                />
+                <ImageUploader
+                  bucket="banners"
+                  value={imageUrl}
+                  onChange={(val) => setImageUrl(Array.isArray(val) ? val[0] || '' : val || '')}
+                  maxImages={1}
+                />
+                <p className="mt-1.5 text-[11px] text-[#475569] dark:text-[#B8C5D8]">
+                  {at('banners.imageHint')}
+                </p>
+              </div>
+              <AdminFieldWrapper
+                label={at('banners.urlLabel')}
+                optional
+                hint={at('banners.urlHint')}
+              >
                 <Input
                   type="url"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://..."
+                  placeholder="https://example.com/banner-1600x500.jpg"
                   className="text-xs font-mono"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
             {/* Link Destination & Product Selector */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('banners.linkProduct')}
-                </label>
+              <AdminFieldWrapper
+                label={at('banners.linkProduct')}
+                optional
+                hint={at('banners.linkProductHint')}
+              >
                 <select
                   value={productId}
                   onChange={(e) => handleProductChange(e.target.value)}
-                  className="h-10 w-full rounded-[10px] border border-[#17263E]/20 dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+                  className="h-10 w-full rounded-[10px] border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
                 >
                   <option value="">{at('banners.noProductLinked')}</option>
                   {products.map((prod) => (
@@ -589,27 +606,29 @@ export const AdminBannersPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
-              </div>
+              </AdminFieldWrapper>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  Click Link URL (Optional)
-                </label>
+              <AdminFieldWrapper
+                label={at('banners.linkUrlLabel')}
+                optional
+                hint={at('banners.linkUrlHint')}
+              >
                 <Input
                   type="text"
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
-                  placeholder="/category/home-appliances or /shop"
+                  placeholder="/category/gadgets বা /shop"
                   className="text-xs font-mono"
                 />
-              </div>
+              </AdminFieldWrapper>
             </div>
 
             {/* Display Style Selector */}
             <div>
-              <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1.5">
-                {at('banners.modeLabel')}
-              </label>
+              <AdminFieldLabel
+                label={at('banners.modeLabel')}
+                tip={at('banners.modeTip')}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -617,7 +636,7 @@ export const AdminBannersPage: React.FC = () => {
                   className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                     displayMode === 'cover-only'
                       ? 'border-[#F47125] bg-[#FFF4EC] dark:bg-[#F47125]/15 text-[#D95F18] dark:text-[#FF8A47]'
-                      : 'border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
+                      : 'border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
                   }`}
                 >
                   {at('banners.modeImageOnly')}
@@ -628,7 +647,7 @@ export const AdminBannersPage: React.FC = () => {
                   className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                     displayMode === 'with-overlay'
                       ? 'border-[#F47125] bg-[#FFF4EC] dark:bg-[#F47125]/15 text-[#D95F18] dark:text-[#FF8A47]'
-                      : 'border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
+                      : 'border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
                   }`}
                 >
                   {at('banners.modeWithOverlay')}
@@ -749,18 +768,20 @@ export const AdminBannersPage: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                  {at('categories.sortOrder')}
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <AdminFieldWrapper
+                label={at('categories.sortOrder')}
+                optional
+                hint={at('banners.sortOrderHint')}
+              >
                 <Input
                   type="number"
                   value={sortOrder}
                   onChange={(e) => setSortOrder(Number(e.target.value))}
+                  placeholder="0"
                   className="text-xs"
                 />
-              </div>
+              </AdminFieldWrapper>
 
               <div className="flex items-center pt-5">
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
@@ -775,7 +796,7 @@ export const AdminBannersPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[#E1E4EA] dark:border-[#23334F]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#CBD5E1] dark:border-[#2D4063]">
               <Button
                 type="button"
                 variant="outline"

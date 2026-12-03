@@ -3,8 +3,10 @@ import { History, Search, Filter, Clock, Eye, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useToast } from '../../context/ToastContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
+import { AdminEmptyState } from '../../components/admin/AdminEmptyState';
 import { ActivityLog } from '../../types/database';
 
 export const AdminActivityPage: React.FC = () => {
@@ -60,16 +62,16 @@ export const AdminActivityPage: React.FC = () => {
     <div className="space-y-6 pb-16">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#0F1A2C] dark:text-slate-100">{at('activity.title')}</h1>
-        <p className="text-sm text-[#5B6577] dark:text-slate-400">
+        <p className="text-sm text-[#475569] dark:text-[#B8C5D8]">
           {at('activity.subtitle')}
         </p>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="sm:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B6577] dark:text-slate-400" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-[#B8C5D8]" />
             <Input
               type="text"
               placeholder={at('activity.searchPlaceholder')}
@@ -83,7 +85,7 @@ export const AdminActivityPage: React.FC = () => {
             <select
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] px-3 text-xs text-[#0F1A2C] dark:text-slate-100 focus:border-[#F47125] focus:outline-none"
             >
               <option value="all">{at('activity.allEntities')}</option>
               <option value="products">{at('nav.products')}</option>
@@ -99,17 +101,38 @@ export const AdminActivityPage: React.FC = () => {
       </div>
 
       {/* Activity Logs Table */}
-      <div className="rounded-2xl border border-[#E1E4EA] dark:border-[#23334F] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#131E33] shadow-xs overflow-hidden">
         {loading ? (
           <div className="flex h-64 items-center justify-center">
             <Spinner size="lg" className="text-[#F47125]" />
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#5B6577] dark:text-slate-400">{at('common.noRecords')}</div>
+          <div className="p-6">
+            <AdminEmptyState
+              icon={<History className="h-6 w-6" />}
+              title={at('common.noRecords')}
+              description={at('activity.emptyDesc')}
+              action={
+                searchQuery || entityFilter !== 'all' ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setEntityFilter('all');
+                    }}
+                  >
+                    {at('products.clearFilters')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          </div>
         ) : (
           <div className="overflow-x-auto admin-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E1E4EA] dark:border-[#23334F] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#5B6577] dark:text-slate-400">
+              <thead className="border-b border-[#CBD5E1] dark:border-[#2D4063] bg-[#F8FAFC] dark:bg-[#0E1729] text-[#475569] dark:text-[#B8C5D8]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">{at('activity.col.timestamp')}</th>
                   <th className="py-3 px-4 font-semibold">{at('activity.col.action')}</th>
@@ -121,8 +144,8 @@ export const AdminActivityPage: React.FC = () => {
               <tbody className="divide-y divide-[#F1F3F5] dark:divide-[#1E2E4A]">
                 {filteredLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#182640]/60 transition-colors">
-                    <td className="py-3 px-4 text-[#5B6577] dark:text-slate-400 flex items-center gap-1.5 font-mono text-[11px] whitespace-nowrap">
-                      <Clock className="h-3.5 w-3.5 text-gray-400 dark:text-slate-500 shrink-0" />
+                    <td className="py-3 px-4 text-[#475569] dark:text-[#B8C5D8] flex items-center gap-1.5 font-mono text-[11px] whitespace-nowrap">
+                      <Clock className="h-3.5 w-3.5 text-[#475569] dark:text-[#B8C5D8] shrink-0" />
                       {formatAdminDate(log.created_at, true)}
                     </td>
 
@@ -132,11 +155,11 @@ export const AdminActivityPage: React.FC = () => {
                       </span>
                     </td>
 
-                    <td className="py-3 px-4 font-semibold text-[#F47125] dark:text-[#FF8A47] uppercase text-[11px]">
+                    <td className="py-3 px-4 font-semibold text-[#C2410C] dark:text-[#FF9458] uppercase text-[11px]">
                       {log.entity}
                     </td>
 
-                    <td className="py-3 px-4 font-mono text-gray-500 dark:text-slate-400 max-w-[120px] truncate">
+                    <td className="py-3 px-4 font-mono text-[#475569] dark:text-[#B8C5D8] max-w-[120px] truncate">
                       {log.entity_id || '—'}
                     </td>
 
@@ -145,12 +168,12 @@ export const AdminActivityPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedLog(log)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#17263E] dark:text-slate-200 hover:text-[#F47125] dark:hover:text-[#FF8A47]"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#17263E] dark:text-slate-200 hover:text-[#F47125] dark:hover:text-[#FF8A47] cursor-pointer"
                         >
                           <Eye className="h-3.5 w-3.5" /> {at('activity.viewJson')}
                         </button>
                       ) : (
-                        <span className="text-gray-400 dark:text-slate-500">—</span>
+                        <span className="text-[#475569] dark:text-[#B8C5D8]">—</span>
                       )}
                     </td>
                   </tr>
