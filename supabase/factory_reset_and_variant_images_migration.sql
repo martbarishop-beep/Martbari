@@ -4,6 +4,12 @@
 -- Preserves all financial delete-immutability triggers (prevent_financial_record_delete).
 -- ============================================================================
 
+-- 0. Ensure sequences exist for order numbers and vouchers
+CREATE SEQUENCE IF NOT EXISTS public.order_number_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS public.courier_settlement_voucher_seq START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS public.supplier_payment_voucher_seq START WITH 1 INCREMENT BY 1;
+GRANT USAGE, SELECT ON SEQUENCE public.order_number_seq, public.courier_settlement_voucher_seq, public.supplier_payment_voucher_seq TO authenticated;
+
 -- 1. Multi-image support on public.product_variants
 ALTER TABLE public.product_variants
   ADD COLUMN IF NOT EXISTS image_urls jsonb NOT NULL DEFAULT '[]'::jsonb;
@@ -143,7 +149,9 @@ CREATE POLICY "product_images_public_select"
     )
   );
 
-DROP VIEW IF EXISTS public.public_products;
+DROP VIEW IF EXISTS public.public_product_variants CASCADE;
+DROP VIEW IF EXISTS public.public_products CASCADE;
+
 CREATE VIEW public.public_products AS
 SELECT
   id,
@@ -186,7 +194,6 @@ WHERE is_active = true
 
 GRANT SELECT ON public.public_products TO anon, authenticated;
 
-DROP VIEW IF EXISTS public.public_product_variants;
 CREATE VIEW public.public_product_variants AS
 SELECT
   pv.id,
@@ -208,12 +215,12 @@ WHERE pv.is_active = true
 GRANT SELECT ON public.public_product_variants TO anon, authenticated;
 
 -- 6. Update ALL Financial & Accounting Views to strictly exclude voided records
-DROP VIEW IF EXISTS public.v_cash_position;
-DROP VIEW IF EXISTS public.v_monthly_profit_loss;
-DROP VIEW IF EXISTS public.v_supplier_payables_summary;
-DROP VIEW IF EXISTS public.v_supplier_payables;
-DROP VIEW IF EXISTS public.v_courier_receivables;
-DROP VIEW IF EXISTS public.v_order_financials;
+DROP VIEW IF EXISTS public.v_cash_position CASCADE;
+DROP VIEW IF EXISTS public.v_monthly_profit_loss CASCADE;
+DROP VIEW IF EXISTS public.v_supplier_payables_summary CASCADE;
+DROP VIEW IF EXISTS public.v_supplier_payables CASCADE;
+DROP VIEW IF EXISTS public.v_courier_receivables CASCADE;
+DROP VIEW IF EXISTS public.v_order_financials CASCADE;
 
 CREATE OR REPLACE VIEW public.v_order_financials
 WITH (security_invoker = true) AS
@@ -927,8 +934,18 @@ DECLARE
 
   v_archive_reasons    jsonb := '[]'::jsonb;
 BEGIN
-  IF v_uid IS NULL OR NOT public.is_super_admin() THEN
-    RAISE EXCEPTION 'Only primary admin can execute a factory reset.';
+  -- Determine calling user ID; if executed in Supabase SQL Editor (auth.uid() is null), fallback to primary admin profile
+  IF v_uid IS NULL THEN
+    SELECT id INTO v_uid
+    FROM public.profiles
+    WHERE role = 'admin' AND is_active = true
+    ORDER BY created_at ASC
+    LIMIT 1;
+  END IF;
+
+  -- Security check: allowed if running in Supabase SQL Editor (postgres superuser) OR authenticated as super admin
+  IF current_user <> 'postgres' AND session_user <> 'postgres' AND (auth.uid() IS NULL OR NOT public.is_super_admin()) THEN
+    RAISE EXCEPTION 'Only primary admin or database administrator can execute a factory reset.';
   END IF;
 
   -- 1. Void Courier Settlements & Settlement Orders (never hard-delete ledger rows)
@@ -1260,10 +1277,12 @@ BEGIN
   FROM public.orders
   WHERE order_number ~ '^MB-\d{4}-\d+$';
 
-  IF v_max_order_seq <= 0 THEN
-    PERFORM setval('public.order_number_seq', 1, false);
-  ELSE
-    PERFORM setval('public.order_number_seq', v_max_order_seq, true);
+  IF to_regclass('public.order_number_seq') IS NOT NULL THEN
+    IF v_max_order_seq <= 0 THEN
+      PERFORM setval('public.order_number_seq', 1, false);
+    ELSE
+      PERFORM setval('public.order_number_seq', v_max_order_seq, true);
+    END IF;
   END IF;
 
   SELECT COALESCE(MAX((substring(voucher_no from '(\d+)$'))::bigint), 0)
@@ -1271,10 +1290,12 @@ BEGIN
   FROM public.courier_settlements
   WHERE voucher_no ~ '^CS-\d{4}-\d+$';
 
-  IF v_max_cs_seq <= 0 THEN
-    PERFORM setval('public.courier_settlement_voucher_seq', 1, false);
-  ELSE
-    PERFORM setval('public.courier_settlement_voucher_seq', v_max_cs_seq, true);
+  IF to_regclass('public.courier_settlement_voucher_seq') IS NOT NULL THEN
+    IF v_max_cs_seq <= 0 THEN
+      PERFORM setval('public.courier_settlement_voucher_seq', 1, false);
+    ELSE
+      PERFORM setval('public.courier_settlement_voucher_seq', v_max_cs_seq, true);
+    END IF;
   END IF;
 
   SELECT COALESCE(MAX((substring(voucher_no from '(\d+)$'))::bigint), 0)
@@ -1282,10 +1303,12 @@ BEGIN
   FROM public.supplier_payments
   WHERE voucher_no ~ '^SP-\d{4}-\d+$';
 
-  IF v_max_sp_seq <= 0 THEN
-    PERFORM setval('public.supplier_payment_voucher_seq', 1, false);
-  ELSE
-    PERFORM setval('public.supplier_payment_voucher_seq', v_max_sp_seq, true);
+  IF to_regclass('public.supplier_payment_voucher_seq') IS NOT NULL THEN
+    IF v_max_sp_seq <= 0 THEN
+      PERFORM setval('public.supplier_payment_voucher_seq', 1, false);
+    ELSE
+      PERFORM setval('public.supplier_payment_voucher_seq', v_max_sp_seq, true);
+    END IF;
   END IF;
 
   -- Note: public.settings (including show_demo_data), public.profiles, public.pages,
@@ -1376,3 +1399,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.factory_reset_data(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.factory_reset_data(jsonb) TO authenticated;
+
+-- ============================================================================
+-- 10. Run Factory Reset immediately: wipes all demo/test data & outputs audit JSON
+-- ============================================================================
+SELECT public.factory_reset_data();
