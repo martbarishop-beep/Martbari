@@ -131,6 +131,7 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   'header.noPhone': { en: 'No phone', bn: 'ফোন নম্বর নেই' },
   'header.viewStore': { en: 'View Storefront', bn: 'স্টোরফ্রন্ট দেখুন' },
   'header.storefrontShort': { en: 'Storefront', bn: 'স্টোরফ্রন্ট' },
+  'header.profileMenu': { en: 'Profile menu', bn: 'প্রোফাইল মেনু' },
 
   // Status Badges
   'status.pending': { en: 'Pending', bn: 'পেন্ডিং' },

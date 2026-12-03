@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   Bell,
@@ -86,6 +87,62 @@ function computeClampedDropdownPosition(
   return { top, left, width, maxHeight };
 }
 
+interface UserMenuPosition {
+  top: number;
+  left: number;
+  maxHeight: number;
+  placement: 'bottom-end' | 'top-end';
+}
+
+function computeUserMenuPosition(
+  triggerEl: HTMLElement | null,
+  menuEl: HTMLElement | null,
+): UserMenuPosition | null {
+  if (!triggerEl || typeof window === 'undefined') return null;
+
+  const rect = triggerEl.getBoundingClientRect();
+  const margin = 12;
+  const gap = 8;
+  const vw = window.innerWidth;
+  const vh = window.visualViewport?.height ?? window.innerHeight;
+  const width = Math.min(280, Math.max(200, vw - margin * 2));
+  const measuredHeight = menuEl?.offsetHeight || 240;
+  const maxDvhHeight = Math.max(160, vh - 80);
+
+  // Shift horizontally so menu stays right-aligned to avatar while keeping 12px viewport margin
+  let left = rect.right - width;
+  if (left + width > vw - margin) {
+    left = vw - width - margin;
+  }
+  if (left < margin) {
+    left = margin;
+  }
+
+  // Flip vertically if below lacks room and above has more space
+  const spaceBelow = Math.max(0, vh - rect.bottom - gap - margin);
+  const spaceAbove = Math.max(0, rect.top - gap - margin);
+  const openAbove =
+    spaceBelow < Math.min(measuredHeight, maxDvhHeight) && spaceAbove > spaceBelow;
+
+  const availableVertical = openAbove ? spaceAbove : spaceBelow;
+  const maxHeight = Math.max(140, Math.min(maxDvhHeight, availableVertical));
+  const effectiveHeight = Math.min(measuredHeight, maxHeight);
+
+  let top: number;
+  if (openAbove) {
+    top = Math.max(margin, rect.top - gap - effectiveHeight);
+  } else {
+    top = Math.min(rect.bottom + gap, Math.max(margin, vh - margin - effectiveHeight));
+  }
+
+  return {
+    top,
+    left,
+    maxHeight,
+    placement: openAbove ? 'top-end' : 'bottom-end',
+  };
+}
+
 export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => {
   const { user, profile, role, signOut } = useAdminAuth();
   const { adminLang, setAdminLang, at, tAdminField } = useAdminLanguage();
@@ -119,7 +176,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const userButtonRef = useRef<HTMLButtonElement>(null);
-  const [userMenuPos, setUserMenuPos] = useState<DropdownPosition | null>(null);
+  const userDropdownPortalRef = useRef<HTMLDivElement>(null);
+  const [userMenuPos, setUserMenuPos] = useState<UserMenuPosition | null>(null);
 
   const userEmail = user?.email || '';
   const displayEmail = userEmail || profile?.full_name || 'Admin';
@@ -138,9 +196,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
     if (showNotifications) {
       setNotifPos(computeClampedDropdownPosition(notifButtonRef.current, 288, 'right'));
     }
-    if (showUserMenu) {
-      setUserMenuPos(computeClampedDropdownPosition(userButtonRef.current, 256, 'right'));
-    }
     if (showSearchDropdown) {
       const target = mobileSearchOpen
         ? mobileSearchInputRef.current
@@ -150,15 +205,57 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
         : Math.max(searchContainerRef.current?.offsetWidth ?? 320, 300);
       setSearchPos(computeClampedDropdownPosition(target, desiredWidth, 'left'));
     }
-  }, [showNotifications, showUserMenu, showSearchDropdown, mobileSearchOpen]);
+  }, [showNotifications, showSearchDropdown, mobileSearchOpen]);
 
   useEffect(() => {
     updateDropdownPositions();
-    if (!showNotifications && !showUserMenu && !showSearchDropdown) return;
+    if (!showNotifications && !showSearchDropdown) return;
 
     window.addEventListener('resize', updateDropdownPositions);
     return () => window.removeEventListener('resize', updateDropdownPositions);
-  }, [showNotifications, showUserMenu, showSearchDropdown, updateDropdownPositions]);
+  }, [showNotifications, showSearchDropdown, updateDropdownPositions]);
+
+  // Compute portal position (flip + shift + 12px margin) for profile dropdown on open
+  useLayoutEffect(() => {
+    if (!showUserMenu) {
+      setUserMenuPos(null);
+      return;
+    }
+
+    const recalc = () => {
+      setUserMenuPos(
+        computeUserMenuPosition(userButtonRef.current, userDropdownPortalRef.current),
+      );
+    };
+
+    recalc();
+    const rafId = window.requestAnimationFrame(recalc);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [showUserMenu, adminLang, isDark]);
+
+  // Close profile dropdown on page scroll or viewport resize
+  useEffect(() => {
+    if (!showUserMenu) return;
+
+    const handleScroll = (e: Event) => {
+      const target = e.target as Node | null;
+      if (target && userDropdownPortalRef.current?.contains(target)) {
+        return;
+      }
+      setShowUserMenu(false);
+    };
+
+    const handleResize = () => {
+      setShowUserMenu(false);
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [showUserMenu]);
 
   // '/' keyboard shortcut to focus search & Escape to close all menus
   useEffect(() => {
@@ -173,6 +270,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
         document.activeElement?.tagName !== 'SELECT'
       ) {
         e.preventDefault();
+        setShowNotifications(false);
+        setShowUserMenu(false);
         if (window.innerWidth < 640) {
           setMobileSearchOpen(true);
           setTimeout(() => mobileSearchInputRef.current?.focus(), 20);
@@ -180,35 +279,33 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
           searchInputRef.current?.focus();
         }
       } else if (e.key === 'Escape') {
+        const wasUserMenuOpen = showUserMenu;
         setShowSearchDropdown(false);
         setShowNotifications(false);
         setShowUserMenu(false);
         setMobileSearchOpen(false);
+        if (wasUserMenuOpen) {
+          userButtonRef.current?.focus();
+        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [showUserMenu]);
 
   // Close dropdowns on outside click
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      if (searchContainerRef.current && !searchContainerRef.current.contains(target)) {
         setShowSearchDropdown(false);
       }
-      if (
-        notifContainerRef.current &&
-        !notifContainerRef.current.contains(e.target as Node)
-      ) {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(target)) {
         setShowNotifications(false);
       }
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(e.target as Node)
-      ) {
+      const insideTrigger = userMenuRef.current?.contains(target);
+      const insidePortal = userDropdownPortalRef.current?.contains(target);
+      if (!insideTrigger && !insidePortal) {
         setShowUserMenu(false);
       }
     };
@@ -257,6 +354,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
       return;
     }
 
+    setShowNotifications(false);
+    setShowUserMenu(false);
     setIsSearching(true);
     setShowSearchDropdown(true);
 
@@ -472,7 +571,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 onFocus={() => {
-                  if (globalSearch.trim().length >= 2) setShowSearchDropdown(true);
+                  if (globalSearch.trim().length >= 2) {
+                    setShowUserMenu(false);
+                    setShowNotifications(false);
+                    setShowSearchDropdown(true);
+                  }
                 }}
                 placeholder={at('header.searchPlaceholder')}
                 aria-label={at('header.openSearch')}
@@ -512,6 +615,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
             <button
               type="button"
               onClick={() => {
+                setShowUserMenu(false);
+                setShowNotifications(false);
                 setMobileSearchOpen(true);
                 setTimeout(() => mobileSearchInputRef.current?.focus(), 20);
               }}
@@ -577,6 +682,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                 type="button"
                 onClick={() => {
                   setShowUserMenu(false);
+                  setShowSearchDropdown(false);
                   setShowNotifications((prev) => !prev);
                 }}
                 aria-label={at('header.notifications')}
@@ -661,112 +767,132 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               )}
             </div>
 
-            {/* Profile Avatar + Email (hidden on mobile & medium screens) + Dropdown Menu */}
+            {/* Profile Avatar Only (>=44px tap target) + Portal Dropdown Menu */}
             <div ref={userMenuRef} className="relative">
               <button
                 ref={userButtonRef}
                 type="button"
                 onClick={() => {
                   setShowNotifications(false);
+                  setShowSearchDropdown(false);
                   setShowUserMenu((prev) => !prev);
                 }}
                 aria-expanded={showUserMenu}
-                aria-haspopup="true"
-                aria-label={at('header.account')}
+                aria-haspopup="menu"
+                aria-controls={showUserMenu ? 'admin-profile-dropdown' : undefined}
+                aria-label={`${at('header.account')} — ${displayEmail}`}
                 title={displayEmail}
-                className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-[34px] items-center justify-center gap-2 rounded-xl sm:rounded-lg border border-slate-200/90 bg-slate-50 p-1 sm:px-1.5 xl:pr-2.5 hover:bg-slate-100 dark:border-[#23334F] dark:bg-[#131E33] dark:hover:bg-[#182640] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
+                className="group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
               >
-                <div className="flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-[#17263E] text-xs font-bold text-white dark:bg-[#F47125]">
+                <span
+                  className={cn(
+                    'flex h-9 w-9 sm:h-[34px] sm:w-[34px] items-center justify-center rounded-full border border-slate-200/90 bg-[#17263E] text-xs font-bold text-white shadow-xs transition-all dark:border-[#23334F] dark:bg-[#F47125]',
+                    showUserMenu
+                      ? 'ring-2 ring-[#F47125] ring-offset-2 ring-offset-white dark:ring-offset-[#0E1729]'
+                      : 'group-hover:ring-2 group-hover:ring-[#F47125]/50 group-hover:ring-offset-1 group-hover:ring-offset-white dark:group-hover:ring-offset-[#0E1729]',
+                  )}
+                >
                   {avatarInitial}
-                </div>
-                <span className="hidden xl:inline-block max-w-[180px] truncate text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
-                  {displayEmail}
                 </span>
               </button>
 
-              {showUserMenu && (
-                <div
-                  style={
-                    userMenuPos
-                      ? {
-                          position: 'fixed',
-                          top: `${userMenuPos.top}px`,
-                          left: `${userMenuPos.left}px`,
-                          width: `${userMenuPos.width}px`,
-                          maxHeight: `${userMenuPos.maxHeight}px`,
-                        }
-                      : undefined
-                  }
-                  className="fixed z-50 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-1 dark:border-[#23334F] dark:bg-[#131E33]"
-                >
-                  {/* Email + Role Badge */}
-                  <div className="border-b border-slate-100 px-2.5 py-2.5 dark:border-[#1E2E4A]">
-                    <p
-                      className="truncate text-xs font-bold text-[#0F1A2C] dark:text-slate-100"
-                      title={displayEmail}
-                    >
-                      {displayEmail}
-                    </p>
-                    {profile?.full_name && userEmail && profile.full_name !== userEmail && (
-                      <p className="truncate text-[11px] text-[#475569] dark:text-[#B8C5D8] mt-0.5">
-                        {profile.full_name}
-                      </p>
-                    )}
-                    <span className="mt-1.5 inline-flex items-center rounded-md bg-[#F47125]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D95F18] dark:bg-[#F47125]/20 dark:text-[#FF8A47]">
-                      {role ?? 'staff'}
-                    </span>
-                  </div>
-
-                  {/* Single Theme Toggle Inside Dropdown */}
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isDark}
-                    aria-label={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
-                    onClick={toggleTheme}
-                    className="flex min-h-[40px] w-full items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#0F1A2C] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#182640] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
-                  >
-                    <span className="flex items-center gap-2">
-                      {isDark ? (
-                        <Sun className="h-4 w-4 text-amber-400" />
-                      ) : (
-                        <Moon className="h-4 w-4 text-[#5B6577]" />
-                      )}
-                      <span>{isDark ? at('theme.lightMode') : at('theme.darkMode')}</span>
-                    </span>
-                    <span
+              {showUserMenu &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                  <>
+                    {/* Subtle mobile backdrop overlay (< sm) */}
+                    <div
                       aria-hidden="true"
-                      className={cn(
-                        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-                        isDark ? 'bg-[#F47125]' : 'bg-slate-300 dark:bg-slate-700',
-                      )}
+                      onClick={() => setShowUserMenu(false)}
+                      className="fixed inset-0 z-[75] bg-slate-950/30 backdrop-blur-[1px] sm:hidden"
+                    />
+
+                    {/* Auto-positioned profile dropdown card */}
+                    <div
+                      ref={userDropdownPortalRef}
+                      id="admin-profile-dropdown"
+                      role="menu"
+                      aria-label={at('header.profileMenu')}
+                      style={{
+                        position: 'fixed',
+                        top: userMenuPos ? `${userMenuPos.top}px` : '60px',
+                        left: userMenuPos ? `${userMenuPos.left}px` : undefined,
+                        right: userMenuPos ? undefined : '12px',
+                        width: 'min(280px, calc(100vw - 24px))',
+                        maxHeight: userMenuPos
+                          ? `${userMenuPos.maxHeight}px`
+                          : 'calc(100dvh - 80px)',
+                      }}
+                      className="admin-scrollbar fixed z-[80] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl space-y-1 dark:border-[#23334F] dark:bg-[#131E33]"
                     >
-                      <span
-                        className={cn(
-                          'inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform',
-                          isDark ? 'translate-x-4.5' : 'translate-x-1',
+                      {/* Full Email + Role Badge */}
+                      <div className="border-b border-slate-100 px-2.5 py-2.5 dark:border-[#1E2E4A]">
+                        <p className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100 break-words [overflow-wrap:anywhere]">
+                          {displayEmail}
+                        </p>
+                        {profile?.full_name && userEmail && profile.full_name !== userEmail && (
+                          <p className="mt-0.5 text-[11px] text-[#475569] dark:text-[#B8C5D8] break-words [overflow-wrap:anywhere]">
+                            {profile.full_name}
+                          </p>
                         )}
-                      />
-                    </span>
-                  </button>
+                        <span className="mt-1.5 inline-flex items-center rounded-md bg-[#F47125]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D95F18] dark:bg-[#F47125]/20 dark:text-[#FF8A47]">
+                          {role ?? 'staff'}
+                        </span>
+                      </div>
 
-                  <div className="my-1 border-t border-slate-100 dark:border-[#1E2E4A]" />
+                      {/* Theme Toggle Inside Dropdown */}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isDark}
+                        aria-label={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
+                        onClick={toggleTheme}
+                        className="flex min-h-[44px] w-full items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#0F1A2C] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#182640] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
+                      >
+                        <span className="flex items-center gap-2">
+                          {isDark ? (
+                            <Sun className="h-4 w-4 text-amber-400" />
+                          ) : (
+                            <Moon className="h-4 w-4 text-[#5B6577]" />
+                          )}
+                          <span>{isDark ? at('theme.lightMode') : at('theme.darkMode')}</span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
+                            isDark ? 'bg-[#F47125]' : 'bg-slate-300 dark:bg-slate-700',
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform',
+                              isDark ? 'translate-x-4.5' : 'translate-x-1',
+                            )}
+                          />
+                        </span>
+                      </button>
 
-                  {/* Sign Out */}
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setShowUserMenu(false);
-                      await signOut();
-                      navigate('/admin/login');
-                    }}
-                    className="flex min-h-[40px] w-full items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 dark:text-rose-400 dark:hover:bg-rose-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>{at('nav.signOut')}</span>
-                  </button>
-                </div>
-              )}
+                      <div className="my-1 border-t border-slate-100 dark:border-[#1E2E4A]" />
+
+                      {/* Sign Out */}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={async () => {
+                          setShowUserMenu(false);
+                          await signOut();
+                          navigate('/admin/login');
+                        }}
+                        className="flex min-h-[44px] w-full items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 dark:text-rose-400 dark:hover:bg-rose-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>{at('nav.signOut')}</span>
+                      </button>
+                    </div>
+                  </>,
+                  document.body,
+                )}
             </div>
           </div>
         </>
