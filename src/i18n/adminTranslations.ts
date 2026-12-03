@@ -1121,8 +1121,8 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'কাস্টমার স্টোরে যে নামে পণ্যটি দেখবে তা বাংলা ও ইংরেজিতে লিখুন।',
   },
   'productForm.titleTip': {
-    en: 'Include brand, model, or key feature (e.g. "SoundWave Pods Pro ANC Earbuds"). Both BN and EN tabs improve search & Google SEO.',
-    bn: 'নামের সাথে মডেল বা মূল বৈশিষ্ট্য রাখলে কাস্টমার সহজে খুঁজে পায়। উদাহরণ: "সাউন্ডওয়েভ পডস প্রো ইয়ারবাডস"। বাংলা ও ইংরেজি দুটো ট্যাবই পূরণ করুন।',
+    en: 'Include brand, model, or key feature (e.g. "SoundWave Pods Pro ANC Earbuds"). Write in either Bengali or English. The other language is translated automatically when you save. You can review or edit it from "View/Edit translation".',
+    bn: 'নামের সাথে মডেল বা মূল বৈশিষ্ট্য রাখলে কাস্টমার সহজে খুঁজে পায়। উদাহরণ: "সাউন্ডওয়েভ পডস প্রো ইয়ারবাডস"। আপনি বাংলা বা ইংরেজি, যেকোনো একটি ভাষায় লিখুন। সেভ করলে অন্য ভাষায় স্বয়ংক্রিয় অনুবাদ হয়ে যাবে। চাইলে "অনুবাদ দেখুন/এডিট করুন" থেকে অনুবাদ ঠিক করতে পারবেন।',
   },
   'productForm.slugLabel': { en: 'Product Page URL (Slug)', bn: 'পণ্যের ওয়েব লিংক (URL Slug)' },
   'productForm.slugHint': {
@@ -1135,8 +1135,8 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'পণ্যের মূল ২-১টি সুবিধা লিখুন যা পণ্য কার্ডের নিচে দেখাবে।',
   },
   'productForm.fullDescHint': {
-    en: 'Detailed features, box contents, usage instructions & sizing in BN/EN tabs.',
-    bn: 'বিস্তারিত বৈশিষ্ট্য, বক্সে কী কী থাকছে ও ব্যবহারবিধি বাংলা এবং ইংরেজি ট্যাবে লিখুন।',
+    en: 'Detailed features, box contents, usage instructions & sizing. Write in either Bengali or English.',
+    bn: 'বিস্তারিত বৈশিষ্ট্য, বক্সে কী কী থাকছে ও ব্যবহারবিধি লিখুন।',
   },
   'productForm.priceHint': {
     en: 'Standard selling price shown to customers (without discount).',
@@ -1240,8 +1240,8 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'গুগল সার্চ রেজাল্টে নামের নিচে যে ছোট বিবরণ দেখাবে।',
   },
   'productForm.errNameRequired': {
-    en: 'Please enter the Product Title in English (switch to the English tab).',
-    bn: 'পণ্যের ইংরেজি নাম দেওয়া আবশ্যক (English ট্যাবে গিয়ে নামটি লিখুন)।',
+    en: 'Please enter the Product Title.',
+    bn: 'অনুগ্রহ করে পণ্যের নাম লিখুন।',
   },
   'productForm.errPriceRequired': {
     en: 'Please enter a Regular Selling Price greater than 0.',
@@ -1720,8 +1720,8 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'ওয়েবসাইটের ফুটার মেনু ও পেজের শীর্ষে এই শিরোনামটি দেখাবে।',
   },
   'pages.bodyHint': {
-    en: 'Write complete policy details in both Bangla and English using formatting tools below.',
-    bn: 'বাংলা ও ইংরেজি — উভয় ট্যাবে নীতিমালার পূর্ণ বিবরণ লিখুন।',
+    en: 'Write complete policy details using formatting tools below.',
+    bn: 'নিচে ফরম্যাটিং টুল ব্যবহার করে নীতিমালার পূর্ণ বিবরণ লিখুন।',
   },
   'pages.bodyTip': {
     en: 'Storefront visitors automatically see Bangla text on /bn/* pages and English text on /en/* pages.',
