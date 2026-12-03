@@ -37,6 +37,7 @@ import {
   AdminFieldWrapper,
   InfoTipButton,
 } from '../../components/admin/AdminFieldHint';
+import { ProductImageGuideButton } from '../../components/admin/ProductImageGuideModal';
 import { QuickGuideBanner } from '../../components/admin/QuickGuideBanner';
 import { AdminDateTimeInput } from '../../components/admin/AdminDateTimeInput';
 import { AdminDateTimePreview } from '../../components/admin/AdminDateInput';
@@ -1229,7 +1230,7 @@ export const AdminProductFormPage: React.FC = () => {
                 <h2 className="text-sm font-bold uppercase tracking-wider text-[#0F1A2C] dark:text-slate-100">
                   {at('productForm.sec3')}
                 </h2>
-                <InfoTipButton tip={at('productForm.imagesTip')} label={at('productForm.sec3')} />
+                <ProductImageGuideButton />
               </div>
               <span className="text-xs font-semibold text-[#475569] dark:text-[#B8C5D8] tabular-nums">
                 {at('uploader.countLabel', { count: uploadedImages.length })} / 20

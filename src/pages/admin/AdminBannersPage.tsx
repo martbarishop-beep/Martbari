@@ -22,7 +22,6 @@ import { Spinner } from '../../components/ui/Spinner';
 import { isDemoBanner } from '../../config/demoCatalog';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
-import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
 import { supabase } from '../../lib/supabase';
 import { clearHomeCache } from '../HomePage';
 import type { Banner } from '../../types/database';
@@ -35,6 +34,35 @@ interface ProductOption {
 }
 
 type BannerDisplayMode = 'cover-only' | 'with-overlay';
+
+const OPTIONAL_BANNER_COLUMNS = new Set([
+  'product_id',
+  'is_demo',
+  'label_bn',
+  'label_en',
+  'subtitle_bn',
+  'subtitle_en',
+  'price_badge_bn',
+  'price_badge_en',
+  'button_text_bn',
+  'button_text_en',
+  'secondary_button_text_bn',
+  'secondary_button_text_en',
+  'secondary_link_url',
+]);
+
+function extractMissingBannerColumn(err: unknown): string | null {
+  if (!err || typeof err !== 'object') return null;
+  const e = err as { message?: string; details?: string; hint?: string };
+  const text = `${e.message || ''} ${e.details || ''} ${e.hint || ''}`;
+  const pgrstMatch = text.match(/Could not find the ['"]([a-zA-Z0-9_]+)['"] column/i);
+  if (pgrstMatch?.[1]) return pgrstMatch[1];
+  const pgMatch = text.match(
+    /column\s+["']?([a-zA-Z0-9_]+)["']?\s+(?:of relation\s+["']?[a-zA-Z0-9_]+["']?\s+)?does not exist/i,
+  );
+  if (pgMatch?.[1]) return pgMatch[1];
+  return null;
+}
 
 export const AdminBannersPage: React.FC = () => {
   const { showToast } = useToast();
@@ -124,10 +152,14 @@ export const AdminBannersPage: React.FC = () => {
           banner.button_text_bn ||
           banner.button_text_en,
       );
+      const matchedByLink =
+        !banner.product_id && banner.link_url?.startsWith('/product/')
+          ? products.find((p) => `/product/${p.slug}` === banner.link_url)?.id ?? ''
+          : '';
       setEditingBanner(banner);
       setDisplayMode(hasOverlayCopy ? 'with-overlay' : 'cover-only');
       setImageUrl(banner.image_url);
-      setProductId(banner.product_id || '');
+      setProductId(banner.product_id || matchedByLink || '');
       setLabelBn(banner.label_bn || '');
       setLabelEn(banner.label_en || '');
       setTitleBn(banner.title_bn || '');
@@ -186,7 +218,11 @@ export const AdminBannersPage: React.FC = () => {
     setSaving(true);
     try {
       const isCoverOnly = displayMode === 'cover-only';
-      const payload = {
+      const linkedProduct = productId ? products.find((p) => p.id === productId) : undefined;
+      const resolvedLinkUrl =
+        linkUrl.trim() || (linkedProduct ? `/product/${linkedProduct.slug}` : '');
+
+      const workingPayload: Record<string, unknown> = {
         image_url: imageUrl.trim(),
         product_id: productId || null,
         label_bn: isCoverOnly ? null : labelBn.trim() || null,
@@ -199,27 +235,39 @@ export const AdminBannersPage: React.FC = () => {
         price_badge_en: isCoverOnly ? null : priceBadgeEn.trim() || null,
         button_text_bn: isCoverOnly ? null : buttonTextBn.trim() || null,
         button_text_en: isCoverOnly ? null : buttonTextEn.trim() || null,
-        link_url: linkUrl.trim() || null,
+        link_url: resolvedLinkUrl || null,
         secondary_link_url: isCoverOnly ? null : secondaryLinkUrl.trim() || null,
         sort_order: Number(sortOrder) || 0,
         is_active: isActive,
+        ...(editingBanner ? {} : { is_demo: false }),
       };
 
       const client = supabase;
-      if (editingBanner) {
-        const { error } = await client
-          .from('banners')
-          .update(payload)
-          .eq('id', editingBanner.id);
-        if (error) throw error;
-      } else {
-        const { error } = await insertOrUpdateWithOptionalIsDemo((includeIsDemo) =>
-          client
-            .from('banners')
-            .insert({ ...payload, ...(includeIsDemo ? { is_demo: false } : {}) }),
-        );
-        if (error) throw error;
+      let saveError: unknown = null;
+
+      // Retry cleanly if live DB schema cache lacks optional columns (e.g. product_id, is_demo)
+      for (let attempt = 0; attempt <= OPTIONAL_BANNER_COLUMNS.size; attempt += 1) {
+        const res = editingBanner
+          ? await client.from('banners').update(workingPayload).eq('id', editingBanner.id)
+          : await client.from('banners').insert(workingPayload);
+
+        if (!res.error) {
+          saveError = null;
+          break;
+        }
+
+        const missingCol = extractMissingBannerColumn(res.error);
+        if (missingCol && OPTIONAL_BANNER_COLUMNS.has(missingCol) && missingCol in workingPayload) {
+          delete workingPayload[missingCol];
+          saveError = res.error;
+          continue;
+        }
+
+        saveError = res.error;
+        break;
       }
+
+      if (saveError) throw saveError;
 
       clearHomeCache();
       showToast({
