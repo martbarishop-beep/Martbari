@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -53,6 +53,39 @@ const ROUTE_TITLE_KEYS: Array<{ prefix: string; key: string; exact?: boolean }> 
   { prefix: '/admin/demo-data', key: 'nav.demoData' },
 ];
 
+interface DropdownPosition {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+}
+
+function computeClampedDropdownPosition(
+  triggerEl: HTMLElement | null,
+  desiredWidth: number,
+  align: 'left' | 'right' = 'right',
+): DropdownPosition | null {
+  if (!triggerEl || typeof window === 'undefined') return null;
+  const rect = triggerEl.getBoundingClientRect();
+  const margin = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(desiredWidth, vw - margin * 2);
+
+  let left = align === 'right' ? rect.right - width : rect.left;
+  if (left + width > vw - margin) {
+    left = vw - width - margin;
+  }
+  if (left < margin) {
+    left = margin;
+  }
+
+  const top = Math.min(rect.bottom + 8, vh - 140);
+  const maxHeight = Math.max(160, vh - top - margin);
+
+  return { top, left, width, maxHeight };
+}
+
 export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => {
   const { user, profile, role, signOut } = useAdminAuth();
   const { adminLang, setAdminLang, at, tAdminField } = useAdminLanguage();
@@ -72,16 +105,21 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const [searchPos, setSearchPos] = useState<DropdownPosition | null>(null);
 
   // Notifications
   const [pendingOrdersCount, setPendingOrdersCount] = useState(0);
   const [lowStockCount, setLowStockCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const notifContainerRef = useRef<HTMLDivElement>(null);
+  const notifButtonRef = useRef<HTMLButtonElement>(null);
+  const [notifPos, setNotifPos] = useState<DropdownPosition | null>(null);
 
   // User menu dropdown
   const [showUserMenu, setShowUserMenu] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const userButtonRef = useRef<HTMLButtonElement>(null);
+  const [userMenuPos, setUserMenuPos] = useState<DropdownPosition | null>(null);
 
   const userEmail = user?.email || '';
   const displayEmail = userEmail || profile?.full_name || 'Admin';
@@ -96,7 +134,33 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
     return match ? at(match.key) : at('nav.dashboard');
   }, [location.pathname, at]);
 
-  // '/' keyboard shortcut to focus search
+  const updateDropdownPositions = useCallback(() => {
+    if (showNotifications) {
+      setNotifPos(computeClampedDropdownPosition(notifButtonRef.current, 288, 'right'));
+    }
+    if (showUserMenu) {
+      setUserMenuPos(computeClampedDropdownPosition(userButtonRef.current, 256, 'right'));
+    }
+    if (showSearchDropdown) {
+      const target = mobileSearchOpen
+        ? mobileSearchInputRef.current
+        : searchContainerRef.current;
+      const desiredWidth = mobileSearchOpen
+        ? window.innerWidth - 24
+        : Math.max(searchContainerRef.current?.offsetWidth ?? 320, 300);
+      setSearchPos(computeClampedDropdownPosition(target, desiredWidth, 'left'));
+    }
+  }, [showNotifications, showUserMenu, showSearchDropdown, mobileSearchOpen]);
+
+  useEffect(() => {
+    updateDropdownPositions();
+    if (!showNotifications && !showUserMenu && !showSearchDropdown) return;
+
+    window.addEventListener('resize', updateDropdownPositions);
+    return () => window.removeEventListener('resize', updateDropdownPositions);
+  }, [showNotifications, showUserMenu, showSearchDropdown, updateDropdownPositions]);
+
+  // '/' keyboard shortcut to focus search & Escape to close all menus
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -159,18 +223,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
     async function loadAlertCounts() {
       try {
         const [{ data: pendingOrders }, { data: prods }] = await Promise.all([
-          client
-            .from('orders')
-            .select('*')
-            .eq('status', 'pending'),
-          client
-            .from('products')
-            .select('*')
-            .eq('is_active', true),
+          client.from('orders').select('*').eq('status', 'pending'),
+          client.from('products').select('*').eq('is_active', true),
         ]);
 
         if (pendingOrders) {
-          const validPending = (pendingOrders as Order[]).filter((o) => !o.is_void && !o.is_test);
+          const validPending = (pendingOrders as Order[]).filter(
+            (o) => !o.is_void && !o.is_test,
+          );
           setPendingOrdersCount(validPending.length);
         }
 
@@ -207,7 +267,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
           supabase
             .from('orders')
             .select('*')
-            .or(`order_number.ilike.%${term}%,phone.ilike.%${term}%,customer_name.ilike.%${term}%`)
+            .or(
+              `order_number.ilike.%${term}%,phone.ilike.%${term}%,customer_name.ilike.%${term}%`,
+            )
             .limit(4),
           supabase
             .from('products')
@@ -235,8 +297,21 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
 
   const renderSearchDropdown = () => {
     if (!showSearchDropdown) return null;
+    const style: React.CSSProperties | undefined = searchPos
+      ? {
+          position: 'fixed',
+          top: `${searchPos.top}px`,
+          left: `${searchPos.left}px`,
+          width: `${searchPos.width}px`,
+          maxHeight: `${Math.min(384, searchPos.maxHeight)}px`,
+        }
+      : undefined;
+
     return (
-      <div className="admin-scrollbar absolute left-0 right-0 top-full z-40 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-3 dark:border-[#23334F] dark:bg-[#131E33]">
+      <div
+        style={style}
+        className="admin-scrollbar fixed z-50 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-3 dark:border-[#23334F] dark:bg-[#131E33]"
+      >
         {isSearching ? (
           <div className="p-4 text-center text-xs text-[#475569] dark:text-[#B8C5D8]">
             {at('header.searching')}
@@ -323,7 +398,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
   };
 
   return (
-    <header className="print:hidden sticky top-0 z-30 flex h-14 sm:h-16 w-full items-center justify-between gap-2 sm:gap-3 border-b border-slate-200/85 bg-white/95 px-3 sm:px-5 backdrop-blur-md dark:border-[#1E2E4A] dark:bg-[#0E1729]/95 transition-colors duration-150">
+    <header className="print:hidden sticky top-0 z-30 flex h-[52px] sm:h-14 w-full items-center justify-between gap-1 sm:gap-3 border-b border-slate-200/85 bg-white/90 px-2 sm:px-4 lg:px-5 backdrop-blur-md dark:border-[#1E2E4A] dark:bg-[#0E1729]/90 transition-colors duration-150">
       {/* Expanded Mobile Search Overlay (< sm) */}
       {mobileSearchOpen ? (
         <div ref={searchContainerRef} className="relative flex w-full items-center gap-2 sm:hidden">
@@ -338,7 +413,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                 if (globalSearch.trim().length >= 2) setShowSearchDropdown(true);
               }}
               placeholder={at('header.searchPlaceholder')}
-              className="min-h-[44px] w-full rounded-xl border border-[#F47125] bg-slate-50 pl-9 pr-9 text-sm text-[#0F1A2C] placeholder:text-[#475569] focus:outline-none dark:bg-[#16233B] dark:text-slate-100 dark:placeholder:text-[#94A3B8]"
+              aria-label={at('header.openSearch')}
+              className="min-h-[40px] w-full rounded-xl border border-[#F47125] bg-slate-50 pl-9 pr-9 text-sm text-[#0F1A2C] placeholder:text-[#475569] focus:outline-none dark:bg-[#16233B] dark:text-slate-100 dark:placeholder:text-[#94A3B8]"
             />
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#F47125]" />
             {globalSearch && (
@@ -349,7 +425,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                   setShowSearchDropdown(false);
                 }}
                 aria-label={at('common.clear')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -362,7 +438,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               setShowSearchDropdown(false);
             }}
             aria-label={at('header.closeSearch')}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#5B6577] hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#16233B] dark:text-slate-300 dark:hover:text-white cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#5B6577] hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#16233B] dark:text-slate-300 dark:hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -371,24 +447,24 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
       ) : (
         <>
           {/* Left: Mobile Hamburger + Page Title + Flexible Desktop/Tablet Search */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={onToggleSidebar}
               aria-label={at('sidebar.openMenu')}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:text-slate-300 dark:hover:bg-[#16233B] dark:hover:text-white md:hidden cursor-pointer transition-colors"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:text-slate-300 dark:hover:bg-[#16233B] dark:hover:text-white md:hidden cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            <h1 className="truncate text-sm sm:text-base font-bold text-[#0F1A2C] dark:text-slate-100 md:max-w-[180px] lg:max-w-[220px] xl:max-w-none shrink-0">
+            <h1 className="min-w-0 truncate text-[13px] sm:text-sm lg:text-base font-bold text-[#0F1A2C] dark:text-slate-100 md:max-w-[165px] lg:max-w-[220px] xl:max-w-none sm:shrink-0">
               {currentSectionTitle}
             </h1>
 
             {/* Desktop & Tablet Search Box */}
             <div
               ref={searchContainerRef}
-              className="relative hidden sm:block flex-1 max-w-md min-w-[160px]"
+              className="relative hidden sm:block flex-1 max-w-md min-w-[140px]"
             >
               <input
                 ref={searchInputRef}
@@ -399,14 +475,15 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                   if (globalSearch.trim().length >= 2) setShowSearchDropdown(true);
                 }}
                 placeholder={at('header.searchPlaceholder')}
-                className="h-10 w-full rounded-xl border border-slate-200/90 bg-slate-50 pl-9 pr-11 text-xs text-[#0F1A2C] placeholder:text-[#475569] hover:bg-slate-100/80 focus:border-[#F47125] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F47125]/15 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-100 dark:placeholder:text-[#94A3B8] dark:hover:bg-[#182640] dark:focus:border-[#F47125] dark:focus:bg-[#131E33] transition-colors"
+                aria-label={at('header.openSearch')}
+                className="h-[34px] w-full rounded-lg border border-slate-200/90 bg-slate-50 pl-8 pr-9 text-xs text-[#0F1A2C] placeholder:text-[#475569] hover:bg-slate-100/80 focus:border-[#F47125] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#F47125]/15 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-100 dark:placeholder:text-[#94A3B8] dark:hover:bg-[#182640] dark:focus:border-[#F47125] dark:focus:bg-[#131E33] transition-colors"
               />
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#475569] dark:text-[#B8C5D8]" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#475569] dark:text-[#B8C5D8]" />
 
               {!globalSearch ? (
                 <kbd
                   title={at('header.searchShortcut')}
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex h-5 items-center rounded border border-[#CBD5E1] bg-white px-1.5 font-mono text-[10px] font-semibold text-[#475569] dark:border-[#2D4063] dark:bg-[#0E1729] dark:text-[#B8C5D8]"
+                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden md:inline-flex h-5 items-center rounded border border-[#CBD5E1] bg-white px-1.5 font-mono text-[10px] font-semibold text-[#475569] dark:border-[#2D4063] dark:bg-[#0E1729] dark:text-[#B8C5D8]"
                 >
                   /
                 </kbd>
@@ -418,7 +495,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                     setShowSearchDropdown(false);
                   }}
                   aria-label={at('common.clear')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125] rounded"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -429,8 +506,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
           </div>
 
           {/* Right Action Cluster (exact order):
-              [Mobile Search Icon] -> [View Storefront] -> [EN/বাংলা] -> [Dark Mode] -> [Notifications] -> [Profile] */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              [Mobile Search] -> [Storefront] -> [EN/বাংলা] -> [Notifications] -> [Profile Avatar] */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Mobile Search Icon Button (< sm) */}
             <button
               type="button"
@@ -440,35 +517,37 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               }}
               aria-label={at('header.openSearch')}
               title={at('header.openSearch')}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50 text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-300 dark:hover:bg-[#182640] dark:hover:text-white sm:hidden cursor-pointer transition-colors"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50 text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-300 dark:hover:bg-[#182640] dark:hover:text-white sm:hidden cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
             >
               <Search className="h-4 w-4" />
             </button>
 
-            {/* View Storefront Button (icon-only on mobile/tablet, full label on lg+) */}
+            {/* Compact View Storefront Button (44px icon-only on mobile, compact 34px icon + short label on sm+) */}
             <Link
               to={storefrontUrl}
               target="_blank"
+              rel="noopener noreferrer"
               aria-label={at('header.viewStore')}
               title={at('header.viewStore')}
-              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] lg:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50 lg:px-3 text-xs font-semibold text-[#17263E] hover:border-[#F47125]/50 hover:bg-slate-100 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:border-[#F47125]/50 dark:hover:bg-[#182640] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-[34px] sm:px-2.5 items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border border-slate-200/90 bg-slate-50 text-xs font-semibold text-[#17263E] hover:border-[#F47125]/50 hover:bg-slate-100 dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-200 dark:hover:border-[#F47125]/50 dark:hover:bg-[#182640] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
             >
-              <Store className="h-4 w-4 text-[#F47125] shrink-0" />
-              <span className="hidden lg:inline">{at('header.viewStore')}</span>
-              <ExternalLink className="hidden lg:inline h-3 w-3 opacity-60 shrink-0" />
+              <Store className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-[#F47125] shrink-0" />
+              <span className="hidden sm:inline">{at('header.storefrontShort')}</span>
+              <ExternalLink className="hidden xl:inline h-3 w-3 opacity-55 shrink-0" />
             </Link>
 
             {/* Language Toggle (EN / বাংলা) */}
             <div
               role="group"
               aria-label={at('lang.switch')}
-              className="inline-flex min-h-[44px] sm:min-h-[38px] items-center rounded-xl border border-slate-200/90 bg-slate-100/80 p-1 dark:border-[#23334F] dark:bg-[#131E33]"
+              className="inline-flex h-[40px] sm:h-[34px] items-center rounded-xl sm:rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5 sm:p-1 dark:border-[#23334F] dark:bg-[#131E33] shrink-0"
             >
               <button
                 type="button"
                 onClick={() => setAdminLang('en')}
+                aria-pressed={adminLang === 'en'}
                 className={cn(
-                  'min-h-[34px] sm:min-h-[28px] rounded-lg px-2 sm:px-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer',
+                  'h-[32px] sm:h-[26px] rounded-lg sm:rounded-md px-1.5 sm:px-2 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]',
                   adminLang === 'en'
                     ? 'bg-[#17263E] text-white shadow-xs dark:bg-[#F47125] dark:text-white'
                     : 'text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-slate-100',
@@ -479,8 +558,9 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               <button
                 type="button"
                 onClick={() => setAdminLang('bn')}
+                aria-pressed={adminLang === 'bn'}
                 className={cn(
-                  'min-h-[34px] sm:min-h-[28px] rounded-lg px-2 sm:px-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer',
+                  'h-[32px] sm:h-[26px] rounded-lg sm:rounded-md px-1.5 sm:px-2 text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]',
                   adminLang === 'bn'
                     ? 'bg-[#F47125] text-white shadow-xs'
                     : 'text-[#5B6577] hover:text-[#0F1A2C] dark:text-slate-400 dark:hover:text-slate-100',
@@ -490,25 +570,20 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               </button>
             </div>
 
-            {/* Dark Mode Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
-              title={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
-              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50 text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#131E33] dark:text-amber-400 dark:hover:bg-[#182640] dark:hover:text-amber-300 transition-colors cursor-pointer shrink-0"
-            >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
             {/* Notifications Bell */}
             <div ref={notifContainerRef} className="relative">
               <button
+                ref={notifButtonRef}
                 type="button"
-                onClick={() => setShowNotifications((prev) => !prev)}
+                onClick={() => {
+                  setShowUserMenu(false);
+                  setShowNotifications((prev) => !prev);
+                }}
                 aria-label={at('header.notifications')}
+                aria-expanded={showNotifications}
+                aria-haspopup="true"
                 title={at('header.notifications')}
-                className="relative inline-flex min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50 text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-300 dark:hover:bg-[#182640] dark:hover:text-white transition-colors cursor-pointer shrink-0"
+                className="relative inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-[34px] sm:w-[34px] items-center justify-center rounded-xl sm:rounded-lg border border-slate-200/90 bg-slate-50 text-[#5B6577] hover:bg-slate-100 hover:text-[#0F1A2C] dark:border-[#23334F] dark:bg-[#131E33] dark:text-slate-300 dark:hover:bg-[#182640] dark:hover:text-white transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
               >
                 <Bell className="h-4 w-4" />
                 {totalAlerts > 0 && (
@@ -519,7 +594,20 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl space-y-2 dark:border-[#23334F] dark:bg-[#131E33]">
+                <div
+                  style={
+                    notifPos
+                      ? {
+                          position: 'fixed',
+                          top: `${notifPos.top}px`,
+                          left: `${notifPos.left}px`,
+                          width: `${notifPos.width}px`,
+                          maxHeight: `${notifPos.maxHeight}px`,
+                        }
+                      : undefined
+                  }
+                  className="fixed z-50 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl space-y-2 dark:border-[#23334F] dark:bg-[#131E33]"
+                >
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2 dark:border-[#1E2E4A]">
                     <span className="text-xs font-bold text-[#0F1A2C] dark:text-slate-100">
                       {at('header.notifications')}
@@ -573,25 +661,44 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
               )}
             </div>
 
-            {/* Profile Avatar + Truncated Email + Dropdown Menu */}
+            {/* Profile Avatar + Email (hidden on mobile & medium screens) + Dropdown Menu */}
             <div ref={userMenuRef} className="relative">
               <button
+                ref={userButtonRef}
                 type="button"
-                onClick={() => setShowUserMenu((prev) => !prev)}
+                onClick={() => {
+                  setShowNotifications(false);
+                  setShowUserMenu((prev) => !prev);
+                }}
                 aria-expanded={showUserMenu}
+                aria-haspopup="true"
                 aria-label={at('header.account')}
-                className="flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50 p-1.5 lg:pr-3 hover:bg-slate-100 dark:border-[#23334F] dark:bg-[#131E33] dark:hover:bg-[#182640] transition-colors cursor-pointer shrink-0"
+                title={displayEmail}
+                className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-[34px] items-center justify-center gap-2 rounded-xl sm:rounded-lg border border-slate-200/90 bg-slate-50 p-1 sm:px-1.5 xl:pr-2.5 hover:bg-slate-100 dark:border-[#23334F] dark:bg-[#131E33] dark:hover:bg-[#182640] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
               >
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#17263E] text-xs font-bold text-white dark:bg-[#F47125]">
+                <div className="flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-full bg-[#17263E] text-xs font-bold text-white dark:bg-[#F47125]">
                   {avatarInitial}
                 </div>
-                <span className="hidden lg:inline-block max-w-[160px] xl:max-w-[200px] truncate text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
+                <span className="hidden xl:inline-block max-w-[180px] truncate text-xs font-semibold text-[#0F1A2C] dark:text-slate-200">
                   {displayEmail}
                 </span>
               </button>
 
               {showUserMenu && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-1 dark:border-[#23334F] dark:bg-[#131E33]">
+                <div
+                  style={
+                    userMenuPos
+                      ? {
+                          position: 'fixed',
+                          top: `${userMenuPos.top}px`,
+                          left: `${userMenuPos.left}px`,
+                          width: `${userMenuPos.width}px`,
+                          maxHeight: `${userMenuPos.maxHeight}px`,
+                        }
+                      : undefined
+                  }
+                  className="fixed z-50 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl space-y-1 dark:border-[#23334F] dark:bg-[#131E33]"
+                >
                   {/* Email + Role Badge */}
                   <div className="border-b border-slate-100 px-2.5 py-2.5 dark:border-[#1E2E4A]">
                     <p
@@ -610,11 +717,14 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                     </span>
                   </div>
 
-                  {/* Dark Mode Toggle Inside Dropdown */}
+                  {/* Single Theme Toggle Inside Dropdown */}
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={isDark}
+                    aria-label={isDark ? at('theme.switchToLight') : at('theme.switchToDark')}
                     onClick={toggleTheme}
-                    className="flex min-h-[40px] w-full items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#0F1A2C] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#182640] transition-colors cursor-pointer"
+                    className="flex min-h-[40px] w-full items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#0F1A2C] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#182640] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F47125]"
                   >
                     <span className="flex items-center gap-2">
                       {isDark ? (
@@ -640,20 +750,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                     </span>
                   </button>
 
-                  {/* View Storefront Link */}
-                  <Link
-                    to={storefrontUrl}
-                    target="_blank"
-                    onClick={() => setShowUserMenu(false)}
-                    className="flex min-h-[40px] items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-[#0F1A2C] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#182640] transition-colors"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Store className="h-4 w-4 text-[#F47125]" />
-                      <span>{at('header.viewStore')}</span>
-                    </span>
-                    <ExternalLink className="h-3.5 w-3.5 opacity-55" />
-                  </Link>
-
                   <div className="my-1 border-t border-slate-100 dark:border-[#1E2E4A]" />
 
                   {/* Sign Out */}
@@ -664,7 +760,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleSidebar }) => 
                       await signOut();
                       navigate('/admin/login');
                     }}
-                    className="flex min-h-[40px] w-full items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 dark:text-rose-400 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
+                    className="flex min-h-[40px] w-full items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-[#DC2626] hover:bg-[#DC2626]/10 dark:text-rose-400 dark:hover:bg-rose-500/15 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
                   >
                     <LogOut className="h-4 w-4" />
                     <span>{at('nav.signOut')}</span>

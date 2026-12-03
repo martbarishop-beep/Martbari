@@ -130,6 +130,7 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   'header.lowStockItems': { en: 'Low Stock Items', bn: 'কম স্টক পণ্য' },
   'header.noPhone': { en: 'No phone', bn: 'ফোন নম্বর নেই' },
   'header.viewStore': { en: 'View Storefront', bn: 'স্টোরফ্রন্ট দেখুন' },
+  'header.storefrontShort': { en: 'Storefront', bn: 'স্টোরফ্রন্ট' },
 
   // Status Badges
   'status.pending': { en: 'Pending', bn: 'পেন্ডিং' },
