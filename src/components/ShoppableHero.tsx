@@ -40,6 +40,7 @@ export interface ShoppableHeroSlide {
   linkUrl: string;
   secondaryLinkUrl: string;
   categoryKey: DemoCategoryKey;
+  overlayVariant?: 'full' | 'compact' | 'none';
   product?: StorefrontProduct | null;
   reviewStats?: ProductReviewStats | null;
 }
@@ -379,6 +380,80 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
     }
   };
 
+  const resolvedSlides = useMemo(() => {
+    return slides.map((slide, index) => {
+      const slideProduct = slide.product ?? null;
+      const labelText = (lang === 'bn' ? slide.labelBn : slide.labelEn).trim();
+      const titleText = (lang === 'bn' ? slide.titleBn : slide.titleEn).trim();
+      const subtitleText = (lang === 'bn' ? slide.subtitleBn : slide.subtitleEn).trim();
+      const priceBadgeText = (lang === 'bn' ? slide.priceBadgeBn : slide.priceBadgeEn).trim();
+      const ctaText = (lang === 'bn' ? slide.primaryCtaBn : slide.primaryCtaEn).trim();
+
+      const rawLink = (slide.linkUrl || '').trim();
+      const resolvedLink = rawLink || (slideProduct ? `/product/${slideProduct.slug}` : '');
+      const isExternalLink =
+        resolvedLink.startsWith('http://') || resolvedLink.startsWith('https://');
+
+      const hasSale = Boolean(
+        slideProduct &&
+          slideProduct.sale_price !== null &&
+          slideProduct.sale_price > 0 &&
+          slideProduct.sale_price < slideProduct.price,
+      );
+      const displayPrice = slideProduct
+        ? hasSale
+          ? Number(slideProduct.sale_price)
+          : Number(slideProduct.price)
+        : null;
+      const hasPrice = displayPrice !== null || Boolean(priceBadgeText);
+      const resolvedCtaText =
+        ctaText ||
+        (resolvedLink ? (slideProduct ? t('hero.shopNow') : t('hero.viewDetails')) : '');
+
+      let variant: 'full' | 'compact' | 'none';
+      if (slide.overlayVariant === 'none') {
+        variant = 'none';
+      } else if (slide.overlayVariant === 'compact') {
+        variant = hasPrice || resolvedCtaText ? 'compact' : 'none';
+      } else if (slide.overlayVariant === 'full') {
+        variant =
+          titleText || subtitleText || labelText || hasPrice || ctaText ? 'full' : 'none';
+      } else if (titleText || subtitleText || labelText) {
+        variant = 'full';
+      } else if (hasPrice || ctaText) {
+        variant = 'compact';
+      } else {
+        variant = 'none';
+      }
+
+      const altText =
+        titleText ||
+        labelText ||
+        (slideProduct ? tField(slideProduct, 'name') : '') ||
+        `${storeDisplayName} ${t('hero.slideLabel', { number: index + 1 })}`;
+
+      return {
+        slide,
+        slideProduct,
+        labelText,
+        titleText,
+        priceBadgeText,
+        displayPrice,
+        hasPrice,
+        resolvedCtaText,
+        resolvedLink,
+        isExternalLink,
+        variant,
+        altText,
+      };
+    });
+  }, [lang, slides, storeDisplayName, t, tField]);
+
+  const anySlideHasOverlay = useMemo(
+    () => resolvedSlides.some((item) => item.variant !== 'none'),
+    [resolvedSlides],
+  );
+
   return (
     <>
       <Helmet>
@@ -396,7 +471,7 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
       <section
         ref={sectionRef}
         aria-label={storeDisplayName}
-        className="w-full"
+        className="w-full overflow-x-clip"
       >
         <div className={theme.layout.containerClass}>
           <div
@@ -419,116 +494,129 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
             onTouchEnd={handleTouchEnd}
             onTouchCancel={handleTouchCancel}
             className={cn(
-              'relative w-full aspect-[15/8] sm:aspect-[21/8] lg:aspect-[16/5] lg:max-h-[385px] overflow-hidden rounded-[16px] md:rounded-[20px] border border-[#17263E]/10 focus:outline-none',
+              'relative w-full overflow-hidden rounded-[16px] md:rounded-[20px] border border-[#17263E]/10 dark:border-white/10 focus:outline-none',
+              anySlideHasOverlay
+                ? 'grid grid-cols-1 sm:block sm:aspect-[21/8] lg:aspect-[16/5] lg:max-h-[385px]'
+                : 'aspect-[15/8] sm:aspect-[21/8] lg:aspect-[16/5] lg:max-h-[385px]',
               slides.length === 0
-                ? 'bg-[#ECEFF4]'
-                : 'bg-[#17263E] shadow-[0_14px_34px_-14px_rgba(15,26,44,0.22)]',
+                ? 'bg-[#ECEFF4] dark:bg-[#131E33]'
+                : 'bg-[#17263E] dark:bg-[#0B1322] shadow-[0_14px_34px_-14px_rgba(15,26,44,0.22)]',
             )}
           >
             {slides.length === 0 ? (
               <HeroPlaceholderFrame />
             ) : (
               <>
-                {/* Stacked Slim-Fit Cover Slides with Smooth Compositor Fade */}
-                {slides.map((slide, index) => {
+                {/* Stacked Cover Slides with Smooth Compositor Fade */}
+                {resolvedSlides.map((item, index) => {
+                  const {
+                    slide,
+                    slideProduct,
+                    labelText,
+                    titleText,
+                    priceBadgeText,
+                    displayPrice,
+                    hasPrice,
+                    resolvedCtaText,
+                    resolvedLink,
+                    isExternalLink,
+                    variant,
+                    altText,
+                  } = item;
                   const isActive = index === activeIndex;
                   const shouldMount = index === 0 || unlockedSlides.includes(index);
-                  const slideProduct = slide.product ?? null;
-
-                  const labelText = (lang === 'bn' ? slide.labelBn : slide.labelEn).trim();
-                  const titleText = (lang === 'bn' ? slide.titleBn : slide.titleEn).trim();
-                  const subtitleText = (lang === 'bn' ? slide.subtitleBn : slide.subtitleEn).trim();
-                  const priceBadgeText = (lang === 'bn' ? slide.priceBadgeBn : slide.priceBadgeEn).trim();
-                  const ctaText = (lang === 'bn' ? slide.primaryCtaBn : slide.primaryCtaEn).trim();
-
-                  const rawLink = (slide.linkUrl || '').trim();
-                  const resolvedLink =
-                    rawLink || (slideProduct ? `/product/${slideProduct.slug}` : '');
-                  const isExternalLink =
-                    resolvedLink.startsWith('http://') || resolvedLink.startsWith('https://');
-
-                  const hasSale = Boolean(
-                    slideProduct &&
-                      slideProduct.sale_price !== null &&
-                      slideProduct.sale_price > 0 &&
-                      slideProduct.sale_price < slideProduct.price,
-                  );
-                  const displayPrice = slideProduct
-                    ? hasSale
-                      ? Number(slideProduct.sale_price)
-                      : Number(slideProduct.price)
-                    : null;
-
-                  const hasOverlay = Boolean(
-                    titleText || subtitleText || ctaText || labelText || slideProduct,
-                  );
-
-                  const altText =
-                    titleText ||
-                    labelText ||
-                    (slideProduct ? tField(slideProduct, 'name') : '') ||
-                    `${storeDisplayName} ${t('hero.slideLabel', { number: index + 1 })}`;
+                  const hasOverlay = variant !== 'none';
+                  const isCompact = variant === 'compact';
 
                   const slideInner = (
                     <>
-                      {shouldMount && (
-                        <SlimCoverMedia
-                          src={slide.imageUrl || slideProduct?.image_url || ''}
-                          alt={altText}
-                          eager={index === 0}
-                          categoryKey={slide.categoryKey}
-                          onImageReady={index === 0 ? handleFirstSlideReady : undefined}
-                        />
-                      )}
+                      <div
+                        className={cn(
+                          'relative w-full overflow-hidden sm:absolute sm:inset-0 sm:h-full',
+                          anySlideHasOverlay
+                            ? hasOverlay
+                              ? 'aspect-[15/8] shrink-0 sm:aspect-auto'
+                              : 'h-full min-h-[190px] flex-1 sm:min-h-0'
+                            : 'h-full',
+                        )}
+                      >
+                        {shouldMount && (
+                          <SlimCoverMedia
+                            src={slide.imageUrl || slideProduct?.image_url || ''}
+                            alt={altText}
+                            eager={index === 0}
+                            categoryKey={slide.categoryKey}
+                            onImageReady={index === 0 ? handleFirstSlideReady : undefined}
+                          />
+                        )}
+                      </div>
 
                       {hasOverlay && (
-                        <div className="pointer-events-none absolute inset-0 z-10 flex items-center bg-gradient-to-r from-[#0F1A2C]/82 via-[#0F1A2C]/45 to-transparent">
-                          <div className="max-w-xl px-12 sm:px-16 md:px-20 pb-6 sm:pb-8">
-                            {labelText && (
-                              <span className="inline-block rounded-full bg-[#F47125] px-2.5 py-1 text-[10px] sm:text-xs font-bold leading-[1.45] text-white">
+                        <>
+                          {/* Desktop / Tablet subtle bottom-to-top dark gradient (0% to 65%) */}
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none hidden sm:block absolute inset-x-0 bottom-0 z-10 h-[72%] bg-gradient-to-t from-black/65 via-black/28 to-transparent"
+                          />
+
+                          {/* Mobile full-width bottom block + Desktop/Tablet bottom-left readable card */}
+                          <div
+                            className={cn(
+                              'relative z-20 flex-1 w-full bg-gradient-to-b from-[#132138] via-[#0F1A2C] to-[#0B1424] dark:from-[#0E182B] dark:to-[#080F1D] px-4 pt-3 pb-12',
+                              'sm:flex-none sm:w-auto sm:max-w-[52%] md:max-w-[45%] sm:absolute sm:bottom-11 lg:bottom-12 sm:left-14 lg:left-16',
+                              'sm:rounded-2xl sm:bg-none sm:bg-[#0B1424]/72 sm:dark:bg-[#08101E]/78 sm:backdrop-blur-md sm:border sm:border-white/15 sm:shadow-[0_12px_30px_-8px_rgba(0,0,0,0.45)]',
+                              isCompact ? 'sm:p-3 md:p-3.5 lg:p-4' : 'sm:p-3 md:p-4 lg:p-5 xl:p-6',
+                            )}
+                          >
+                            {!isCompact && labelText && (
+                              <span className="mb-1 hidden lg:inline-block text-[11px] font-bold uppercase tracking-wide text-[#FFB07A]">
                                 {labelText}
                               </span>
                             )}
 
-                            {(titleText || slideProduct) && (
-                              <h2 className="mt-1.5 py-0.5 text-base sm:text-2xl md:text-[28px] lg:text-[34px] font-bold leading-[1.42] text-white line-clamp-2">
-                                {titleText || (slideProduct ? tField(slideProduct, 'name') : '')}
+                            {!isCompact && titleText && (
+                              <h2 className="py-0.5 text-[18px] sm:text-[18px] md:text-[22px] lg:text-[26px] xl:text-[28px] font-bold leading-[1.34] text-white line-clamp-2 break-words">
+                                {titleText}
                               </h2>
                             )}
 
-                            {subtitleText && (
-                              <p className="hidden sm:block mt-1.5 py-0.5 text-xs md:text-sm leading-[1.5] text-white/85 line-clamp-1 max-w-md">
-                                {subtitleText}
-                              </p>
-                            )}
-
-                            {(displayPrice !== null || priceBadgeText || ctaText) && (
-                              <div className="mt-2.5 sm:mt-4 flex flex-wrap items-center gap-2.5">
+                            {(hasPrice || resolvedCtaText) && (
+                              <div
+                                className={cn(
+                                  'flex flex-col items-start',
+                                  !isCompact && titleText ? 'mt-2 sm:mt-1.5 md:mt-2' : 'mt-0',
+                                )}
+                              >
                                 {displayPrice !== null ? (
-                                  <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs sm:text-sm font-extrabold leading-[1.45] text-[#FF9D5C] tabular-nums">
+                                  <span className="inline-flex items-center rounded-lg border border-[#F47125]/60 bg-[#1B2B45]/95 px-2.5 py-1 text-xs sm:text-[13px] font-bold leading-none text-[#FFB07A] tabular-nums">
                                     {formatPrice(displayPrice)}
                                   </span>
                                 ) : priceBadgeText ? (
-                                  <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs sm:text-sm font-bold leading-[1.45] text-[#FF9D5C]">
+                                  <span className="inline-flex items-center rounded-lg border border-[#F47125]/60 bg-[#1B2B45]/95 px-2.5 py-1 text-xs sm:text-[13px] font-bold leading-none text-[#FFB07A]">
                                     {priceBadgeText}
                                   </span>
                                 ) : null}
 
-                                {ctaText && (
-                                  <span className="inline-flex items-center rounded-full bg-[#F47125] px-3.5 py-1.5 sm:px-5 sm:py-2 text-[11px] sm:text-sm font-bold leading-[1.45] text-white shadow-sm">
-                                    {ctaText}
+                                {resolvedCtaText && (
+                                  <span
+                                    className={cn(
+                                      'inline-flex min-h-[44px] sm:min-h-[34px] md:min-h-[36px] lg:min-h-[40px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-full bg-[#F47125] px-4 sm:px-4 lg:px-5 py-2 sm:py-1.5 lg:py-2 text-sm sm:text-xs lg:text-sm font-bold leading-none text-white shadow-sm transition-colors duration-150 group-hover/slide:bg-[#D95F18]',
+                                      hasPrice ? 'mt-2.5 sm:mt-2 lg:mt-2.5' : 'mt-0',
+                                    )}
+                                  >
+                                    {resolvedCtaText}
                                   </span>
                                 )}
                               </div>
                             )}
                           </div>
-                        </div>
+                        </>
                       )}
                     </>
                   );
 
                   const slideClasses = cn(
-                    'absolute inset-0 block h-full w-full transition-opacity duration-500 ease-out',
+                    'group/slide col-start-1 row-start-1 flex flex-col w-full h-full sm:block sm:absolute sm:inset-0 transition-opacity duration-500 ease-out',
                     isActive ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none',
                   );
 
@@ -572,7 +660,7 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
                 {slides.length > 1 && (
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-gradient-to-t from-[#0F1A2C]/45 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-12 sm:h-14 bg-gradient-to-t from-[#0F1A2C]/45 to-transparent"
                   />
                 )}
 
@@ -583,7 +671,10 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
                       type="button"
                       onClick={handlePrevSlide}
                       aria-label={t('hero.prevSlide')}
-                      className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-[#0F1A2C] shadow-[0_4px_14px_rgba(15,26,44,0.22)] transition-[transform,colors] duration-150 hover:scale-105 hover:bg-[#FFF4EC] hover:text-[#F47125] active:scale-95 cursor-pointer"
+                      className={cn(
+                        'absolute left-2.5 sm:left-4 -translate-y-1/2 z-30 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-[#0F1A2C] shadow-[0_4px_14px_rgba(15,26,44,0.22)] transition-[transform,colors] duration-150 hover:scale-105 hover:bg-[#FFF4EC] hover:text-[#F47125] active:scale-95 cursor-pointer',
+                        anySlideHasOverlay ? 'top-[92px] sm:top-1/2' : 'top-1/2',
+                      )}
                     >
                       <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" aria-hidden="true" />
                     </button>
@@ -592,7 +683,10 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
                       type="button"
                       onClick={handleNextSlide}
                       aria-label={t('hero.nextSlide')}
-                      className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-[#0F1A2C] shadow-[0_4px_14px_rgba(15,26,44,0.22)] transition-[transform,colors] duration-150 hover:scale-105 hover:bg-[#FFF4EC] hover:text-[#F47125] active:scale-95 cursor-pointer"
+                      className={cn(
+                        'absolute right-2.5 sm:right-4 -translate-y-1/2 z-30 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-[#0F1A2C] shadow-[0_4px_14px_rgba(15,26,44,0.22)] transition-[transform,colors] duration-150 hover:scale-105 hover:bg-[#FFF4EC] hover:text-[#F47125] active:scale-95 cursor-pointer',
+                        anySlideHasOverlay ? 'top-[92px] sm:top-1/2' : 'top-1/2',
+                      )}
                     >
                       <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" aria-hidden="true" />
                     </button>
@@ -601,7 +695,7 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
 
                 {/* Bottom-Center Dots + Active Elongated White Pill + Circular White Pause/Play Button */}
                 {slides.length > 1 && (
-                  <div className="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2">
+                  <div className="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2">
                     <div
                       role="tablist"
                       aria-label={t('hero.kicker')}

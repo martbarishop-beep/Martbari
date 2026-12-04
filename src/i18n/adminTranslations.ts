@@ -782,6 +782,10 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'Clean Cover Image Only (Recommended when text is in image)',
     bn: 'শুধু কভার ছবি (ছবিতে টেক্সট/ডিজাইন থাকলে সেরা)',
   },
+  'banners.modeCompact': {
+    en: 'Compact (Price & Button Only)',
+    bn: 'কম্প্যাক্ট (শুধু দাম ও বাটন)',
+  },
   'banners.modeWithOverlay': {
     en: 'Cover Image + Text & Button Overlay',
     bn: 'কভার ছবি + টেক্সট ও বাটন ওভারলে',

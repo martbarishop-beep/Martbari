@@ -33,7 +33,7 @@ interface ProductOption {
   slug: string;
 }
 
-type BannerDisplayMode = 'cover-only' | 'with-overlay';
+type BannerDisplayMode = 'cover-only' | 'compact' | 'with-overlay';
 
 const OPTIONAL_BANNER_COLUMNS = new Set([
   'product_id',
@@ -142,13 +142,17 @@ export const AdminBannersPage: React.FC = () => {
 
   const openModal = (banner?: Banner) => {
     if (banner) {
-      const hasOverlayCopy = Boolean(
+      const hasTitleCopy = Boolean(
         banner.title_bn ||
           banner.title_en ||
           banner.subtitle_bn ||
           banner.subtitle_en ||
           banner.label_bn ||
-          banner.label_en ||
+          banner.label_en,
+      );
+      const hasCompactCopy = Boolean(
+        banner.price_badge_bn ||
+          banner.price_badge_en ||
           banner.button_text_bn ||
           banner.button_text_en,
       );
@@ -157,7 +161,7 @@ export const AdminBannersPage: React.FC = () => {
           ? products.find((p) => `/product/${p.slug}` === banner.link_url)?.id ?? ''
           : '';
       setEditingBanner(banner);
-      setDisplayMode(hasOverlayCopy ? 'with-overlay' : 'cover-only');
+      setDisplayMode(hasTitleCopy ? 'with-overlay' : hasCompactCopy ? 'compact' : 'cover-only');
       setImageUrl(banner.image_url);
       setProductId(banner.product_id || matchedByLink || '');
       setLabelBn(banner.label_bn || '');
@@ -218,25 +222,33 @@ export const AdminBannersPage: React.FC = () => {
     setSaving(true);
     try {
       const isCoverOnly = displayMode === 'cover-only';
+      const isCompact = displayMode === 'compact';
       const linkedProduct = productId ? products.find((p) => p.id === productId) : undefined;
       const resolvedLinkUrl =
         linkUrl.trim() || (linkedProduct ? `/product/${linkedProduct.slug}` : '');
+      const hasExplicitCompactCopy = Boolean(
+        priceBadgeBn.trim() || priceBadgeEn.trim() || buttonTextBn.trim() || buttonTextEn.trim(),
+      );
 
       const workingPayload: Record<string, unknown> = {
         image_url: imageUrl.trim(),
         product_id: productId || null,
-        label_bn: isCoverOnly ? null : labelBn.trim() || null,
-        label_en: isCoverOnly ? null : labelEn.trim() || null,
-        title_bn: isCoverOnly ? null : titleBn.trim() || null,
-        title_en: isCoverOnly ? null : titleEn.trim() || null,
-        subtitle_bn: isCoverOnly ? null : subtitleBn.trim() || null,
-        subtitle_en: isCoverOnly ? null : subtitleEn.trim() || null,
+        label_bn: isCoverOnly || isCompact ? null : labelBn.trim() || null,
+        label_en: isCoverOnly || isCompact ? null : labelEn.trim() || null,
+        title_bn: isCoverOnly || isCompact ? null : titleBn.trim() || null,
+        title_en: isCoverOnly || isCompact ? null : titleEn.trim() || null,
+        subtitle_bn: isCoverOnly || isCompact ? null : subtitleBn.trim() || null,
+        subtitle_en: isCoverOnly || isCompact ? null : subtitleEn.trim() || null,
         price_badge_bn: isCoverOnly ? null : priceBadgeBn.trim() || null,
         price_badge_en: isCoverOnly ? null : priceBadgeEn.trim() || null,
-        button_text_bn: isCoverOnly ? null : buttonTextBn.trim() || null,
-        button_text_en: isCoverOnly ? null : buttonTextEn.trim() || null,
+        button_text_bn: isCoverOnly
+          ? null
+          : buttonTextBn.trim() || (isCompact && !hasExplicitCompactCopy ? 'এখনই কিনুন' : null),
+        button_text_en: isCoverOnly
+          ? null
+          : buttonTextEn.trim() || (isCompact && !hasExplicitCompactCopy ? 'Shop Now' : null),
         link_url: resolvedLinkUrl || null,
-        secondary_link_url: isCoverOnly ? null : secondaryLinkUrl.trim() || null,
+        secondary_link_url: isCoverOnly || isCompact ? null : secondaryLinkUrl.trim() || null,
         sort_order: Number(sortOrder) || 0,
         is_active: isActive,
         ...(editingBanner ? {} : { is_demo: false }),
@@ -365,6 +377,8 @@ export const AdminBannersPage: React.FC = () => {
 
   const previewTitle = adminLang === 'bn' ? titleBn || titleEn : titleEn || titleBn;
   const previewLabel = adminLang === 'bn' ? labelBn || labelEn : labelEn || labelBn;
+  const previewPrice =
+    adminLang === 'bn' ? priceBadgeBn || priceBadgeEn : priceBadgeEn || priceBadgeBn;
   const previewCta = adminLang === 'bn' ? buttonTextBn || buttonTextEn : buttonTextEn || buttonTextBn;
 
   return (
@@ -555,27 +569,44 @@ export const AdminBannersPage: React.FC = () => {
                   </div>
                 )}
 
-                {displayMode === 'with-overlay' && (previewTitle || previewLabel || previewCta) && (
-                  <div className="pointer-events-none absolute inset-0 flex items-center bg-gradient-to-r from-[#0F1A2C]/80 via-[#0F1A2C]/40 to-transparent px-12">
-                    <div className="max-w-sm">
-                      {previewLabel && (
-                        <span className="inline-block rounded-full bg-[#F47125] px-2 py-0.5 text-[10px] font-bold text-white">
-                          {previewLabel}
-                        </span>
-                      )}
-                      {previewTitle && (
-                        <p className="mt-1 text-base font-bold leading-tight text-white line-clamp-2">
-                          {previewTitle}
-                        </p>
-                      )}
-                      {previewCta && (
-                        <span className="mt-2 inline-block rounded-full bg-[#F47125] px-3 py-1 text-[10px] font-bold text-white">
-                          {previewCta}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
+                {displayMode !== 'cover-only' &&
+                  ((displayMode === 'with-overlay' && (previewTitle || previewLabel)) ||
+                    previewPrice ||
+                    previewCta ||
+                    displayMode === 'compact') && (
+                    <>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-black/65 via-black/25 to-transparent"
+                      />
+                      <div className="pointer-events-none absolute bottom-8 left-11 max-w-[46%] rounded-xl border border-white/15 bg-[#0B1424]/72 px-3 py-2.5 backdrop-blur-md">
+                        {displayMode === 'with-overlay' && previewLabel && (
+                          <span className="block text-[9px] font-bold uppercase tracking-wide text-[#FFB07A]">
+                            {previewLabel}
+                          </span>
+                        )}
+                        {displayMode === 'with-overlay' && previewTitle && (
+                          <p className="mt-0.5 text-sm font-bold leading-snug text-white line-clamp-2">
+                            {previewTitle}
+                          </p>
+                        )}
+                        {(previewPrice || previewCta || displayMode === 'compact') && (
+                          <div className="mt-1.5 flex flex-col items-start gap-1.5">
+                            {previewPrice && (
+                              <span className="inline-block rounded-md border border-[#F47125]/60 bg-[#1B2B45]/95 px-2 py-0.5 text-[10px] font-bold text-[#FFB07A]">
+                                {previewPrice}
+                              </span>
+                            )}
+                            {(previewCta || displayMode === 'compact') && (
+                              <span className="inline-block rounded-full bg-[#F47125] px-3 py-1 text-[10px] font-bold text-white">
+                                {previewCta || (adminLang === 'bn' ? 'এখনই কিনুন' : 'Shop Now')}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
 
                 {/* Preview Arrows + Dots + Pause Matching Storefront */}
                 <span
@@ -679,7 +710,7 @@ export const AdminBannersPage: React.FC = () => {
                 label={at('banners.modeLabel')}
                 tip={at('banners.modeTip')}
               />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setDisplayMode('cover-only')}
@@ -690,6 +721,17 @@ export const AdminBannersPage: React.FC = () => {
                   }`}
                 >
                   {at('banners.modeImageOnly')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDisplayMode('compact')}
+                  className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                    displayMode === 'compact'
+                      ? 'border-[#F47125] bg-[#FFF4EC] dark:bg-[#F47125]/15 text-[#D95F18] dark:text-[#FF8A47]'
+                      : 'border-[#CBD5E1] dark:border-[#2D4063] bg-white dark:bg-[#0E1729] text-[#0F1A2C] dark:text-slate-200 hover:border-[#17263E]/30 dark:hover:border-[#344A6D]'
+                  }`}
+                >
+                  {at('banners.modeCompact')}
                 </button>
                 <button
                   type="button"
@@ -706,84 +748,115 @@ export const AdminBannersPage: React.FC = () => {
             </div>
 
             {/* Optional Text Overlay Fields */}
-            {displayMode === 'with-overlay' && (
+            {displayMode !== 'cover-only' && (
               <div className="space-y-3 rounded-xl border border-[#E1E4EA] dark:border-[#23334F] bg-[#FAF8F5] dark:bg-[#0E1729] p-3.5">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                      Badge / Label (English)
-                    </label>
-                    <Input
-                      type="text"
-                      value={labelEn}
-                      onChange={(e) => setLabelEn(e.target.value)}
-                      placeholder="e.g. Best Value"
-                      className="text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                      Badge / Label (Bangla)
-                    </label>
-                    <Input
-                      type="text"
-                      value={labelBn}
-                      onChange={(e) => setLabelBn(e.target.value)}
-                      placeholder="সেরা অফার"
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
+                {displayMode === 'with-overlay' && (
+                  <>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                          Badge / Label (English)
+                        </label>
+                        <Input
+                          type="text"
+                          value={labelEn}
+                          onChange={(e) => setLabelEn(e.target.value)}
+                          placeholder="e.g. Best Value"
+                          className="text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                          Badge / Label (Bangla)
+                        </label>
+                        <Input
+                          type="text"
+                          value={labelBn}
+                          onChange={(e) => setLabelBn(e.target.value)}
+                          placeholder="সেরা অফার"
+                          className="text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                          Title (English)
+                        </label>
+                        <Input
+                          type="text"
+                          value={titleEn}
+                          onChange={(e) => setTitleEn(e.target.value)}
+                          placeholder="e.g. Trusted for Generations"
+                          className="text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                          Title (Bangla)
+                        </label>
+                        <Input
+                          type="text"
+                          value={titleBn}
+                          onChange={(e) => setTitleBn(e.target.value)}
+                          placeholder="বিশ্বস্ত মানের পণ্য"
+                          className="text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                          Subtitle (English)
+                        </label>
+                        <Input
+                          type="text"
+                          value={subtitleEn}
+                          onChange={(e) => setSubtitleEn(e.target.value)}
+                          placeholder="One-line highlight"
+                          className="text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
+                          Subtitle (Bangla)
+                        </label>
+                        <Input
+                          type="text"
+                          value={subtitleBn}
+                          onChange={(e) => setSubtitleBn(e.target.value)}
+                          placeholder="এক লাইনের বিবরণ"
+                          className="text-xs"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                      Title (English)
+                      Price Badge (English)
                     </label>
                     <Input
                       type="text"
-                      value={titleEn}
-                      onChange={(e) => setTitleEn(e.target.value)}
-                      placeholder="e.g. Trusted for Generations"
+                      value={priceBadgeEn}
+                      onChange={(e) => setPriceBadgeEn(e.target.value)}
+                      placeholder="e.g. From ৳990"
                       className="text-xs"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                      Title (Bangla)
+                      Price Badge (Bangla)
                     </label>
                     <Input
                       type="text"
-                      value={titleBn}
-                      onChange={(e) => setTitleBn(e.target.value)}
-                      placeholder="বিশ্বস্ত মানের পণ্য"
-                      className="text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                      Subtitle (English)
-                    </label>
-                    <Input
-                      type="text"
-                      value={subtitleEn}
-                      onChange={(e) => setSubtitleEn(e.target.value)}
-                      placeholder="One-line highlight"
-                      className="text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0F1A2C] dark:text-slate-200 mb-1">
-                      Subtitle (Bangla)
-                    </label>
-                    <Input
-                      type="text"
-                      value={subtitleBn}
-                      onChange={(e) => setSubtitleBn(e.target.value)}
-                      placeholder="এক লাইনের বিবরণ"
+                      value={priceBadgeBn}
+                      onChange={(e) => setPriceBadgeBn(e.target.value)}
+                      placeholder="শুরু ৳৯৯০ থেকে"
                       className="text-xs"
                     />
                   </div>

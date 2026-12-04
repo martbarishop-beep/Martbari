@@ -577,6 +577,28 @@ export const HomePage: React.FC = () => {
         }
       }
 
+      const hasTitleOrSub = Boolean(
+        b.title_bn?.trim() ||
+          b.title_en?.trim() ||
+          b.subtitle_bn?.trim() ||
+          b.subtitle_en?.trim() ||
+          b.label_bn?.trim() ||
+          b.label_en?.trim(),
+      );
+      const hasPriceOrCta = Boolean(
+        b.price_badge_bn?.trim() ||
+          b.price_badge_en?.trim() ||
+          b.button_text_bn?.trim() ||
+          b.button_text_en?.trim(),
+      );
+      const overlayVariant: ShoppableHeroSlide['overlayVariant'] = !isDemo
+        ? hasTitleOrSub
+          ? 'full'
+          : hasPriceOrCta
+          ? 'compact'
+          : 'none'
+        : undefined;
+
       return {
         id: b.id,
         imageUrl,
@@ -595,6 +617,7 @@ export const HomePage: React.FC = () => {
         linkUrl,
         secondaryLinkUrl: b.secondary_link_url || preset?.secondaryLinkUrl || '',
         categoryKey,
+        overlayVariant,
         product: matchedProduct,
         reviewStats: matchedProduct ? reviewsStatsMap.get(matchedProduct.id) ?? null : null,
       };
