@@ -22,7 +22,7 @@ ALTER TABLE public.products
   ADD COLUMN IF NOT EXISTS video_url text;
 
 ALTER TABLE public.product_variants
-  ADD COLUMN IF NOT EXISTS image_urls text[] NOT NULL DEFAULT '{}'::text[];
+  ADD COLUMN IF NOT EXISTS image_urls jsonb NOT NULL DEFAULT '[]'::jsonb;
 
 ALTER TABLE public.categories
   ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false,
@@ -321,20 +321,58 @@ SET image_url = regexp_replace(
 )
 WHERE image_url ~ '/storage/v1/(object|render/image)/(sign|authenticated)/';
 
-UPDATE public.product_variants
-SET image_urls = ARRAY(
-  SELECT regexp_replace(
-    u,
-    '^([^?#]*)/storage/v1/(object|render/image)/(sign|authenticated)/([^?#]+?)(\?.*)?$',
-    '\1/storage/v1/object/public/\4'
-  )
-  FROM unnest(image_urls) AS u
-)
-WHERE EXISTS (
-  SELECT 1
-  FROM unnest(image_urls) AS u
-  WHERE u ~ '/storage/v1/(object|render/image)/(sign|authenticated)/'
-);
+DO $$
+DECLARE
+  v_col_type text;
+BEGIN
+  SELECT data_type INTO v_col_type
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'product_variants'
+    AND column_name = 'image_urls';
+
+  IF v_col_type = 'jsonb' THEN
+    EXECUTE $q$
+      UPDATE public.product_variants
+      SET image_urls = COALESCE(
+        (
+          SELECT jsonb_agg(
+            regexp_replace(
+              u,
+              '^([^?#]*)/storage/v1/(object|render/image)/(sign|authenticated)/([^?#]+?)(\?.*)?$',
+              '\1/storage/v1/object/public/\4'
+            )
+          )
+          FROM jsonb_array_elements_text(image_urls) AS u
+        ),
+        '[]'::jsonb
+      )
+      WHERE jsonb_typeof(image_urls) = 'array'
+        AND EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements_text(image_urls) AS u
+          WHERE u ~ '/storage/v1/(object|render/image)/(sign|authenticated)/'
+        );
+    $q$;
+  ELSIF v_col_type = 'ARRAY' THEN
+    EXECUTE $q$
+      UPDATE public.product_variants
+      SET image_urls = ARRAY(
+        SELECT regexp_replace(
+          u,
+          '^([^?#]*)/storage/v1/(object|render/image)/(sign|authenticated)/([^?#]+?)(\?.*)?$',
+          '\1/storage/v1/object/public/\4'
+        )
+        FROM unnest(image_urls) AS u
+      )
+      WHERE EXISTS (
+        SELECT 1
+        FROM unnest(image_urls) AS u
+        WHERE u ~ '/storage/v1/(object|render/image)/(sign|authenticated)/'
+      );
+    $q$;
+  END IF;
+END $$;
 
 UPDATE public.categories
 SET image_url = regexp_replace(
