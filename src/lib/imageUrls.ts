@@ -31,6 +31,32 @@ export function resolvePublicImageUrl(
     return '';
   }
 
+  // Normalize any Supabase Storage URL (signed, authenticated, render/image, or relative)
+  // into a permanent /storage/v1/object/public/<bucket>/<path> URL
+  const supabaseStorageMatch = trimmed.match(
+    /^(https?:\/\/[^/?#]+)?\/storage\/v1\/(object|render\/image)\/(sign|authenticated|public)\/([^/?#]+)\/([^?#]+?)(?:\?.*)?$/i,
+  );
+  if (supabaseStorageMatch) {
+    const origin = supabaseStorageMatch[1];
+    const kind = supabaseStorageMatch[2].toLowerCase();
+    const visibility = supabaseStorageMatch[3].toLowerCase();
+    const bucket = supabaseStorageMatch[4];
+    const objectPath = supabaseStorageMatch[5];
+
+    if (visibility !== 'public' || kind === 'render/image' || !origin) {
+      if (origin) {
+        return `${origin}/storage/v1/object/public/${bucket}/${objectPath}`;
+      }
+      if (supabase) {
+        const { data } = supabase.storage.from(bucket).getPublicUrl(objectPath);
+        if (data?.publicUrl) return data.publicUrl;
+      }
+      return `/storage/v1/object/public/${bucket}/${objectPath}`;
+    }
+
+    return trimmed;
+  }
+
   if (
     /^https?:\/\//i.test(trimmed) ||
     (trimmed.startsWith('/') && !trimmed.startsWith('//'))

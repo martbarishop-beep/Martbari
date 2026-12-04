@@ -122,32 +122,39 @@ CREATE POLICY "brands_public_select_active"
   TO anon, authenticated
   USING (is_active = true AND COALESCE(is_archived, false) = false);
 
+CREATE OR REPLACE FUNCTION public.is_product_publicly_visible(p_product_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.products p
+    WHERE p.id = p_product_id
+      AND p.is_active = true
+      AND COALESCE(p.is_archived, false) = false
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_product_publicly_visible(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_product_publicly_visible(uuid) TO anon, authenticated;
+
 DROP POLICY IF EXISTS "product_variants_public_select_active" ON public.product_variants;
 CREATE POLICY "product_variants_public_select_active"
   ON public.product_variants FOR SELECT
   TO anon, authenticated
   USING (
     is_active = true
-    AND EXISTS (
-      SELECT 1 FROM public.products p
-      WHERE p.id = product_variants.product_id
-        AND p.is_active = true
-        AND COALESCE(p.is_archived, false) = false
-    )
+    AND public.is_product_publicly_visible(product_id)
   );
 
 DROP POLICY IF EXISTS "product_images_public_select" ON public.product_images;
 CREATE POLICY "product_images_public_select"
   ON public.product_images FOR SELECT
   TO anon, authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.products p
-      WHERE p.id = product_images.product_id
-        AND p.is_active = true
-        AND COALESCE(p.is_archived, false) = false
-    )
-  );
+  USING (public.is_product_publicly_visible(product_id));
 
 DROP VIEW IF EXISTS public.public_product_variants CASCADE;
 DROP VIEW IF EXISTS public.public_products CASCADE;

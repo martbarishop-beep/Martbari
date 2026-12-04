@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { exportToCsv } from '../../lib/exportCsv';
+import { sanitizePersistedImageUrl } from '../../lib/imageUrls';
 import { logActivity } from '../../lib/auth';
 import { isNonNegativeNumber } from '../../lib/validation';
 import { useAdminAuth } from '../../context/AdminAuthContext';
@@ -153,8 +154,8 @@ export const AdminSettingsPage: React.FC = () => {
         id: 1,
         store_name_en: storeNameEn.trim() || storeNameBn.trim(),
         store_name_bn: storeNameBn.trim() || storeNameEn.trim(),
-        logo_url: logoUrl || null,
-        favicon_url: faviconUrl || null,
+        logo_url: sanitizePersistedImageUrl(logoUrl, 'site-assets'),
+        favicon_url: sanitizePersistedImageUrl(faviconUrl, 'site-assets'),
         phone: phone.trim() || null,
         whatsapp: whatsapp.trim() || null,
         email: email.trim() || null,

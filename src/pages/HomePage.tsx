@@ -70,7 +70,7 @@ const LazyHomeReviewsSection = lazy(() =>
   })),
 );
 
-const HOME_CACHE_KEY_PREFIX = 'martbari_home_payload_v3';
+const HOME_CACHE_KEY_PREFIX = 'martbari_home_payload_v4';
 const HOME_CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface HomeCampaign extends Campaign {
@@ -134,6 +134,8 @@ export function clearHomeCache(): void {
   bumpCatalogRevision();
   if (typeof window === 'undefined') return;
   try {
+    window.sessionStorage.removeItem('martbari_home_payload_v3_1');
+    window.sessionStorage.removeItem('martbari_home_payload_v3_0');
     window.sessionStorage.removeItem(`${HOME_CACHE_KEY_PREFIX}_1`);
     window.sessionStorage.removeItem(`${HOME_CACHE_KEY_PREFIX}_0`);
   } catch {
@@ -637,9 +639,11 @@ export const HomePage: React.FC = () => {
       const fallbackPreset = isDemo ? matchHeroPreset(b, idx) : null;
       const preset = showDemoData && isDemo ? fallbackPreset : null;
 
-      const imageUrl = isRemoteOrStaticImage(b.image_url)
-        ? b.image_url
-        : preset?.imageUrl || fallbackPreset?.imageUrl || '';
+      const resolvedBannerImage = resolvePublicImageUrl(b.image_url, 'site-assets');
+      const imageUrl =
+        resolvedBannerImage && isRemoteOrStaticImage(resolvedBannerImage)
+          ? resolvedBannerImage
+          : preset?.imageUrl || fallbackPreset?.imageUrl || '';
       const categoryKey = fallbackPreset?.category || 'smart-watches';
       const linkUrl = b.link_url || preset?.linkUrl || '';
 

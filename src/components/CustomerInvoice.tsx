@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { STORE_DEFAULTS, type SupportedLanguage } from '../config/constants';
 import { useSettings } from '../hooks/useSettings';
 import { formatDate, formatNumber, formatPrice, keepLatinDigits } from '../lib/format';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import { DEFAULT_SITE_ORIGIN, resolveCanonicalOrigin } from '../lib/seo';
 import type { Order, OrderItem, TrackedOrderResult } from '../types/database';
 
@@ -357,7 +358,7 @@ export const CustomerInvoice: React.FC<CustomerInvoiceProps> = ({
     STORE_DEFAULTS.brandName;
   const storePhone = keepLatinDigits(settings.phone || STORE_DEFAULTS.phone);
   const storeEmail = settings.email || STORE_DEFAULTS.email;
-  const logoSrc = settings.logo_url?.trim() || '/logo-icon.png';
+  const logoSrc = resolvePublicImageUrl(settings.logo_url, 'site-assets') || '/logo-icon.png';
 
   const normalizedStatus = normalizeCustomerStatus(data.status);
   const statusText = l.statuses[normalizedStatus] || data.status;

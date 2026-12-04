@@ -15,7 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
 import { invalidateCategoryCache } from '../../lib/categoryCache';
 import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
-import { resolvePublicImageUrl } from '../../lib/imageUrls';
+import { resolvePublicImageUrl, sanitizePersistedImageUrl } from '../../lib/imageUrls';
 import { CATEGORY_DEMO_IMAGES } from '../../config/demoImages';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
@@ -163,7 +163,7 @@ export const AdminCategoriesPage: React.FC = () => {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)+/g, '');
       const finalSlug = slug.trim() || slugBase || `category-${Date.now()}`;
-      const trimmedImageUrl = imageUrl.trim() || null;
+      const trimmedImageUrl = sanitizePersistedImageUrl(imageUrl, 'category-images');
 
       const payload = {
         name_en: resolvedEn,

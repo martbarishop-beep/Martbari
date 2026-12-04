@@ -22,6 +22,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { isDemoBanner } from '../../config/demoCatalog';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
+import { sanitizePersistedImageUrl } from '../../lib/imageUrls';
 import { supabase } from '../../lib/supabase';
 import { clearHomeCache } from '../HomePage';
 import type { Banner } from '../../types/database';
@@ -214,7 +215,8 @@ export const AdminBannersPage: React.FC = () => {
 
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || !imageUrl.trim()) {
+    const normalizedImageUrl = sanitizePersistedImageUrl(imageUrl, 'site-assets');
+    if (!supabase || !normalizedImageUrl) {
       showToast({ type: 'error', title: 'Banner image is required' });
       return;
     }
@@ -231,7 +233,7 @@ export const AdminBannersPage: React.FC = () => {
       );
 
       const workingPayload: Record<string, unknown> = {
-        image_url: imageUrl.trim(),
+        image_url: normalizedImageUrl,
         product_id: productId || null,
         label_bn: isCoverOnly || isCompact ? null : labelBn.trim() || null,
         label_en: isCoverOnly || isCompact ? null : labelEn.trim() || null,

@@ -465,6 +465,21 @@ AS $$
   );
 $$;
 
+CREATE OR REPLACE FUNCTION public.is_product_publicly_visible(p_product_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.products p
+    WHERE p.id = p_product_id
+      AND p.is_active = true
+  );
+$$;
+
 -- Prevent users from escalating their own role or reactivating themselves
 CREATE OR REPLACE FUNCTION public.prevent_self_role_escalation()
 RETURNS trigger
@@ -678,10 +693,7 @@ CREATE POLICY "product_variants_public_select_active"
   TO anon, authenticated
   USING (
     is_active = true
-    AND EXISTS (
-      SELECT 1 FROM public.products p
-      WHERE p.id = product_variants.product_id AND p.is_active = true
-    )
+    AND public.is_product_publicly_visible(product_id)
   );
 
 DROP POLICY IF EXISTS "product_variants_admin_all" ON public.product_variants;
@@ -696,12 +708,7 @@ DROP POLICY IF EXISTS "product_images_public_select" ON public.product_images;
 CREATE POLICY "product_images_public_select"
   ON public.product_images FOR SELECT
   TO anon, authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.products p
-      WHERE p.id = product_images.product_id AND p.is_active = true
-    )
-  );
+  USING (public.is_product_publicly_visible(product_id));
 
 DROP POLICY IF EXISTS "product_images_admin_all" ON public.product_images;
 CREATE POLICY "product_images_admin_all"
@@ -942,6 +949,8 @@ TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_super_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_staff() TO authenticated;
+REVOKE ALL ON FUNCTION public.is_product_publicly_visible(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_product_publicly_visible(uuid) TO anon, authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 7. STOREFRONT RPC FUNCTIONS (SECURITY DEFINER)
@@ -1570,14 +1579,14 @@ DROP POLICY IF EXISTS "martbari_storage_public_read" ON storage.objects;
 CREATE POLICY "martbari_storage_public_read"
   ON storage.objects FOR SELECT
   TO anon, authenticated
-  USING (bucket_id IN ('product-images', 'site-assets', 'category-images'));
+  USING (bucket_id IN ('product-images', 'site-assets', 'category-images', 'products', 'categories'));
 
 DROP POLICY IF EXISTS "martbari_storage_staff_insert" ON storage.objects;
 CREATE POLICY "martbari_storage_staff_insert"
   ON storage.objects FOR INSERT
   TO authenticated
   WITH CHECK (
-    bucket_id IN ('product-images', 'site-assets', 'category-images')
+    bucket_id IN ('product-images', 'site-assets', 'category-images', 'products', 'categories')
     AND public.is_staff()
   );
 
@@ -1586,11 +1595,11 @@ CREATE POLICY "martbari_storage_staff_update"
   ON storage.objects FOR UPDATE
   TO authenticated
   USING (
-    bucket_id IN ('product-images', 'site-assets', 'category-images')
+    bucket_id IN ('product-images', 'site-assets', 'category-images', 'products', 'categories')
     AND public.is_staff()
   )
   WITH CHECK (
-    bucket_id IN ('product-images', 'site-assets', 'category-images')
+    bucket_id IN ('product-images', 'site-assets', 'category-images', 'products', 'categories')
     AND public.is_staff()
   );
 
@@ -1599,7 +1608,7 @@ CREATE POLICY "martbari_storage_staff_delete"
   ON storage.objects FOR DELETE
   TO authenticated
   USING (
-    bucket_id IN ('product-images', 'site-assets', 'category-images')
+    bucket_id IN ('product-images', 'site-assets', 'category-images', 'products', 'categories')
     AND public.is_staff()
   );
 

@@ -27,7 +27,7 @@ import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
 import { logActivity } from '../../lib/auth';
 import { ADMIN_TIMEZONE, formatAdminNumericDate, formatPrice } from '../../lib/format';
-import { resolvePublicImageUrl } from '../../lib/imageUrls';
+import { resolvePublicImageUrl, sanitizePersistedImageUrl } from '../../lib/imageUrls';
 import { supabase } from '../../lib/supabase';
 import { translateBatchFields } from '../../lib/translateService';
 import { cn } from '../../lib/utils';
@@ -489,7 +489,7 @@ export const AdminCampaignsPage: React.FC = () => {
         title_en: finalTitleEn || finalTitleBn,
         description_bn: finalDescBn || finalDescEn || null,
         description_en: finalDescEn || finalDescBn || null,
-        image_url: imageUrl.trim() || null,
+        image_url: sanitizePersistedImageUrl(imageUrl, 'site-assets'),
         button_text_bn: finalBtnBn || finalBtnEn || null,
         button_text_en: finalBtnEn || finalBtnBn || null,
         button_link: buttonLink.trim() || null,

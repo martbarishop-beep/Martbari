@@ -103,6 +103,25 @@ CREATE POLICY "campaigns_admin_all"
   WITH CHECK (public.is_admin());
 
 -- 9. RLS Policies for public.campaign_products
+CREATE OR REPLACE FUNCTION public.is_product_publicly_visible(p_product_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.products p
+    WHERE p.id = p_product_id
+      AND p.is_active = true
+      AND COALESCE(p.is_archived, false) = false
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_product_publicly_visible(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_product_publicly_visible(uuid) TO anon, authenticated;
+
 DROP POLICY IF EXISTS "campaign_products_public_select" ON public.campaign_products;
 CREATE POLICY "campaign_products_public_select"
   ON public.campaign_products FOR SELECT
@@ -116,12 +135,7 @@ CREATE POLICY "campaign_products_public_select"
         AND (c.starts_at IS NULL OR now() >= c.starts_at)
         AND (c.ends_at IS NULL OR now() <= c.ends_at)
     )
-    AND EXISTS (
-      SELECT 1
-      FROM public.products p
-      WHERE p.id = campaign_products.product_id
-        AND p.is_active = true
-    )
+    AND public.is_product_publicly_visible(campaign_products.product_id)
   );
 
 DROP POLICY IF EXISTS "campaign_products_admin_all" ON public.campaign_products;

@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { logActivity } from '../../lib/auth';
 import { invalidateBrandCache } from '../../lib/categoryCache';
 import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
+import { sanitizePersistedImageUrl } from '../../lib/imageUrls';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -119,7 +120,7 @@ export const AdminBrandsPage: React.FC = () => {
       const payload = {
         name: name.trim(),
         slug: finalSlug,
-        logo_url: logoUrl || null,
+        logo_url: sanitizePersistedImageUrl(logoUrl, 'site-assets'),
         is_active: isActive,
       };
 
