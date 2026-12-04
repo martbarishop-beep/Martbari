@@ -108,6 +108,7 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
   'nav.coupons': { en: 'Coupons', bn: 'কুপন কোড' },
   'nav.reviews': { en: 'Reviews', bn: 'গ্রাহক রিভিউ' },
   'nav.banners': { en: 'Banners', bn: 'হিরো ব্যানার' },
+  'nav.campaigns': { en: 'Campaigns', bn: 'ক্যাম্পেইন' },
   'nav.pages': { en: 'Pages', bn: 'তথ্য পেজ' },
   'nav.reports': { en: 'Financial Reports & P&L', bn: 'আর্থিক রিপোর্ট ও লাভ-ক্ষতি' },
   'nav.settings': { en: 'Settings', bn: 'স্টোর সেটিংস' },
@@ -1929,6 +1930,163 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     en: 'Before {{orig}} → Now {{comp}}',
     bn: 'আগে {{orig}} → এখন {{comp}}',
   },
+
+  // Special Campaigns Management
+  'campaigns.title': { en: 'Special Campaigns', bn: 'বিশেষ ক্যাম্পেইন' },
+  'campaigns.subtitle': {
+    en: 'Manage the homepage "Special Campaign" promo card, schedule dates, and featured campaign products.',
+    bn: 'হোমপেজের "বিশেষ ক্যাম্পেইন" কার্ডের ছবি, লেখা, সময়সীমা ও বিশেষ পণ্য পরিচালনা করুন।',
+  },
+  'campaigns.addNew': { en: 'New Campaign', bn: 'নতুন ক্যাম্পেইন' },
+  'campaigns.addFirst': { en: 'Add First Campaign', bn: 'প্রথম ক্যাম্পেইন যোগ করুন' },
+  'campaigns.editTitle': { en: 'Edit Campaign', bn: 'ক্যাম্পেইন এডিট করুন' },
+  'campaigns.createTitle': { en: 'Create New Campaign', bn: 'নতুন ক্যাম্পেইন তৈরি করুন' },
+  'campaigns.noneTitle': { en: 'No campaigns created yet', bn: 'এখনো কোনো ক্যাম্পেইন যোগ করা হয়নি' },
+  'campaigns.noneDesc': {
+    en: 'Create a special campaign to replace the homepage placeholder with your promo banner, offer details, and featured products.',
+    bn: 'হোমপেজের "বিশেষ ক্যাম্পেইন" প্লেসহোল্ডার সরিয়ে আপনার অফারের ছবি, শিরোনাম ও বাছাইকৃত পণ্য দেখাতে প্রথম ক্যাম্পেইন যোগ করুন।',
+  },
+  'campaigns.migrationTitle': {
+    en: 'Database setup needed for Campaigns',
+    bn: 'ক্যাম্পেইন ব্যবহারের জন্য ডেটাবেস সেটআপ প্রয়োজন',
+  },
+  'campaigns.migrationDesc': {
+    en: 'The campaigns tables are not created in Supabase yet. Run supabase/campaigns_migration.sql once in your Supabase SQL Editor, then refresh this page. Your storefront remains unaffected.',
+    bn: 'Supabase-এ এখনো campaigns টেবিল তৈরি হয়নি। অনুগ্রহ করে Supabase SQL Editor-এ supabase/campaigns_migration.sql ফাইলটি একবার রান করুন এবং পেজ রিফ্রেশ দিন। এর ফলে লাইভ ওয়েবসাইটে কোনো সমস্যা হবে না।',
+  },
+  'campaigns.priorityHint': {
+    en: 'The top active campaign (within valid start/end dates) is displayed in the homepage "Special Campaign" section. Drag or use arrows to reorder.',
+    bn: 'সক্রিয় ও মেয়াদের ভেতর থাকা প্রথম ক্যাম্পেইনটি হোমপেজের "বিশেষ ক্যাম্পেইন" সেকশনে দেখানো হয়। ক্রম বদলাতে ড্র্যাগ করুন বা তীর চিহ্ন ব্যবহার করুন।',
+  },
+  'campaigns.statusActive': { en: 'Active', bn: 'সক্রিয়' },
+  'campaigns.statusInactive': { en: 'Inactive', bn: 'নিষ্ক্রিয়' },
+  'campaigns.statusScheduled': { en: 'Scheduled', bn: 'আসন্ন (নির্ধারিত)' },
+  'campaigns.statusExpired': { en: 'Expired', bn: 'মেয়াদোত্তীর্ণ' },
+  'campaigns.alwaysActive': { en: 'No expiry (Always valid)', bn: 'কোনো মেয়াদ নেই (সর্বদা সচল)' },
+  'campaigns.startsFrom': { en: 'From {{date}}', bn: 'শুরু: {{date}}' },
+  'campaigns.endsOn': { en: 'Until {{date}}', bn: 'শেষ: {{date}}' },
+  'campaigns.linkedProductsCount': { en: '{{count}} products', bn: '{{count}}টি পণ্য' },
+  'campaigns.noProductsLinked': { en: 'No products linked', bn: 'কোনো পণ্য যুক্ত নেই' },
+  'campaigns.moveUp': { en: 'Move up', bn: 'উপরে নিন' },
+  'campaigns.moveDown': { en: 'Move down', bn: 'নিচে নিন' },
+  'campaigns.editBtn': { en: 'Edit', bn: 'এডিট' },
+  'campaigns.deleteBtn': { en: 'Delete', bn: 'ডিলিট' },
+  'campaigns.deleteTitle': { en: 'Delete this campaign?', bn: 'ক্যাম্পেইনটি ডিলিট করবেন?' },
+  'campaigns.deleteMsg': {
+    en: 'This will remove the campaign and unlink its products. Storefront products will not be deleted.',
+    bn: 'এটি ক্যাম্পেইনটি এবং এর সাথে যুক্ত পণ্যের তালিকা মুছে ফেলবে। মূল প্রোডাক্ট ডিলিট হবে না।',
+  },
+  'campaigns.saveBtn': { en: 'Save Campaign', bn: 'ক্যাম্পেইন সেভ করুন' },
+  'campaigns.updateBtn': { en: 'Update Campaign', bn: 'ক্যাম্পেইন আপডেট করুন' },
+
+  // Form Fields & Tooltips
+  'campaigns.labelField': { en: 'Small Label / Tag', bn: 'ছোট লেবেল / ট্যাগ' },
+  'campaigns.labelTip': {
+    en: 'Short eyebrow tag shown just above the campaign headline on the homepage.',
+    bn: 'হোমপেজ কার্ডে শিরোনামের ঠিক উপরে ছোট হাইলাইট ট্যাগ হিসেবে দেখাবে।',
+  },
+  'campaigns.labelExample': { en: 'Special Campaign or Eid Mega Offer', bn: 'বিশেষ ক্যাম্পেইন অথবা ঈদ মেগা অফার' },
+  'campaigns.titleField': { en: 'Campaign Title', bn: 'ক্যাম্পেইন শিরোনাম' },
+  'campaigns.titleTip': {
+    en: 'Main headline displayed prominently on the homepage campaign card.',
+    bn: 'হোমপেজের বিশেষ ক্যাম্পেইন কার্ডে বড় শিরোনাম হিসেবে দেখাবে।',
+  },
+  'campaigns.titleWhatToWrite': {
+    en: 'Write a clear, catchy headline summarizing your offer.',
+    bn: 'ক্রেতার দৃষ্টি আকর্ষণ করে এমন সংক্ষিপ্ত ও স্পষ্ট অফার শিরোনাম লিখুন।',
+  },
+  'campaigns.titleExample': {
+    en: 'Unlock Free Nationwide Delivery or Up to 35% Off Gadgets',
+    bn: 'সারা দেশে ফ্রি ডেলিভারি উপভোগ করুন অথবা শীতকালীন গ্যাজেট মেলা',
+  },
+  'campaigns.descField': { en: 'Description', bn: 'বিবরণ' },
+  'campaigns.descTip': {
+    en: 'Short supporting details below the title explaining terms or offer benefits.',
+    bn: 'শিরোনামের নিচে অফারের সুবিধা বা শর্ত সংক্ষেপে লিখুন।',
+  },
+  'campaigns.descExample': {
+    en: 'Order ৳3,000 or more and enjoy free express delivery nationwide.',
+    bn: '৳৩,০০০ বা তার বেশি অর্ডারে ঢাকার ভেতরে ২৪-৪৮ ঘণ্টা ও সারা দেশে ডেলিভারি ফ্রি।',
+  },
+  'campaigns.imageField': { en: 'Campaign Photo / Banner', bn: 'ক্যাম্পেইনের ছবি / ব্যানার' },
+  'campaigns.imageTip': {
+    en: 'Recommended landscape 16:10 photo (approx. 1040×650 px). Images are automatically converted to fast WebP format.',
+    bn: 'লম্বাটে-চওড়া ১৬:১০ অনুপাতের ছবি (যেমন: ১০৪০×৬৫০ px) দিলে কার্ডে নিখুঁত দেখাবে। যেকোনো ছবি আপলোড করলে অটো WebP হয়ে যাবে।',
+  },
+  'campaigns.imageDirectUrl': { en: 'Or Direct Image URL', bn: 'অথবা সরাসরি ছবির লিংক (URL)' },
+  'campaigns.imageDirectUrlHint': {
+    en: 'Optional: paste an https:// image link instead of uploading a file.',
+    bn: 'ফাইল আপলোড না করলে সরাসরি https:// ছবির লিংক বসাতে পারেন।',
+  },
+  'campaigns.buttonTextField': { en: 'Button Text', bn: 'বাটনের লেখা' },
+  'campaigns.buttonTextTip': {
+    en: 'Call-to-action label shown on the orange button inside the campaign card.',
+    bn: 'ক্যাম্পেইন কার্ডের কমলা বাটনে যে লেখাটি দেখাবে (খালি রাখলে ডিফল্ট "অফারগুলো দেখুন" দেখাবে)।',
+  },
+  'campaigns.buttonTextExample': { en: 'Shop Deals Now', bn: 'অফারগুলো দেখুন' },
+  'campaigns.buttonLinkField': { en: 'Button Destination Link', bn: 'বাটনের লিংক (গন্তব্য)' },
+  'campaigns.buttonLinkTip': {
+    en: 'Enter an internal page path (like /shop?on_sale=true or /category/earbuds) or full https:// link. Leave blank to auto-open linked products (or /shop?on_sale=true).',
+    bn: 'ভেতরের পেজের পাথ (/shop?on_sale=true বা /category/earbuds) অথবা সম্পূর্ণ https:// লিংক দিন। খালি রাখলে যুক্ত পণ্যগুলোর পেজ (অথবা /shop?on_sale=true) খুলবে।',
+  },
+  'campaigns.buttonLinkExample': { en: '/shop?on_sale=true', bn: '/shop?on_sale=true বা /product/slug' },
+  'campaigns.activeToggle': { en: 'Active on Storefront', bn: 'স্টোরফ্রন্টে সক্রিয় রাখুন' },
+  'campaigns.activeTip': {
+    en: 'Turn off to pause this campaign without deleting it.',
+    bn: 'বন্ধ করলে ক্যাম্পেইনটি ডিলিট না হয়েই ওয়েবসাইটে দেখা যাওয়া বন্ধ থাকবে।',
+  },
+  'campaigns.startsAtField': { en: 'Start Date & Time', bn: 'শুরুর তারিখ ও সময়' },
+  'campaigns.startsAtTip': {
+    en: 'Optional: schedule when this campaign becomes visible automatically (DD/MM/YYYY).',
+    bn: 'ঐচ্ছিক: কবে থেকে ক্যাম্পেইনটি স্বয়ংক্রিয়ভাবে চালু হবে (দিন/মাস/সাল ফরম্যাটে)। খালি রাখলে সাথে সাথে শুরু হবে।',
+  },
+  'campaigns.endsAtField': { en: 'End Date & Time', bn: 'শেষ হওয়ার তারিখ ও সময়' },
+  'campaigns.endsAtTip': {
+    en: 'Optional: campaign hides automatically after this date & time (DD/MM/YYYY).',
+    bn: 'ঐচ্ছিক: এই তারিখ ও সময় পার হলে ক্যাম্পেইনটি ওয়েবসাইট থেকে স্বয়ংক্রিয়ভাবে বন্ধ হয়ে যাবে। খালি রাখলে মেয়াদ থাকবে না।',
+  },
+  'campaigns.timeOptional': { en: 'Time (optional)', bn: 'সময় (ঐচ্ছিক)' },
+  'campaigns.productsField': { en: 'Campaign Products', bn: 'ক্যাম্পেইনের পণ্য বাছাই করুন' },
+  'campaigns.productsTip': {
+    en: 'Select products to feature with this campaign. They appear beneath the promo card on Home and in the campaign collection page. Reorder anytime.',
+    bn: 'এই ক্যাম্পেইনের সাথে যে পণ্যগুলো দেখাতে চান সেগুলো সার্চ করে বাছাই করুন। হোমপেজে কার্ডের নিচে ও ক্যাম্পেইন লিংকে এই পণ্যগুলো দেখাবে।',
+  },
+  'campaigns.productsSearchPlaceholder': {
+    en: 'Search products by name or SKU...',
+    bn: 'পণ্যের নাম বা SKU লিখে খুঁজুন...',
+  },
+  'campaigns.selectedProductsLabel': { en: 'Selected Products Order', bn: 'বাছাইকৃত পণ্যের তালিকা ও ক্রম' },
+  'campaigns.noProductsSelected': {
+    en: 'No products selected yet. Pick products from the catalog below.',
+    bn: 'এখনো কোনো পণ্য বাছাই করা হয়নি। নিচের তালিকা থেকে পণ্য যোগ করুন।',
+  },
+  'campaigns.addProduct': { en: 'Add', bn: 'যোগ করুন' },
+  'campaigns.addedProduct': { en: 'Added', bn: 'যুক্ত আছে' },
+  'campaigns.removeProduct': { en: 'Remove product', bn: 'বাদ দিন' },
+  'campaigns.allProductsLabel': { en: 'Available Products', bn: 'উপলব্ধ পণ্য সমূহ' },
+
+  // Validation & Toasts
+  'campaigns.errTitleRequired': {
+    en: 'Campaign title is required.',
+    bn: 'ক্যাম্পেইনের শিরোনাম লেখা আবশ্যক।',
+  },
+  'campaigns.errInvalidLink': {
+    en: 'Enter a valid path starting with "/" (e.g. /shop?on_sale=true) or full https:// URL.',
+    bn: 'সঠিক লিংক দিন: "/" দিয়ে শুরু হওয়া পাথ (যেমন /shop?on_sale=true) অথবা সঠিক https:// URL।',
+  },
+  'campaigns.errInvalidImageUrl': {
+    en: 'Enter a valid image URL starting with https:// or /.',
+    bn: 'সঠিক ছবির URL দিন (https:// অথবা / দিয়ে শুরু হতে হবে)।',
+  },
+  'campaigns.errEndBeforeStart': {
+    en: 'End date & time must be after the start date & time.',
+    bn: 'শেষ হওয়ার তারিখ ও সময় অবশ্যই শুরুর তারিখ ও সময়ের পর হতে হবে।',
+  },
+  'campaigns.toastCreated': { en: 'Campaign created successfully', bn: 'নতুন ক্যাম্পেইন সফলভাবে তৈরি হয়েছে' },
+  'campaigns.toastUpdated': { en: 'Campaign updated successfully', bn: 'ক্যাম্পেইন সফলভাবে আপডেট হয়েছে' },
+  'campaigns.toastDeleted': { en: 'Campaign deleted', bn: 'ক্যাম্পেইন ডিলিট করা হয়েছে' },
+  'campaigns.toastToggled': { en: 'Campaign status updated', bn: 'ক্যাম্পেইন স্ট্যাটাস আপডেট হয়েছে' },
+  'campaigns.toastReordered': { en: 'Campaign order updated', bn: 'ক্যাম্পেইনের ক্রম আপডেট হয়েছে' },
 };
 
 

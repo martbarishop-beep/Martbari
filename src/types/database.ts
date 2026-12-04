@@ -520,6 +520,35 @@ export interface Banner {
   created_at: string;
 }
 
+export interface Campaign {
+  id: string;
+  label_bn: string | null;
+  label_en: string | null;
+  title_bn: string;
+  title_en: string;
+  description_bn: string | null;
+  description_en: string | null;
+  image_url: string | null;
+  button_text_bn: string | null;
+  button_text_en: string | null;
+  button_link: string | null;
+  is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  sort_order: number;
+  is_demo?: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface CampaignProduct {
+  id: string;
+  campaign_id: string;
+  product_id: string;
+  sort_order: number;
+  created_at: string;
+}
+
 export interface PageContent {
   id: string;
   slug: string;

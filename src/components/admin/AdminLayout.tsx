@@ -167,6 +167,7 @@ export const AdminLayout: React.FC = () => {
       path.startsWith('/admin/coupons') ||
       path.startsWith('/admin/couriers') ||
       path.startsWith('/admin/banners') ||
+      path.startsWith('/admin/campaigns') ||
       path.startsWith('/admin/pages')) &&
     !canAccess('catalog')
   ) {

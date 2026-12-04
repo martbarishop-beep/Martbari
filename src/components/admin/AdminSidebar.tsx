@@ -11,6 +11,7 @@ import {
   History,
   Image,
   LayoutDashboard,
+  Megaphone,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
@@ -136,9 +137,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         { label: at('nav.expenses'), to: '/admin/expenses', icon: Receipt, show: canAccess('reports') },
         { label: at('nav.reports'), to: '/admin/reports', icon: BarChart3, show: canAccess('reports') },
       ],
-      // 17-18: Content & Marketing
+      // 17-19: Content & Marketing
       [
         { label: at('nav.banners'), to: '/admin/banners', icon: Image, show: canAccess('catalog') },
+        { label: at('nav.campaigns'), to: '/admin/campaigns', icon: Megaphone, show: canAccess('catalog') },
         { label: at('nav.pages'), to: '/admin/pages', icon: FileText, show: canAccess('catalog') },
       ],
       // 19-22: Admin & Tools

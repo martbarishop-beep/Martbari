@@ -56,6 +56,8 @@ import { cn, sanitizeExternalUrl } from '../lib/utils';
 import type {
   Banner,
   Brand,
+  Campaign,
+  CampaignProduct,
   Category,
   ProductImage as DbProductImage,
   PublicProduct,
@@ -71,10 +73,15 @@ const LazyHomeReviewsSection = lazy(() =>
 const HOME_CACHE_KEY_PREFIX = 'martbari_home_payload_v3';
 const HOME_CACHE_TTL_MS = 5 * 60 * 1000;
 
+interface HomeCampaign extends Campaign {
+  product_ids: string[];
+}
+
 interface CachedHomePayload {
   timestamp: number;
   rev?: string;
   banners: Banner[];
+  campaigns?: HomeCampaign[];
   categories: Category[];
   brands: Brand[];
   reviews: Review[];
@@ -188,6 +195,41 @@ function isRemoteOrStaticImage(url?: string | null): boolean {
   return Boolean(resolvePublicImageUrl(url, 'product-images'));
 }
 
+function isCampaignActiveNow(c: Campaign, showDemo: boolean): boolean {
+  if (!c.is_active) return false;
+  if (!showDemo && c.is_demo) return false;
+  const now = Date.now();
+  if (c.starts_at && now < new Date(c.starts_at).getTime()) return false;
+  if (c.ends_at && now > new Date(c.ends_at).getTime()) return false;
+  return true;
+}
+
+function resolveSafeCampaignLink(
+  rawLink: string | null | undefined,
+  fallbackInternalPath: string,
+): { kind: 'internal' | 'external'; href: string } {
+  const val = (rawLink || '').trim();
+  if (!val) {
+    return { kind: 'internal', href: fallbackInternalPath };
+  }
+  const lower = val.toLowerCase();
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:')
+  ) {
+    return { kind: 'internal', href: fallbackInternalPath };
+  }
+  if (val.startsWith('/') && !val.startsWith('//')) {
+    return { kind: 'internal', href: val };
+  }
+  const safeExt = sanitizeExternalUrl(val);
+  if (safeExt) {
+    return { kind: 'external', href: safeExt };
+  }
+  return { kind: 'internal', href: fallbackInternalPath };
+}
+
 function takeEightProducts(primary: StorefrontProduct[], fallback: StorefrontProduct[]): StorefrontProduct[] {
   if (primary.length >= 8) return primary.slice(0, 8);
   const seen = new Set(primary.map((p) => p.id));
@@ -214,7 +256,7 @@ const ProductGridSkeleton: React.FC = () => (
 
 export const HomePage: React.FC = () => {
   const { t } = useTranslation();
-  const { lang, localizedPath } = useLanguage();
+  const { lang, localizedPath, tField } = useLanguage();
   const { settings, loading: settingsLoading } = useSettings();
   const navigate = useNavigate();
 
@@ -224,6 +266,7 @@ export const HomePage: React.FC = () => {
     settingsLoading ? null : readHomeCache(settings.show_demo_data !== false),
   );
   const [banners, setBanners] = useState<Banner[]>(() => initialCache?.banners ?? []);
+  const [campaigns, setCampaigns] = useState<HomeCampaign[]>(() => initialCache?.campaigns ?? []);
   const [categories, setCategories] = useState<Category[]>(() => initialCache?.categories ?? []);
   const [brandsMap, setBrandsMap] = useState<Map<string, Brand>>(() => {
     const map = new Map<string, Brand>();
@@ -295,6 +338,7 @@ export const HomePage: React.FC = () => {
           setCatalogProducts([]);
         }
         setBanners([]);
+        setCampaigns([]);
         setCategories([]);
         setBrandsMap(new Map());
         setReviews([]);
@@ -305,8 +349,9 @@ export const HomePage: React.FC = () => {
 
       if (!forceRefresh) {
         const cached = readHomeCache(showDemoData);
-        if (cached) {
+        if (cached && Array.isArray(cached.campaigns)) {
           setBanners(cached.banners.filter((b) => showDemoData || !isDemoBanner(b)));
+          setCampaigns(cached.campaigns.filter((c) => isCampaignActiveNow(c, showDemoData)));
           setCategories(cached.categories.filter((c) => showDemoData || !isDemoCategory(c)));
           const cachedBMap = new Map<string, Brand>();
           cached.brands
@@ -327,6 +372,7 @@ export const HomePage: React.FC = () => {
         const client = supabase;
         const [
           { data: bannerData, error: bannerErr },
+          { data: campaignData },
           catData,
           brandData,
           { data: allProductsData, error: prodErr },
@@ -337,6 +383,12 @@ export const HomePage: React.FC = () => {
             .select('*')
             .eq('is_active', true)
             .order('sort_order', { ascending: true }),
+          client
+            .from('campaigns')
+            .select('*')
+            .eq('is_active', true)
+            .order('sort_order', { ascending: true })
+            .order('created_at', { ascending: false }),
           getCachedActiveCategories(24),
           getCachedActiveBrands(),
           runPublicProductsQuery<PublicProduct>(async (cols, filterReal) => {
@@ -368,6 +420,32 @@ export const HomePage: React.FC = () => {
         );
         setBanners(filteredBanners);
 
+        const activeCampaignRows = ((campaignData ?? []) as Campaign[]).filter((c) =>
+          isCampaignActiveNow(c, showDemoData),
+        );
+        const campaignProductMap = new Map<string, string[]>();
+        if (activeCampaignRows.length > 0) {
+          const { data: cpData } = await client
+            .from('campaign_products')
+            .select('campaign_id, product_id, sort_order')
+            .in(
+              'campaign_id',
+              activeCampaignRows.map((c) => c.id),
+            )
+            .order('sort_order', { ascending: true });
+
+          (cpData as CampaignProduct[] | null)?.forEach((row) => {
+            const list = campaignProductMap.get(row.campaign_id) ?? [];
+            list.push(row.product_id);
+            campaignProductMap.set(row.campaign_id, list);
+          });
+        }
+        const homeCampaigns: HomeCampaign[] = activeCampaignRows.map((c) => ({
+          ...c,
+          product_ids: campaignProductMap.get(c.id) ?? [],
+        }));
+        setCampaigns(homeCampaigns);
+
         const catList = catData.filter((c) => showDemoData || !isDemoCategory(c));
         setCategories(catList);
         const catSlugById = new Map<string, string>();
@@ -382,16 +460,22 @@ export const HomePage: React.FC = () => {
         const demoProdIds = new Set(rawProds.filter((p) => isDemoProduct(p)).map((p) => p.id));
         const prods = rawProds.filter((p) => showDemoData || !isDemoProduct(p));
 
-        // Fetch any hero-linked products via banners.product_id missing from the initial 32 rows
+        // Fetch any hero-linked or campaign-linked products missing from the initial 32 rows
         const existingIds = new Set(prods.map((p) => p.id));
         const missingBannerProductIds = filteredBanners
           .map((b) => b.product_id)
           .filter((pid): pid is string => Boolean(pid && !existingIds.has(pid)));
+        const missingCampaignProductIds = homeCampaigns
+          .flatMap((c) => c.product_ids)
+          .filter((pid): pid is string => Boolean(pid && !existingIds.has(pid)));
+        const missingExtraProductIds = Array.from(
+          new Set([...missingBannerProductIds, ...missingCampaignProductIds]),
+        );
 
-        if (missingBannerProductIds.length > 0) {
+        if (missingExtraProductIds.length > 0) {
           const { data: extraProds } = await runPublicProductsQuery<PublicProduct>(
             async (cols, filterReal) => {
-              let q = client.from('public_products').select(cols).in('id', missingBannerProductIds);
+              let q = client.from('public_products').select(cols).in('id', missingExtraProductIds);
               if (filterReal) {
                 q = q.eq('is_demo', false);
               }
@@ -478,6 +562,7 @@ export const HomePage: React.FC = () => {
         setCatalogProducts(finalCatalog);
         writeHomeCache(showDemoData, {
           banners: filteredBanners,
+          campaigns: homeCampaigns,
           categories: catList,
           brands: filteredBrands,
           reviews: nextReviews,
@@ -661,6 +746,32 @@ export const HomePage: React.FC = () => {
         '(max-width: 767px) 92vw, 520px',
       ),
     [],
+  );
+
+  const activeCampaign = useMemo(
+    () => campaigns.find((c) => isCampaignActiveNow(c, showDemoData)) ?? null,
+    [campaigns, showDemoData],
+  );
+
+  const activeCampaignProducts = useMemo(() => {
+    if (!activeCampaign || activeCampaign.product_ids.length === 0) return [];
+    const byId = new Map(catalogProducts.map((p) => [p.id, p]));
+    return activeCampaign.product_ids
+      .map((pid) => byId.get(pid))
+      .filter((p): p is StorefrontProduct => Boolean(p));
+  }, [activeCampaign, catalogProducts]);
+
+  const activeCampaignImageUrl = useMemo(() => {
+    if (!activeCampaign?.image_url) return null;
+    return resolvePublicImageUrl(activeCampaign.image_url, 'site-assets');
+  }, [activeCampaign]);
+
+  const activeCampaignSources = useMemo(
+    () =>
+      activeCampaignImageUrl
+        ? buildResponsiveCardSources(activeCampaignImageUrl, '(max-width: 767px) 92vw, 520px')
+        : null,
+    [activeCampaignImageUrl],
   );
 
   const whyCards = [
@@ -860,7 +971,7 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* 4. ONE WIDE PROMO BANNER (Full campaign when demo ON; neutral placeholder frame when OFF/purged) */}
+        {/* 4. ONE WIDE PROMO BANNER (Active DB Campaign -> Static Demo -> Placeholder) */}
         <LazySection
           minHeightClassName="min-h-[280px]"
           fallback={
@@ -884,6 +995,110 @@ export const HomePage: React.FC = () => {
               >
                 {settingsLoading ? (
                   <Skeleton className="h-[220px] w-full rounded-[16px]" />
+                ) : activeCampaign ? (
+                  <>
+                    <div
+                      style={{ boxShadow: theme.shadows.card }}
+                      className="grid grid-cols-1 items-center gap-5 overflow-hidden rounded-[16px] border border-[#17263E]/10 bg-white p-4 md:grid-cols-12 md:gap-8 md:p-7"
+                    >
+                      <div className="md:col-span-5 overflow-hidden rounded-[12px] bg-[#EEF3FA] aspect-[16/10]">
+                        {activeCampaignSources?.src ? (
+                          <picture className="block h-full w-full">
+                            {activeCampaignSources.avifSrcSet && (
+                              <source
+                                type="image/avif"
+                                srcSet={activeCampaignSources.avifSrcSet}
+                                sizes={activeCampaignSources.sizes}
+                              />
+                            )}
+                            {activeCampaignSources.webpSrcSet && (
+                              <source
+                                type="image/webp"
+                                srcSet={activeCampaignSources.webpSrcSet}
+                                sizes={activeCampaignSources.sizes}
+                              />
+                            )}
+                            <img
+                              src={activeCampaignSources.src}
+                              alt={tField(activeCampaign, 'title')}
+                              width={520}
+                              height={325}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover"
+                            />
+                          </picture>
+                        ) : (
+                          <div className="h-full w-full bg-gradient-to-br from-[#17263E] to-[#243B61]" />
+                        )}
+                      </div>
+
+                      <div className="md:col-span-7 flex flex-col items-start min-w-0">
+                        {tField(activeCampaign, 'label') && (
+                          <p className="text-xs font-bold tracking-wide text-[#D95F18]">
+                            {tField(activeCampaign, 'label')}
+                          </p>
+                        )}
+                        <h2 className="mt-1.5 py-0.5 text-[22px] md:text-[28px] font-bold leading-[1.42] text-[#0F1A2C]">
+                          {tField(activeCampaign, 'title')}
+                        </h2>
+                        {tField(activeCampaign, 'description') && (
+                          <p className="mt-2.5 text-sm md:text-base leading-relaxed text-[#5B6577] max-w-xl">
+                            {tField(activeCampaign, 'description')}
+                          </p>
+                        )}
+                        {(() => {
+                          const defaultFallback =
+                            activeCampaignProducts.length > 0
+                              ? `/shop?campaign=${activeCampaign.id}`
+                              : '/shop?on_sale=true';
+                          const target = resolveSafeCampaignLink(
+                            activeCampaign.button_link,
+                            defaultFallback,
+                          );
+                          const ctaLabel =
+                            tField(activeCampaign, 'button_text') || t('home.promoCta');
+
+                          if (target.kind === 'external') {
+                            return (
+                              <a
+                                href={target.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={cn(theme.buttons.primary, 'mt-5 min-h-[44px] px-6 text-sm')}
+                              >
+                                {ctaLabel}
+                              </a>
+                            );
+                          }
+                          return (
+                            <Link
+                              to={localizedPath(target.href)}
+                              className={cn(theme.buttons.primary, 'mt-5 min-h-[44px] px-6 text-sm')}
+                            >
+                              {ctaLabel}
+                            </Link>
+                          );
+                        })()}
+                      </div>
+                    </div>
+
+                    {activeCampaignProducts.length > 0 && (
+                      <div className="mt-6 md:mt-8">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <h3 className="text-sm md:text-base font-bold text-[#0F1A2C]">
+                            {t('home.campaignProductsTitle')}
+                          </h3>
+                        </div>
+                        <ProductShelf
+                          products={activeCampaignProducts}
+                          brandsMap={brandsMap}
+                          reviewsStatsMap={reviewsStatsMap}
+                        />
+                      </div>
+                    )}
+                  </>
                 ) : showDemoData ? (
                   <div
                     style={{ boxShadow: theme.shadows.card }}

@@ -139,6 +139,8 @@
     "promoTitle": "Unlock Free Nationwide Delivery",
     "promoSubtitle": "Order ৳3,000 or more and enjoy free express delivery across Dhaka and all 64 districts.",
     "promoCta": "Shop Deals Now",
+    "campaignProductsTitle": "Campaign Featured Products",
+    "campaignProductsSubtitle": "Explore curated products included in this campaign",
     "whyEyebrow": "Why MartBari",
     "whyTitle": "Why Shop With MartBari",
     "whySubtitle": "Built for fast delivery, verified gadgets, and confident doorstep payments",
@@ -249,7 +251,9 @@
     "showingResults": "Showing {{total}} products",
     "clearFilters": "Clear Filters",
     "noProductsFound": "No products match your selected filters.",
-    "tryAdjusting": "Try clearing some filters or searching with different keywords."
+    "tryAdjusting": "Try clearing some filters or searching with different keywords.",
+    "campaignBannerLabel": "Campaign:",
+    "campaignFallbackTitle": "Special Campaign Offers"
   },
   "cart": {
     "title": "Shopping Cart",

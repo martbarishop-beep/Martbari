@@ -24,7 +24,14 @@ import {
 } from '../lib/seo';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
-import type { Brand, Category, ProductImage as DbProductImage, PublicProduct } from '../types';
+import type {
+  Brand,
+  Campaign,
+  CampaignProduct,
+  Category,
+  ProductImage as DbProductImage,
+  PublicProduct,
+} from '../types';
 
 const PAGE_SIZE = 20;
 
@@ -41,6 +48,7 @@ export const ShopPage: React.FC = () => {
   const searchQuery = searchParams.get('q') || '';
   const selectedCategorySlug = categorySlugParam || searchParams.get('category') || '';
   const selectedBrandId = searchParams.get('brand') || '';
+  const selectedCampaignId = searchParams.get('campaign') || '';
   const minPriceParam = searchParams.get('min_price') || '';
   const maxPriceParam = searchParams.get('max_price') || '';
   const inStockOnly = searchParams.get('in_stock') === 'true';
@@ -57,6 +65,7 @@ export const ShopPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [brandsMap, setBrandsMap] = useState<Map<string, Brand>>(new Map());
+  const [activeCampaignMeta, setActiveCampaignMeta] = useState<Campaign | null>(null);
 
   // Products and Pagination state
   const [products, setProducts] = useState<StorefrontProduct[]>([]);
@@ -163,12 +172,73 @@ export const ShopPage: React.FC = () => {
         matchedCategoryId = cat.id;
       }
 
+      // Campaign filter (optional ?campaign=<id>)
+      let campaignProductIds: string[] | null = null;
+      if (selectedCampaignId) {
+        try {
+          const [{ data: campRow, error: campErr }, { data: cpRows, error: cpErr }] = await Promise.all([
+            client
+              .from('campaigns')
+              .select('*')
+              .eq('id', selectedCampaignId)
+              .eq('is_active', true)
+              .maybeSingle(),
+            client
+              .from('campaign_products')
+              .select('product_id, sort_order')
+              .eq('campaign_id', selectedCampaignId)
+              .order('sort_order', { ascending: true }),
+          ]);
+
+          if (campErr || cpErr || !campRow) {
+            setActiveCampaignMeta(null);
+            setProducts([]);
+            setTotalCount(0);
+            return;
+          }
+
+          const camp = campRow as Campaign;
+          const now = Date.now();
+          const validSchedule =
+            (!camp.starts_at || now >= new Date(camp.starts_at).getTime()) &&
+            (!camp.ends_at || now <= new Date(camp.ends_at).getTime());
+
+          if (!validSchedule || (!showDemoData && camp.is_demo)) {
+            setActiveCampaignMeta(null);
+            setProducts([]);
+            setTotalCount(0);
+            return;
+          }
+
+          setActiveCampaignMeta(camp);
+          campaignProductIds = ((cpRows ?? []) as Pick<CampaignProduct, 'product_id'>[]).map(
+            (r) => r.product_id,
+          );
+          if (campaignProductIds.length === 0) {
+            setProducts([]);
+            setTotalCount(0);
+            return;
+          }
+        } catch {
+          setActiveCampaignMeta(null);
+          setProducts([]);
+          setTotalCount(0);
+          return;
+        }
+      } else {
+        setActiveCampaignMeta(null);
+      }
+
       const { data, count, error } = await runPublicProductsQuery<PublicProduct>(
         async (cols, filterReal) => {
           let query = client.from('public_products').select(cols, { count: 'exact' });
 
           if (filterReal) {
             query = query.eq('is_demo', false);
+          }
+
+          if (campaignProductIds) {
+            query = query.in('id', campaignProductIds);
           }
 
           // Search query (Bangla or English)
@@ -307,6 +377,7 @@ export const ShopPage: React.FC = () => {
     searchQuery,
     selectedCategorySlug,
     selectedBrandId,
+    selectedCampaignId,
     minPriceParam,
     maxPriceParam,
     inStockOnly,
@@ -328,7 +399,9 @@ export const ShopPage: React.FC = () => {
     return categories.find((c) => c.slug === selectedCategorySlug);
   }, [categories, selectedCategorySlug]);
 
-  const pageTitle = currentCategory
+  const pageTitle = activeCampaignMeta
+    ? tField(activeCampaignMeta, 'title')
+    : currentCategory
     ? tField(currentCategory, 'name')
     : searchQuery
     ? `"${searchQuery}" - ${t('shop.title')}`
@@ -337,6 +410,7 @@ export const ShopPage: React.FC = () => {
   const activeFilterCount = [
     selectedCategorySlug,
     selectedBrandId,
+    selectedCampaignId,
     minPriceParam,
     maxPriceParam,
     inStockOnly ? '1' : '',
