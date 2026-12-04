@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { uploadToStorage } from '../../lib/imageCompression';
+import { isTransientImageUrl } from '../../lib/imageUrls';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { cn } from '../../lib/utils';
 import { ProductImage } from '../ProductImage';
@@ -19,6 +20,7 @@ export interface ImageUploaderProps {
   value?: string | string[];
   images?: string[];
   onChange: (urls: any) => void;
+  onUploadingChange?: (isUploading: boolean) => void;
   multiple?: boolean;
   maxImages?: number;
   bucket?: 'product-images' | 'site-assets' | 'category-images' | string;
@@ -49,6 +51,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   value,
   images,
   onChange,
+  onUploadingChange,
   multiple,
   maxImages,
   bucket = 'product-images',
@@ -128,7 +131,10 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         );
       });
 
-      const url = res.url;
+      const url = res.url?.trim() ?? '';
+      if (!url || isTransientImageUrl(url) || !/^https?:\/\//i.test(url)) {
+        throw new Error('Storage upload did not return a permanent public URL.');
+      }
       setImageSizes((prev) => ({
         ...prev,
         [url]: { originalSize: res.originalSize, compressedSize: res.compressedSize },
@@ -298,6 +304,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const activeUploads = queue.filter((q) => q.stage !== 'error');
   const hasActiveUploads = activeUploads.length > 0;
   const doneInBatch = activeUploads.filter((q) => q.stage === 'done').length;
+
+  useEffect(() => {
+    onUploadingChange?.(hasActiveUploads);
+  }, [hasActiveUploads, onUploadingChange]);
+
+  useEffect(() => {
+    return () => {
+      onUploadingChange?.(false);
+    };
+  }, [onUploadingChange]);
 
   return (
     <div className={cn('w-full', className)}>

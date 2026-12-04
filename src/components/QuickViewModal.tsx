@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../hooks/useLanguage';
 import { formatNumber } from '../lib/format';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import type { PublicProduct, PublicProductVariant } from '../types';
@@ -87,19 +88,25 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
-    const variantUrls =
+    const rawVariantUrls =
       Array.isArray(selectedVariant?.image_urls) && selectedVariant.image_urls.length > 0
-        ? selectedVariant.image_urls.filter(Boolean)
+        ? selectedVariant.image_urls
         : selectedVariant?.image_url
         ? [selectedVariant.image_url]
         : [];
-    const baseUrls =
+    const variantUrls = rawVariantUrls
+      .map((u) => resolvePublicImageUrl(u, 'product-images'))
+      .filter(Boolean);
+    const rawBaseUrls =
       product.image_urls && product.image_urls.length > 0
         ? product.image_urls
         : product.image_url
         ? [product.image_url]
         : [];
-    return Array.from(new Set([...variantUrls, ...baseUrls].filter(Boolean)));
+    const baseUrls = rawBaseUrls
+      .map((u) => resolvePublicImageUrl(u, 'product-images'))
+      .filter(Boolean);
+    return Array.from(new Set([...variantUrls, ...baseUrls]));
   }, [product, selectedVariant]);
 
   if (!product) return null;

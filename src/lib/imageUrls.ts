@@ -15,17 +15,24 @@ export interface ResponsiveCardSources {
 const SUPABASE_TRANSFORM_ENABLED =
   import.meta.env.VITE_SUPABASE_IMAGE_TRANSFORM === 'true';
 
+export function isTransientImageUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim().toLowerCase();
+  return trimmed.startsWith('blob:') || trimmed.startsWith('data:');
+}
+
 export function resolvePublicImageUrl(
   rawUrl?: string | null,
-  defaultBucket: 'category-images' | 'product-images' | 'site-assets' = 'category-images',
+  defaultBucket: 'category-images' | 'product-images' | 'products' | 'site-assets' = 'category-images',
 ): string {
   if (!rawUrl || typeof rawUrl !== 'string') return '';
   const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.startsWith('/src/')) return '';
+  if (!trimmed || isTransientImageUrl(trimmed) || trimmed.startsWith('/src/')) {
+    return '';
+  }
 
   if (
     /^https?:\/\//i.test(trimmed) ||
-    trimmed.startsWith('data:image/') ||
     (trimmed.startsWith('/') && !trimmed.startsWith('//'))
   ) {
     return trimmed;
@@ -35,10 +42,10 @@ export function resolvePublicImageUrl(
     return `https:${trimmed}`;
   }
 
-  // Resolve bare Supabase Storage paths like "category-images/foo.webp" or "foo.webp"
+  // Resolve bare Supabase Storage paths like "product-images/foo.webp" or "foo.webp"
   if (supabase) {
     const cleanPath = trimmed.replace(/^\/+/, '');
-    const bucketMatch = cleanPath.match(/^(category-images|product-images|site-assets)\/(.+)$/);
+    const bucketMatch = cleanPath.match(/^(category-images|categories|product-images|products|site-assets)\/(.+)$/);
     const bucket = bucketMatch ? bucketMatch[1] : defaultBucket;
     const objectPath = bucketMatch ? bucketMatch[2] : cleanPath;
     if (objectPath) {
@@ -48,6 +55,14 @@ export function resolvePublicImageUrl(
   }
 
   return '';
+}
+
+export function sanitizePersistedImageUrl(
+  rawUrl?: string | null,
+  defaultBucket: 'category-images' | 'product-images' | 'products' | 'site-assets' = 'product-images',
+): string | null {
+  const resolved = resolvePublicImageUrl(rawUrl, defaultBucket);
+  return resolved ? resolved : null;
 }
 
 function qualityForCardWidth(width: number): number {
@@ -105,9 +120,10 @@ function buildSupabaseCardUrl(rawUrl: string, width: number): string {
 export function buildResponsiveCardSources(
   rawUrl?: string | null,
   customSizes?: string,
+  defaultBucket: 'category-images' | 'product-images' | 'products' | 'site-assets' = 'category-images',
 ): ResponsiveCardSources {
   const sizes = customSizes || CARD_IMAGE_SIZES;
-  const resolved = resolvePublicImageUrl(rawUrl);
+  const resolved = resolvePublicImageUrl(rawUrl, defaultBucket);
 
   if (!resolved) {
     return { src: '', sizes };

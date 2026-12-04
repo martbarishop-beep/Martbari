@@ -7,6 +7,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import { getCachedActiveCategories } from '../lib/categoryCache';
 import { runPublicProductsQuery } from '../lib/demoIsolation';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import type { Category, ProductImage as DbProductImage, PublicProduct } from '../types';
@@ -182,8 +183,9 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
 
         const imgMap = new Map<string, string>();
         (imgData as DbProductImage[] | null)?.forEach((img) => {
-          if (!imgMap.has(img.product_id)) {
-            imgMap.set(img.product_id, img.image_url);
+          const resolved = resolvePublicImageUrl(img.image_url, 'product-images');
+          if (resolved && !imgMap.has(img.product_id)) {
+            imgMap.set(img.product_id, resolved);
           }
         });
 

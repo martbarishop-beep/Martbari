@@ -41,6 +41,7 @@ import { ProductImageGuideButton } from '../../components/admin/ProductImageGuid
 import { QuickGuideBanner } from '../../components/admin/QuickGuideBanner';
 import { AdminDateTimeInput } from '../../components/admin/AdminDateTimeInput';
 import { AdminDateTimePreview } from '../../components/admin/AdminDateInput';
+import { sanitizePersistedImageUrl } from '../../lib/imageUrls';
 import { clearHomeCache } from '../HomePage';
 import {
   Product,
@@ -220,6 +221,8 @@ export const AdminProductFormPage: React.FC = () => {
 
   // Images
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [mainImagesUploading, setMainImagesUploading] = useState(false);
+  const [uploadingVariantKeys, setUploadingVariantKeys] = useState<Set<number>>(new Set());
 
   // Variants
   const [variants, setVariants] = useState<
@@ -529,6 +532,15 @@ export const AdminProductFormPage: React.FC = () => {
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supabase) return;
+    if (mainImagesUploading || uploadingVariantKeys.size > 0) {
+      showToast({
+        type: 'warning',
+        title: at('uploader.stageUploading'),
+        description:
+          'অনুগ্রহ করে ছবি আপলোড শেষ হওয়া পর্যন্ত একটু অপেক্ষা করুন।',
+      });
+      return;
+    }
     setSkuError(null);
     setFieldErrors({});
 
@@ -735,15 +747,19 @@ export const AdminProductFormPage: React.FC = () => {
       }
 
       if (productId) {
-        // 1. Save Images
+        // 1. Save Images (strictly permanent public URLs only; never persist blob/base64)
         const { error: delImgErr } = await client
           .from('product_images')
           .delete()
           .eq('product_id', productId);
         if (delImgErr) throw delImgErr;
 
-        if (uploadedImages.length > 0) {
-          const imgInserts = uploadedImages.map((url, idx) => ({
+        const cleanProductImages = uploadedImages
+          .map((url) => sanitizePersistedImageUrl(url, 'product-images'))
+          .filter((url): url is string => Boolean(url));
+
+        if (cleanProductImages.length > 0) {
+          const imgInserts = cleanProductImages.map((url, idx) => ({
             product_id: productId,
             image_url: url,
             alt_en: `${resolvedNameEn} - View ${idx + 1}`,
@@ -768,6 +784,11 @@ export const AdminProductFormPage: React.FC = () => {
         }
 
         const buildVariantRow = (v: (typeof resolvedVariants)[number], includeImageUrls: boolean) => {
+          const cleanVariantUrls = v.image_urls
+            .map((url) => sanitizePersistedImageUrl(url, 'product-images'))
+            .filter((url): url is string => Boolean(url));
+          const cleanPrimaryVariantUrl =
+            cleanVariantUrls[0] || sanitizePersistedImageUrl(v.image_url, 'product-images') || null;
           const base = {
             product_id: productId,
             name_en: v.name_en.trim() || v.name_bn.trim() || 'Default',
@@ -782,10 +803,10 @@ export const AdminProductFormPage: React.FC = () => {
                 ? Number(v.cost_override)
                 : null,
             stock: Number.isFinite(Number(v.stock)) ? Math.max(0, Number(v.stock)) : 0,
-            image_url: v.image_urls[0] || v.image_url || null,
+            image_url: cleanPrimaryVariantUrl,
             is_active: true,
           };
-          return includeImageUrls ? { ...base, image_urls: v.image_urls } : base;
+          return includeImageUrls ? { ...base, image_urls: cleanVariantUrls } : base;
         };
 
         const existingVariantsToUpdate = resolvedVariants.filter((v) => Boolean(v.id));
@@ -1237,10 +1258,11 @@ export const AdminProductFormPage: React.FC = () => {
               </span>
             </div>
             <ImageUploader
-              bucket="products"
+              bucket="product-images"
               multiple
               images={uploadedImages}
               onChange={setUploadedImages}
+              onUploadingChange={setMainImagesUploading}
               maxImages={20}
             />
           </div>
@@ -1467,9 +1489,19 @@ export const AdminProductFormPage: React.FC = () => {
                         compact
                         multiple
                         maxImages={15}
-                        bucket="products"
+                        bucket="product-images"
                         label={at('productForm.variantImagesLabel')}
                         images={v.image_urls}
+                        onUploadingChange={(isUploading) => {
+                          setUploadingVariantKeys((prev) => {
+                            const has = prev.has(i);
+                            if (isUploading === has) return prev;
+                            const next = new Set(prev);
+                            if (isUploading) next.add(i);
+                            else next.delete(i);
+                            return next;
+                          });
+                        }}
                         onChange={(urls: string[]) => {
                           setVariants((prev) =>
                             prev.map((row, idx) =>

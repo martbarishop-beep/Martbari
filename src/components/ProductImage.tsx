@@ -60,11 +60,11 @@ export const ProductImage: React.FC<ProductImageProps> = React.memo(
       [src],
     );
     const primarySources = useMemo(
-      () => buildResponsiveCardSources(src, sizes),
+      () => buildResponsiveCardSources(src, sizes, 'product-images'),
       [src, sizes],
     );
     const hoverSources = useMemo(
-      () => buildResponsiveCardSources(hoverSrc, sizes),
+      () => buildResponsiveCardSources(hoverSrc, sizes, 'product-images'),
       [hoverSrc, sizes],
     );
 

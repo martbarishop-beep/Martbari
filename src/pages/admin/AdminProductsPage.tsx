@@ -20,7 +20,9 @@ import { supabase } from '../../lib/supabase';
 import { exportToCsv } from '../../lib/exportCsv';
 import { logActivity } from '../../lib/auth';
 import { insertOrUpdateWithOptionalIsDemo } from '../../lib/demoIsolation';
+import { resolvePublicImageUrl } from '../../lib/imageUrls';
 import { isNonNegativeNumber } from '../../lib/validation';
+import { ProductImage } from '../../components/ProductImage';
 import { useAdminAuth } from '../../context/AdminAuthContext';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
 import { useToast } from '../../context/ToastContext';
@@ -93,12 +95,13 @@ export const AdminProductsPage: React.FC = () => {
       setBrands((bRes.data || []) as Brand[]);
       setSuppliers((sRes.data || []) as Supplier[]);
 
-      // Map primary image by product_id
+      // Map primary valid public image by product_id
       const imgMap: Record<string, string> = {};
       if (imgRes.data) {
         imgRes.data.forEach((img) => {
-          if (!imgMap[img.product_id]) {
-            imgMap[img.product_id] = img.image_url;
+          const resolved = resolvePublicImageUrl(img.image_url, 'product-images');
+          if (resolved && !imgMap[img.product_id]) {
+            imgMap[img.product_id] = resolved;
           }
         });
       }
@@ -392,14 +395,22 @@ export const AdminProductsPage: React.FC = () => {
         .eq('product_id', source.id);
 
       if (sourceImages && sourceImages.length > 0) {
-        const newImages = sourceImages.map((img) => ({
-          product_id: newProd.id,
-          image_url: img.image_url,
-          alt_bn: img.alt_bn,
-          alt_en: img.alt_en,
-          sort_order: img.sort_order,
-        }));
-        await supabase.from('product_images').insert(newImages);
+        const newImages = sourceImages
+          .map((img) => {
+            const safeUrl = resolvePublicImageUrl(img.image_url, 'product-images');
+            if (!safeUrl) return null;
+            return {
+              product_id: newProd.id,
+              image_url: safeUrl,
+              alt_bn: img.alt_bn,
+              alt_en: img.alt_en,
+              sort_order: img.sort_order,
+            };
+          })
+          .filter((row): row is NonNullable<typeof row> => Boolean(row));
+        if (newImages.length > 0) {
+          await supabase.from('product_images').insert(newImages);
+        }
       }
 
       clearHomeCache();
@@ -966,15 +977,14 @@ export const AdminProductsPage: React.FC = () => {
                       <td className="py-3 px-3 max-w-[220px]">
                         <div className="flex items-center gap-3">
                           <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[#E1E4EA] dark:border-[#23334F] bg-gray-50 dark:bg-[#0E1729] flex items-center justify-center">
-                            {primaryImg ? (
-                              <img
-                                src={primaryImg}
-                                alt={p.name_en}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-[10px] text-gray-400 dark:text-slate-500 font-bold">NO IMG</span>
-                            )}
+                            <ProductImage
+                              src={primaryImg}
+                              alt={p.name_en}
+                              aspectClassName="aspect-square"
+                              width={96}
+                              height={96}
+                              categoryKey={p.slug}
+                            />
                           </div>
                           <div className="min-w-0">
                             <Link

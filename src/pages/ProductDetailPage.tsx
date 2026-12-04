@@ -33,6 +33,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import { formatNumber } from '../lib/format';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import {
   buildBreadcrumbJsonLd,
   buildProductJsonLd,
@@ -214,10 +215,13 @@ export const ProductDetailPage: React.FC = () => {
 
         if (!active) return;
 
-        const validDbImages = ((imagesData as DbProductImage[] | null) ?? []).filter(
-          (i) => i.image_url.startsWith('http://') || i.image_url.startsWith('https://'),
-        );
-        const dbImgList = validDbImages.map((i) => i.image_url);
+        const validDbImages = ((imagesData as DbProductImage[] | null) ?? [])
+          .map((i) => ({
+            ...i,
+            resolvedUrl: resolvePublicImageUrl(i.image_url, 'product-images'),
+          }))
+          .filter((i) => Boolean(i.resolvedUrl));
+        const dbImgList = validDbImages.map((i) => i.resolvedUrl);
         const fallbackImgs = showDemoData ? PRODUCT_DEMO_IMAGES_BY_SLUG[currentProd.slug] ?? [] : [];
         const imgList = dbImgList.length > 0 ? dbImgList : fallbackImgs;
         const imageAlts =
@@ -278,9 +282,10 @@ export const ProductDetailPage: React.FC = () => {
 
           const imgMap = new Map<string, string[]>();
           (extraImgs as DbProductImage[] | null)?.forEach((img) => {
-            if (img.image_url.startsWith('http://') || img.image_url.startsWith('https://')) {
+            const resolved = resolvePublicImageUrl(img.image_url, 'product-images');
+            if (resolved) {
               const list = imgMap.get(img.product_id) ?? [];
-              list.push(img.image_url);
+              list.push(resolved);
               imgMap.set(img.product_id, list);
             }
           });
@@ -395,21 +400,34 @@ export const ProductDetailPage: React.FC = () => {
   const isLowStock = availableStock > 0 && availableStock <= (product?.low_stock_threshold ?? 5);
   const isOutOfStock = availableStock <= 0;
 
-  // Combined active gallery: selected variant images first, followed by product images (deduplicated)
+  // Combined active gallery: selected variant images first, followed by product images (deduplicated, permanent URLs only)
   const galleryImages = useMemo(() => {
-    const vImgs =
+    const rawVariantImgs =
       Array.isArray(selectedVariant?.image_urls) && selectedVariant.image_urls.length > 0
-        ? selectedVariant.image_urls.filter(Boolean)
+        ? selectedVariant.image_urls
         : selectedVariant?.image_url
         ? [selectedVariant.image_url]
         : [];
-    const baseImgs = product?.images ?? [];
-    return Array.from(new Set([...vImgs, ...baseImgs].filter(Boolean)));
+    const vImgs = rawVariantImgs
+      .map((u) => resolvePublicImageUrl(u, 'product-images'))
+      .filter(Boolean);
+    const baseImgs = (product?.images ?? [])
+      .map((u) => resolvePublicImageUrl(u, 'product-images'))
+      .filter(Boolean);
+    return Array.from(new Set([...vImgs, ...baseImgs]));
   }, [selectedVariant, product]);
 
   const videoEmbedId = useMemo(() => {
     return parseYouTubeVideoId(product?.video_url);
   }, [product?.video_url]);
+
+  // If a product has no valid public images (e.g. legacy blob/base64), keep index 0 for the fallback placeholder
+  // and place the YouTube video tab at index 1 so the video does not obscure the missing-image placeholder.
+  const videoSlideIndex = galleryImages.length > 0 ? galleryImages.length : 1;
+
+  useEffect(() => {
+    setActiveImageIndex(0);
+  }, [product?.id, selectedVariantId]);
 
   // Primary active image
   const displayImage = useMemo(() => {
@@ -670,7 +688,7 @@ export const ProductDetailPage: React.FC = () => {
         <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
           {/* Left Column: Image Gallery (Thumbnails, Desktop Zoom) */}
           <div className="lg:col-span-6 space-y-4">
-            {videoEmbedId && activeImageIndex === galleryImages.length ? (
+            {videoEmbedId && activeImageIndex === videoSlideIndex ? (
               <div className="relative aspect-square w-full overflow-hidden rounded-[12px] bg-black flex items-center justify-center shadow-soft">
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${videoEmbedId}?autoplay=1&rel=0`}
@@ -732,6 +750,24 @@ export const ProductDetailPage: React.FC = () => {
             {/* Thumbnails list */}
             {(galleryImages.length > 1 || videoEmbedId) && (
               <div className="flex gap-3 overflow-x-auto pb-2">
+                {galleryImages.length === 0 && videoEmbedId && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIndex(0)}
+                    className={`h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border transition-all cursor-pointer ${
+                      activeImageIndex === 0
+                        ? 'border-[#F47125] ring-2 ring-[#F47125]/20'
+                        : 'border-[#17263E]/10 hover:border-[#17263E]/30'
+                    }`}
+                  >
+                    <ProductImage
+                      src={null}
+                      alt={productName}
+                      aspectClassName="aspect-square"
+                      categoryKey={product.category?.slug || product.slug}
+                    />
+                  </button>
+                )}
                 {galleryImages.map((img, idx) => {
                   const baseIdx = product.images.indexOf(img);
                   const thumbAltMeta = baseIdx >= 0 ? product.imageAlts[baseIdx] : undefined;
@@ -761,9 +797,9 @@ export const ProductDetailPage: React.FC = () => {
                 {videoEmbedId && (
                   <button
                     type="button"
-                    onClick={() => setActiveImageIndex(galleryImages.length)}
+                    onClick={() => setActiveImageIndex(videoSlideIndex)}
                     className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border bg-black transition-all cursor-pointer flex items-center justify-center ${
-                      activeImageIndex === galleryImages.length
+                      activeImageIndex === videoSlideIndex
                         ? 'border-[#F47125] ring-2 ring-[#F47125]/20'
                         : 'border-[#17263E]/10 hover:border-[#17263E]/30'
                     }`}

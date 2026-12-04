@@ -16,6 +16,7 @@ import {
 } from '../lib/categoryCache';
 import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { formatNumber } from '../lib/format';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import {
   buildBreadcrumbJsonLd,
   cleanMetaDescription,
@@ -259,9 +260,10 @@ export const ShopPage: React.FC = () => {
 
         const imgListMap = new Map<string, string[]>();
         (imgData as DbProductImage[] | null)?.forEach((img) => {
-          if (img.image_url.startsWith('http://') || img.image_url.startsWith('https://')) {
+          const resolved = resolvePublicImageUrl(img.image_url, 'product-images');
+          if (resolved) {
             const existing = imgListMap.get(img.product_id) ?? [];
-            existing.push(img.image_url);
+            existing.push(resolved);
             imgListMap.set(img.product_id, existing);
           }
         });

@@ -451,9 +451,10 @@ export const HomePage: React.FC = () => {
 
           const imageListMap = new Map<string, string[]>();
           (imgData as DbProductImage[] | null)?.forEach((img) => {
-            const existing = imageListMap.get(img.product_id) ?? [];
-            if (isRemoteOrStaticImage(img.image_url)) {
-              existing.push(img.image_url);
+            const resolved = resolvePublicImageUrl(img.image_url, 'product-images');
+            if (resolved) {
+              const existing = imageListMap.get(img.product_id) ?? [];
+              existing.push(resolved);
               imageListMap.set(img.product_id, existing);
             }
           });

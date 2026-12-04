@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 
 const MAX_WIDTH = 1200;
+const MAX_HEIGHT = 1200;
 const MAX_BANNER_WIDTH = 1920;
 const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25MB input limit
 
@@ -13,24 +14,26 @@ export interface CompressResult {
 
 export interface CompressOptions {
   maxWidth?: number;
+  maxHeight?: number;
   targetMaxBytes?: number;
   initialQuality?: number;
 }
 
-function canvasToWebpBlob(
+function canvasToBlob(
   canvas: HTMLCanvasElement,
+  format: 'image/webp' | 'image/jpeg',
   quality: number,
 ): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          reject(new Error('Failed to compress image to WebP.'));
+          reject(new Error(`Failed to compress image to ${format}.`));
           return;
         }
         resolve(blob);
       },
-      'image/webp',
+      format,
       quality,
     );
   });
@@ -78,8 +81,8 @@ export function validateImageFile(file: File): void {
 }
 
 /**
- * Resizes an image file on the client side using HTML5 Canvas and compresses it
- * to WebP format (~80% quality, targeting 200KB-300KB), with fallback.
+ * Resizes an image file on the client side using HTML5 Canvas (max 1200px width/height)
+ * and compresses it to WebP format (~80% quality, targeting ~200-250KB), with JPEG fallback.
  */
 export async function compressImageToWebp(
   file: File,
@@ -88,7 +91,8 @@ export async function compressImageToWebp(
   validateImageFile(file);
 
   const originalSize = file.size;
-  const maxWidth = options.maxWidth ?? MAX_WIDTH;
+  const maxW = options.maxWidth ?? MAX_WIDTH;
+  const maxH = options.maxHeight ?? MAX_HEIGHT;
   const targetMaxBytes = options.targetMaxBytes ?? 250 * 1024;
   const initialQuality = options.initialQuality ?? 0.82;
 
@@ -98,9 +102,11 @@ export async function compressImageToWebp(
     let width = img.width;
     let height = img.height;
 
-    if (width > maxWidth) {
-      height = Math.round((height * maxWidth) / width);
-      width = maxWidth;
+    // Proportionally constrain dimensions to fit within maxWidth and maxHeight
+    if (width > maxW || height > maxH) {
+      const ratio = Math.min(maxW / width, maxH / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
     }
 
     const canvas = document.createElement('canvas');
@@ -110,29 +116,55 @@ export async function compressImageToWebp(
     }
 
     let bestBlob: Blob | null = null;
-    let currentWidth = width;
-    let currentHeight = height;
+    let extension = 'webp';
 
     const qualitySteps = [initialQuality, 0.76, 0.68, 0.60, 0.50];
+
+    // Attempt WebP first
     for (const q of qualitySteps) {
-      canvas.width = currentWidth;
-      canvas.height = currentHeight;
-      ctx.clearRect(0, 0, currentWidth, currentHeight);
-      ctx.drawImage(img, 0, 0, currentWidth, currentHeight);
-      const blob = await canvasToWebpBlob(canvas, q);
-      bestBlob = blob;
-      if (blob.size <= targetMaxBytes) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      try {
+        const blob = await canvasToBlob(canvas, 'image/webp', q);
+        bestBlob = blob;
+        extension = 'webp';
+        if (blob.size <= targetMaxBytes) {
+          break;
+        }
+      } catch {
         break;
       }
     }
 
-    if (!bestBlob) {
-      throw new Error('Conversion yielded empty blob.');
+    // Fallback to JPEG if WebP was unsupported or yielded empty blob
+    if (!bestBlob || bestBlob.size === 0) {
+      for (const q of [initialQuality, 0.75, 0.65]) {
+        canvas.width = width;
+        canvas.height = height;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        try {
+          const blob = await canvasToBlob(canvas, 'image/jpeg', q);
+          bestBlob = blob;
+          extension = 'jpg';
+          if (blob.size <= targetMaxBytes) {
+            break;
+          }
+        } catch {
+          break;
+        }
+      }
     }
 
-    const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'img';
-    const uniqueSuffix = Math.random().toString(36).slice(2, 6);
-    const fileName = `${cleanBase}_${Date.now()}_${uniqueSuffix}.webp`;
+    if (!bestBlob || bestBlob.size === 0) {
+      throw new Error('Image compression yielded empty blob.');
+    }
+
+    const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'product';
+    const uniqueSuffix = Math.random().toString(36).slice(2, 7);
+    const fileName = `${cleanBase}_${Date.now()}_${uniqueSuffix}.${extension}`;
 
     return {
       blob: bestBlob,
@@ -141,16 +173,16 @@ export async function compressImageToWebp(
       compressedSize: bestBlob.size,
     };
   } catch (err) {
-    console.warn('WebP compression fallback triggered:', err);
+    console.warn('Image compression fallback triggered:', err);
     const isSvg =
       (file.type || '').toLowerCase() === 'image/svg+xml' || /\.svg$/i.test(file.name);
     if (isSvg) {
       throw new Error('Failed to convert SVG icon to WebP. Please try PNG or WebP.');
     }
-    // Fallback to original raster file
-    const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'img';
+    // Fallback to original file
+    const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'product';
     const ext = file.name.split('.').pop() || 'jpg';
-    const uniqueSuffix = Math.random().toString(36).slice(2, 6);
+    const uniqueSuffix = Math.random().toString(36).slice(2, 7);
     const fileName = `${cleanBase}_${Date.now()}_${uniqueSuffix}.${ext}`;
     return {
       blob: file,
@@ -162,11 +194,12 @@ export async function compressImageToWebp(
 }
 
 /**
- * Compresses an image and uploads it to a public Supabase Storage bucket
+ * Compresses an image (max ~1200px, WebP or JPEG) and uploads it to Supabase Storage,
+ * returning the permanent public HTTPS URL. Never returns blob/base64.
  */
 export async function uploadToStorage(
   file: File,
-  bucket: 'product-images' | 'site-assets' | 'category-images' | string = 'product-images',
+  bucket: 'product-images' | 'products' | 'site-assets' | 'category-images' | string = 'product-images',
   compressOptions?: CompressOptions,
   onProgress?: (info: UploadProgressInfo) => void,
 ): Promise<{ url: string; originalSize: number; compressedSize: number }> {
@@ -177,60 +210,72 @@ export async function uploadToStorage(
   onProgress?.({ stage: 'validating', percent: 15 });
   validateImageFile(file);
 
-  const resolvedBucket =
-    bucket === 'categories' || bucket === 'category-images'
-      ? 'category-images'
-      : bucket === 'site-assets' || bucket === 'banners' || bucket === 'logos'
-      ? 'site-assets'
-      : 'product-images';
+  const isBanner = bucket === 'site-assets' || bucket === 'banners' || bucket === 'logos';
+  const isCategory = bucket === 'categories' || bucket === 'category-images';
 
   const resolvedOptions: CompressOptions =
     compressOptions ??
-    (resolvedBucket === 'site-assets'
-      ? { maxWidth: MAX_BANNER_WIDTH, targetMaxBytes: 350 * 1024, initialQuality: 0.85 }
-      : { maxWidth: MAX_WIDTH, targetMaxBytes: 250 * 1024, initialQuality: 0.82 });
+    (isBanner
+      ? { maxWidth: MAX_BANNER_WIDTH, maxHeight: 1080, targetMaxBytes: 350 * 1024, initialQuality: 0.85 }
+      : { maxWidth: MAX_WIDTH, maxHeight: MAX_HEIGHT, targetMaxBytes: 250 * 1024, initialQuality: 0.82 });
 
   onProgress?.({ stage: 'compressing', percent: 45 });
   const { blob, fileName, originalSize, compressedSize } = await compressImageToWebp(file, resolvedOptions);
 
-  onProgress?.({ stage: 'uploading', percent: 78 });
+  onProgress?.({ stage: 'uploading', percent: 75 });
   const contentType = blob.type || 'image/webp';
 
-  const candidates: Array<{ bucket: string; path: string }> =
-    resolvedBucket === 'category-images'
-      ? [
-          { bucket: 'category-images', path: fileName },
-          { bucket: 'site-assets', path: `categories/${fileName}` },
-          { bucket: 'product-images', path: `categories/${fileName}` },
-        ]
-      : resolvedBucket === 'site-assets'
-      ? [
-          { bucket: 'site-assets', path: fileName },
-          { bucket: 'product-images', path: `site-assets/${fileName}` },
-        ]
-      : [{ bucket: resolvedBucket, path: fileName }];
+  // Multi-bucket candidates with automatic fallback in case user's bucket is named 'products' or 'product-images'
+  const candidates: Array<{ bucket: string; path: string }> = isCategory
+    ? [
+        { bucket: 'category-images', path: fileName },
+        { bucket: 'categories', path: fileName },
+        { bucket: 'site-assets', path: `categories/${fileName}` },
+        { bucket: 'product-images', path: `categories/${fileName}` },
+      ]
+    : isBanner
+    ? [
+        { bucket: 'site-assets', path: fileName },
+        { bucket: 'product-images', path: `site-assets/${fileName}` },
+        { bucket: 'products', path: `site-assets/${fileName}` },
+      ]
+    : [
+        { bucket: 'product-images', path: fileName },
+        { bucket: 'products', path: fileName },
+        { bucket: 'site-assets', path: `products/${fileName}` },
+      ];
 
   let lastErrorMessage = 'Storage upload failed.';
   for (const target of candidates) {
-    const { data, error } = await supabase.storage
-      .from(target.bucket)
-      .upload(target.path, blob, {
-        contentType,
-        cacheControl: '31536000',
-        upsert: true,
-      });
+    try {
+      const { data, error } = await supabase.storage
+        .from(target.bucket)
+        .upload(target.path, blob, {
+          contentType,
+          cacheControl: '31536000',
+          upsert: true,
+        });
 
-    if (!error && data) {
-      onProgress?.({ stage: 'done', percent: 100 });
-      const { data: publicData } = supabase.storage.from(target.bucket).getPublicUrl(data.path);
-      return {
-        url: publicData.publicUrl,
-        originalSize,
-        compressedSize,
-      };
+      if (!error && data) {
+        onProgress?.({ stage: 'done', percent: 100 });
+        const { data: publicData } = supabase.storage.from(target.bucket).getPublicUrl(data.path);
+        const publicUrl = publicData?.publicUrl;
+
+        if (publicUrl && (publicUrl.startsWith('https://') || publicUrl.startsWith('http://'))) {
+          return {
+            url: publicUrl,
+            originalSize,
+            compressedSize,
+          };
+        }
+      }
+
+      if (error) {
+        lastErrorMessage = error.message;
+      }
+    } catch (uploadErr) {
+      lastErrorMessage = uploadErr instanceof Error ? uploadErr.message : lastErrorMessage;
     }
-
-    lastErrorMessage = error?.message ?? lastErrorMessage;
   }
 
   throw new Error(lastErrorMessage);
