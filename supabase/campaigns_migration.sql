@@ -1,11 +1,23 @@
 -- ============================================================================
--- MartBari — Special Campaigns & Linked Products Migration
+-- MartBari — Special Campaigns & Linked Products Complete Migration
 -- Safe & idempotent: can be executed multiple times in Supabase SQL Editor.
--- Creates public.campaigns and public.campaign_products with strict RLS,
--- active schedule filtering, indexes, and updated_at trigger.
 -- ============================================================================
 
--- 1. Create public.campaigns table
+-- 0. Ensure updated_at trigger helper exists
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+ALTER TABLE public.products
+  ADD COLUMN IF NOT EXISTS is_archived boolean NOT NULL DEFAULT false;
+
+-- 1. Create public.campaigns table (exact columns used by Admin & Storefront)
 CREATE TABLE IF NOT EXISTS public.campaigns (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   label_bn text,
@@ -26,6 +38,10 @@ CREATE TABLE IF NOT EXISTS public.campaigns (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Ensure is_demo exists even if campaigns table was created earlier without it
+ALTER TABLE public.campaigns
+  ADD COLUMN IF NOT EXISTS is_demo boolean NOT NULL DEFAULT false;
 
 -- 2. Create public.campaign_products junction table
 CREATE TABLE IF NOT EXISTS public.campaign_products (
@@ -60,6 +76,9 @@ CREATE INDEX IF NOT EXISTS idx_campaigns_schedule
   ON public.campaigns (starts_at, ends_at)
   WHERE is_active = true;
 
+CREATE INDEX IF NOT EXISTS idx_campaigns_is_demo
+  ON public.campaigns (is_demo);
+
 CREATE INDEX IF NOT EXISTS idx_campaign_products_campaign_sort
   ON public.campaign_products (campaign_id, sort_order);
 
@@ -77,32 +96,15 @@ CREATE TRIGGER trg_campaigns_updated_at
 ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.campaign_products ENABLE ROW LEVEL SECURITY;
 
--- 7. Grants
+-- 7. Table Privileges (RLS restricts public SELECT & admin writes)
+REVOKE INSERT, UPDATE, DELETE ON public.campaigns, public.campaign_products FROM anon;
 GRANT SELECT ON public.campaigns TO anon, authenticated;
-GRANT ALL ON public.campaigns TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.campaigns TO authenticated;
 
 GRANT SELECT ON public.campaign_products TO anon, authenticated;
-GRANT ALL ON public.campaign_products TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.campaign_products TO authenticated;
 
--- 8. RLS Policies for public.campaigns
-DROP POLICY IF EXISTS "campaigns_public_select_active" ON public.campaigns;
-CREATE POLICY "campaigns_public_select_active"
-  ON public.campaigns FOR SELECT
-  TO anon, authenticated
-  USING (
-    is_active = true
-    AND (starts_at IS NULL OR now() >= starts_at)
-    AND (ends_at IS NULL OR now() <= ends_at)
-  );
-
-DROP POLICY IF EXISTS "campaigns_admin_all" ON public.campaigns;
-CREATE POLICY "campaigns_admin_all"
-  ON public.campaigns FOR ALL
-  TO authenticated
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
-
--- 9. RLS Policies for public.campaign_products
+-- 8. Security-definer helper for child-table RLS product visibility check
 CREATE OR REPLACE FUNCTION public.is_product_publicly_visible(p_product_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -122,6 +124,25 @@ $$;
 REVOKE ALL ON FUNCTION public.is_product_publicly_visible(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_product_publicly_visible(uuid) TO anon, authenticated;
 
+-- 9. RLS Policies for public.campaigns
+DROP POLICY IF EXISTS "campaigns_public_select_active" ON public.campaigns;
+CREATE POLICY "campaigns_public_select_active"
+  ON public.campaigns FOR SELECT
+  TO anon, authenticated
+  USING (
+    is_active = true
+    AND (starts_at IS NULL OR now() >= starts_at)
+    AND (ends_at IS NULL OR now() <= ends_at)
+  );
+
+DROP POLICY IF EXISTS "campaigns_admin_all" ON public.campaigns;
+CREATE POLICY "campaigns_admin_all"
+  ON public.campaigns FOR ALL
+  TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+-- 10. RLS Policies for public.campaign_products
 DROP POLICY IF EXISTS "campaign_products_public_select" ON public.campaign_products;
 CREATE POLICY "campaign_products_public_select"
   ON public.campaign_products FOR SELECT
@@ -144,3 +165,87 @@ CREATE POLICY "campaign_products_admin_all"
   TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+-- 11. Ensure Storage buckets & policies for campaign banner WebP uploads (site-assets + fallback)
+INSERT INTO storage.buckets (id, name, public)
+VALUES
+  ('site-assets', 'site-assets', true),
+  ('product-images', 'product-images', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+UPDATE storage.buckets
+SET public = true
+WHERE id = 'products'
+  AND public = false;
+
+DROP POLICY IF EXISTS "martbari_storage_public_read" ON storage.objects;
+CREATE POLICY "martbari_storage_public_read"
+  ON storage.objects FOR SELECT
+  TO anon, authenticated
+  USING (
+    bucket_id IN (
+      'product-images',
+      'site-assets',
+      'category-images',
+      'products',
+      'categories'
+    )
+  );
+
+DROP POLICY IF EXISTS "martbari_storage_staff_insert" ON storage.objects;
+CREATE POLICY "martbari_storage_staff_insert"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id IN (
+      'product-images',
+      'site-assets',
+      'category-images',
+      'products',
+      'categories'
+    )
+    AND public.is_staff()
+  );
+
+DROP POLICY IF EXISTS "martbari_storage_staff_update" ON storage.objects;
+CREATE POLICY "martbari_storage_staff_update"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id IN (
+      'product-images',
+      'site-assets',
+      'category-images',
+      'products',
+      'categories'
+    )
+    AND public.is_staff()
+  )
+  WITH CHECK (
+    bucket_id IN (
+      'product-images',
+      'site-assets',
+      'category-images',
+      'products',
+      'categories'
+    )
+    AND public.is_staff()
+  );
+
+DROP POLICY IF EXISTS "martbari_storage_staff_delete" ON storage.objects;
+CREATE POLICY "martbari_storage_staff_delete"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id IN (
+      'product-images',
+      'site-assets',
+      'category-images',
+      'products',
+      'categories'
+    )
+    AND public.is_staff()
+  );
+
+-- 12. Reload PostgREST schema cache so API detects new tables immediately
+NOTIFY pgrst, 'reload schema';

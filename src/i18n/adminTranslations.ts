@@ -1951,8 +1951,36 @@ export const ADMIN_TRANSLATIONS: AdminDictionary = {
     bn: 'ক্যাম্পেইন ব্যবহারের জন্য ডেটাবেস সেটআপ প্রয়োজন',
   },
   'campaigns.migrationDesc': {
-    en: 'The campaigns tables are not created in Supabase yet. Run supabase/campaigns_migration.sql once in your Supabase SQL Editor, then refresh this page. Your storefront remains unaffected.',
-    bn: 'Supabase-এ এখনো campaigns টেবিল তৈরি হয়নি। অনুগ্রহ করে Supabase SQL Editor-এ supabase/campaigns_migration.sql ফাইলটি একবার রান করুন এবং পেজ রিফ্রেশ দিন। এর ফলে লাইভ ওয়েবসাইটে কোনো সমস্যা হবে না।',
+    en: 'The campaigns tables are not created in your Supabase database yet. Once the one-time setup SQL is executed in Supabase SQL Editor, the "New Campaign" button will activate automatically. Your storefront remains unaffected.',
+    bn: 'Supabase-এ এখনো campaigns টেবিল তৈরি হয়নি। Supabase SQL Editor-এ একবার সেটআপ SQL রান করলেই এই নোটিশ চলে যাবে এবং "নতুন ক্যাম্পেইন" বাটন চালু হয়ে যাবে।',
+  },
+  'campaigns.howToFixBtn': {
+    en: 'How to fix',
+    bn: 'কীভাবে ঠিক করব',
+  },
+  'campaigns.howToFixHide': {
+    en: 'Hide guide',
+    bn: 'নির্দেশিকা লুকান',
+  },
+  'campaigns.refreshCheckBtn': {
+    en: 'Check again',
+    bn: 'পুনরায় যাচাই করুন',
+  },
+  'campaigns.howToFixStep1': {
+    en: 'Open your Supabase project Dashboard and click "SQL Editor" from the left sidebar.',
+    bn: 'Supabase ড্যাশবোর্ড খুলে বাম পাশের মেনু থেকে "SQL Editor"-এ ক্লিক করুন।',
+  },
+  'campaigns.howToFixStep2': {
+    en: 'Click "+ New query", paste the full Campaigns SQL script, and click "Run".',
+    bn: '"+ New query"-তে ক্লিক করে সম্পূর্ণ ক্যাম্পেইন SQL কোডটি পেস্ট করুন এবং "Run" বাটনে ক্লিক করুন।',
+  },
+  'campaigns.howToFixStep3': {
+    en: 'Wait until you see "Success. No rows returned" in the bottom result panel.',
+    bn: 'নিচে "Success. No rows returned" বার্তা না আসা পর্যন্ত কয়েক সেকেন্ড অপেক্ষা করুন।',
+  },
+  'campaigns.howToFixStep4': {
+    en: 'Return to this page and click "Check again" or refresh the browser.',
+    bn: 'এরপর এই পেজে ফিরে "পুনরায় যাচাই করুন" বাটনে ক্লিক করুন অথবা পেজটি রিফ্রেশ করুন।',
   },
   'campaigns.priorityHint': {
     en: 'The top active campaign (within valid start/end dates) is displayed in the homepage "Special Campaign" section. Drag or use arrows to reorder.',

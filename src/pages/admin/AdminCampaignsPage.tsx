@@ -5,11 +5,14 @@ import {
   ArrowUp,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Edit2,
   GripVertical,
   Megaphone,
   Package,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -159,6 +162,7 @@ export const AdminCampaignsPage: React.FC = () => {
   const [products, setProducts] = useState<CatalogProductOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [migrationMissing, setMigrationMissing] = useState(false);
+  const [showFixGuide, setShowFixGuide] = useState(false);
 
   // Drag reorder state for campaign list
   const [dragCampaignId, setDragCampaignId] = useState<string | null>(null);
@@ -756,13 +760,50 @@ export const AdminCampaignsPage: React.FC = () => {
       {migrationMissing && (
         <div className="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-5 flex items-start gap-3.5">
           <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <h2 className="text-sm font-bold text-amber-950 dark:text-amber-200">
-              {at('campaigns.migrationTitle')}
-            </h2>
-            <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200/90">
-              {at('campaigns.migrationDesc')}
-            </p>
+          <div className="flex-1 min-w-0 space-y-3">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                {at('campaigns.migrationTitle')}
+              </h2>
+              <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200/90">
+                {at('campaigns.migrationDesc')}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFixGuide((prev) => !prev)}
+                aria-expanded={showFixGuide}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/70 dark:border-amber-400/40 bg-white/80 dark:bg-amber-950/40 px-3 py-1.5 text-xs font-bold text-amber-950 dark:text-amber-100 hover:bg-white dark:hover:bg-amber-950/60 transition-colors cursor-pointer"
+              >
+                {showFixGuide ? at('campaigns.howToFixHide') : at('campaigns.howToFixBtn')}
+                {showFixGuide ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void fetchData()}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#F47125] hover:bg-[#e05e13] px-3 py-1.5 text-xs font-bold text-white transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+                {at('campaigns.refreshCheckBtn')}
+              </button>
+            </div>
+
+            {showFixGuide && (
+              <ol className="list-decimal list-inside space-y-1.5 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-white/85 dark:bg-[#0E1729]/80 p-3.5 text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+                <li>{at('campaigns.howToFixStep1')}</li>
+                <li>{at('campaigns.howToFixStep2')}</li>
+                <li>{at('campaigns.howToFixStep3')}</li>
+                <li>{at('campaigns.howToFixStep4')}</li>
+              </ol>
+            )}
           </div>
         </div>
       )}
