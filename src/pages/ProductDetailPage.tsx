@@ -34,6 +34,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import { formatNumber } from '../lib/format';
 import { resolvePublicImageUrl } from '../lib/imageUrls';
+import { isProductSaleActive } from '../lib/pricing';
 import {
   buildBreadcrumbJsonLd,
   buildProductJsonLd,
@@ -133,15 +134,8 @@ export const ProductDetailPage: React.FC = () => {
   const [zoomPos, setZoomPos] = useState({ x: 0, y: 0 });
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
-  // Sale countdown state
-  const [saleSecondsLeft, setSaleSecondsLeft] = useState(12 * 3600 + 44 * 60 + 19);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSaleSecondsLeft((prev) => (prev > 0 ? prev - 1 : 24 * 3600));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
+  // Live clock tick for real sale_ends_at countdown
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Fetch product by slug
   useEffect(() => {
@@ -161,6 +155,8 @@ export const ProductDetailPage: React.FC = () => {
       setSelectedVariantId(null);
       setQuantity(1);
       setActiveImageIndex(0);
+      setRelatedProducts([]);
+      setRecentProducts([]);
 
       try {
         const { data: prodData, error: prodErr } = await supabase
@@ -230,8 +226,8 @@ export const ProductDetailPage: React.FC = () => {
             : imgList.map(() => ({}));
         const variantList = (variantsData as PublicProductVariant[] | null) ?? [];
 
-        const rawBrand = (brandData?.data as Brand | null) ?? null;
-        const rawCategory = (categoryData?.data as Category | null) ?? null;
+        const rawBrand = (brandData as Brand | null) ?? null;
+        const rawCategory = (categoryData as Category | null) ?? null;
 
         const populated: ProductWithMeta = {
           ...currentProd,
@@ -364,7 +360,7 @@ export const ProductDetailPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [slug, showDemoData]);
+  }, [slug, showDemoData, settingsLoading]);
 
   // Active Variant calculations
   const selectedVariant = useMemo(() => {
@@ -373,13 +369,23 @@ export const ProductDetailPage: React.FC = () => {
   }, [product, selectedVariantId]);
 
   const hasSale = useMemo(() => {
-    if (!product) return false;
-    return (
-      product.sale_price !== null &&
-      product.sale_price > 0 &&
-      product.sale_price < product.price
-    );
-  }, [product]);
+    return isProductSaleActive(product, nowMs);
+  }, [product, nowMs]);
+
+  const saleEndsAtMs = useMemo(() => {
+    if (!product?.sale_ends_at) return null;
+    const ms = Date.parse(product.sale_ends_at);
+    return Number.isNaN(ms) ? null : ms;
+  }, [product?.sale_ends_at]);
+
+  useEffect(() => {
+    if (!hasSale || !saleEndsAtMs || saleEndsAtMs <= Date.now()) return;
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [hasSale, saleEndsAtMs]);
 
   const activePrice = useMemo(() => {
     if (!product) return 0;
@@ -570,9 +576,14 @@ export const ProductDetailPage: React.FC = () => {
   }
 
   const isWishlisted = isInWishlist(product.id);
-  const hoursLeft = Math.floor(saleSecondsLeft / 3600);
-  const minutesLeft = Math.floor((saleSecondsLeft % 3600) / 60);
-  const secondsLeft = saleSecondsLeft % 60;
+  const saleSecondsLeft =
+    hasSale && saleEndsAtMs && saleEndsAtMs > nowMs
+      ? Math.max(0, Math.floor((saleEndsAtMs - nowMs) / 1000))
+      : null;
+  const daysLeft = saleSecondsLeft !== null ? Math.floor(saleSecondsLeft / 86400) : 0;
+  const hoursLeft = saleSecondsLeft !== null ? Math.floor((saleSecondsLeft % 86400) / 3600) : 0;
+  const minutesLeft = saleSecondsLeft !== null ? Math.floor((saleSecondsLeft % 3600) / 60) : 0;
+  const secondsLeft = saleSecondsLeft !== null ? saleSecondsLeft % 60 : 0;
 
   const siteOrigin = resolveCanonicalOrigin();
   const storeDisplayName =
@@ -886,12 +897,13 @@ export const ProductDetailPage: React.FC = () => {
                 )}
               </div>
 
-              {hasSale && (
+              {hasSale && saleSecondsLeft !== null && saleSecondsLeft > 0 && (
                 <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-[#D95F18] border-t border-[#17263E]/5 pt-2.5">
                   <Clock className="h-3.5 w-3.5" />
                   <span>
                     {t('product.saleEndsIn')}{' '}
                     <span className="font-mono tabular-nums text-[#0F1A2C]">
+                      {daysLeft > 0 ? `${daysLeft}d ` : ''}
                       {String(hoursLeft).padStart(2, '0')}:{String(minutesLeft).padStart(2, '0')}:
                       {String(secondsLeft).padStart(2, '0')}
                     </span>

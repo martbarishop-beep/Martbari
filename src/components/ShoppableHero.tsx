@@ -18,6 +18,7 @@ import { HERO_BANNER_IMAGES, type DemoCategoryKey } from '../config/demoImages';
 import { theme } from '../config/theme';
 import { useLanguage } from '../hooks/useLanguage';
 import { buildResponsiveHeroSources, getOptimalPreloadSrc } from '../lib/heroImages';
+import { isProductSaleActive } from '../lib/pricing';
 import { cn } from '../lib/utils';
 import type { ProductReviewStats, StorefrontProduct } from './QuickViewModal';
 import { HeroPlaceholderFrame } from './StorefrontPlaceholder';
@@ -394,12 +395,7 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
       const isExternalLink =
         resolvedLink.startsWith('http://') || resolvedLink.startsWith('https://');
 
-      const hasSale = Boolean(
-        slideProduct &&
-          slideProduct.sale_price !== null &&
-          slideProduct.sale_price > 0 &&
-          slideProduct.sale_price < slideProduct.price,
-      );
+      const hasSale = Boolean(slideProduct && isProductSaleActive(slideProduct));
       const displayPrice = slideProduct
         ? hasSale
           ? Number(slideProduct.sale_price)

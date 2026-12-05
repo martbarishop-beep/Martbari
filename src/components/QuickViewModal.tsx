@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { useLanguage } from '../hooks/useLanguage';
 import { formatNumber } from '../lib/format';
 import { resolvePublicImageUrl } from '../lib/imageUrls';
+import { isProductSaleActive } from '../lib/pricing';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import type { PublicProduct, PublicProductVariant } from '../types';
@@ -111,8 +112,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
 
   if (!product) return null;
 
-  const hasSale =
-    product.sale_price !== null && product.sale_price > 0 && product.sale_price < product.price;
+  const hasSale = isProductSaleActive(product);
   const activePrice =
     selectedVariant && selectedVariant.price_override !== null
       ? selectedVariant.price_override

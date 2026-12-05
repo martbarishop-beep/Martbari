@@ -46,6 +46,7 @@ import {
 } from '../lib/categoryCache';
 import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { buildResponsiveCardSources, resolvePublicImageUrl } from '../lib/imageUrls';
+import { isProductSaleActive } from '../lib/pricing';
 import {
   buildOrganizationAndWebsiteGraph,
   cleanMetaDescription,
@@ -173,7 +174,7 @@ function matchProductForHeroSlide(
   );
   if (inCat.length > 0) {
     return (
-      inCat.find((p) => (!p.track_stock || p.stock > 0) && p.sale_price !== null) ||
+      inCat.find((p) => (!p.track_stock || p.stock > 0) && isProductSaleActive(p)) ||
       inCat.find((p) => !p.track_stock || p.stock > 0) ||
       inCat[0]
     );
@@ -349,6 +350,7 @@ export const HomePage: React.FC = () => {
         return;
       }
 
+      let silentBackgroundRefresh = false;
       if (!forceRefresh) {
         const cached = readHomeCache(showDemoData);
         if (cached && Array.isArray(cached.campaigns)) {
@@ -364,17 +366,22 @@ export const HomePage: React.FC = () => {
           setReviewsStatsMap(new Map(cached.reviewStatsEntries));
           setCatalogProducts(cached.catalogProducts.filter((p) => showDemoData || !isDemoProduct(p)));
           setLoading(false);
-          return;
+          if (Date.now() - cached.timestamp < 15_000) {
+            return;
+          }
+          silentBackgroundRefresh = true;
         }
       }
 
-      setLoading(true);
+      if (!silentBackgroundRefresh) {
+        setLoading(true);
+      }
       setHasError(false);
       try {
         const client = supabase;
         const [
           { data: bannerData, error: bannerErr },
-          { data: campaignData },
+          { data: campaignData, error: campaignErr },
           catData,
           brandData,
           { data: allProductsData, error: prodErr },
@@ -421,6 +428,10 @@ export const HomePage: React.FC = () => {
           (b) => showDemoData || !isDemoBanner(b),
         );
         setBanners(filteredBanners);
+
+        if (campaignErr) {
+          console.warn('[HomePage] campaigns query warning:', campaignErr.message);
+        }
 
         const activeCampaignRows = ((campaignData ?? []) as Campaign[]).filter((c) =>
           isCampaignActiveNow(c, showDemoData),
@@ -997,7 +1008,7 @@ export const HomePage: React.FC = () => {
                 style={{ backgroundColor: theme.colors.sectionNavyTint }}
                 className={theme.layout.homeSectionBoxClass}
               >
-                {settingsLoading ? (
+                {settingsLoading || loading ? (
                   <Skeleton className="h-[220px] w-full rounded-[16px]" />
                 ) : activeCampaign ? (
                   <>

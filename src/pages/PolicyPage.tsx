@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
+import { RichDescription } from '../components/RichDescription';
 import { NeutralImagePlaceholder } from '../components/StorefrontPlaceholder';
 import { Breadcrumb, Skeleton } from '../components/ui';
 import { EDITORIAL_DEMO_IMAGES } from '../config/demoImages';
@@ -84,7 +85,21 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ slug, fallbackTitleKey }
   const storeDisplayName =
     (lang === 'bn' ? settings.store_name_bn : settings.store_name_en) || t('brand.name');
   const title = tField(page, 'title') || t(fallbackTitleKey);
-  const body = tField(page, 'content') || POLICY_FALLBACK_COPY[slug][lang];
+
+  const hasVisibleText = (raw: string | null | undefined) =>
+    Boolean(
+      raw &&
+        raw
+          .replace(/<[^>]*>/g, '')
+          .replace(/&nbsp;|&#160;/gi, ' ')
+          .trim().length > 0,
+    );
+  const primaryBody = lang === 'bn' ? page?.content_bn : page?.content_en;
+  const alternateBody = lang === 'bn' ? page?.content_en : page?.content_bn;
+  const body =
+    (hasVisibleText(primaryBody) ? primaryBody : null) ||
+    (hasVisibleText(alternateBody) ? alternateBody : null) ||
+    POLICY_FALLBACK_COPY[slug][lang];
 
   const siteOrigin = resolveCanonicalOrigin();
   const canonicalUrl = `${siteOrigin}/${lang}/${slug}`;
@@ -184,8 +199,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({ slug, fallbackTitleKey }
                 </div>
               )}
 
-              <div className="mt-5 space-y-4 text-base leading-relaxed text-[#5B6577] whitespace-pre-line">
-                {body}
+              <div className="mt-5">
+                <RichDescription content={body} />
               </div>
             </>
           )}

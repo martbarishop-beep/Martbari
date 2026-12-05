@@ -7,6 +7,7 @@ import { theme } from '../config/theme';
 import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import { keepLatinDigits } from '../lib/format';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import { cn, sanitizeExternalUrl } from '../lib/utils';
 import { BrandLogoText } from './BrandLogoText';
 
@@ -19,6 +20,12 @@ export const Footer: React.FC = () => {
   const email = settings.email || STORE_DEFAULTS.email;
   const storeName =
     (lang === 'bn' ? settings.store_name_bn : settings.store_name_en) || t('brand.name');
+  const resolvedLogoUrl = resolvePublicImageUrl(settings.logo_url, 'site-assets') || '/logo-icon.png';
+  const [logoSrc, setLogoSrc] = React.useState(resolvedLogoUrl);
+
+  React.useEffect(() => {
+    setLogoSrc(resolvedLogoUrl);
+  }, [resolvedLogoUrl]);
 
   const socialLinks = [
     { name: 'Facebook', url: sanitizeExternalUrl(settings.facebook_url), icon: Facebook },
@@ -45,13 +52,16 @@ export const Footer: React.FC = () => {
                 className="inline-flex items-center gap-2.5 overflow-visible whitespace-nowrap group"
               >
                 <img
-                  src="/logo-icon.png"
+                  src={logoSrc}
                   alt=""
                   aria-hidden="true"
                   width={34}
                   height={34}
                   loading="lazy"
                   decoding="async"
+                  onError={() => {
+                    if (logoSrc !== '/logo-icon.png') setLogoSrc('/logo-icon.png');
+                  }}
                   className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.28)] transition-transform duration-150 group-hover:scale-105"
                 />
                 <span

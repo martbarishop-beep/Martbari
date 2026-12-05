@@ -17,6 +17,7 @@ import {
 import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { formatNumber } from '../lib/format';
 import { resolvePublicImageUrl } from '../lib/imageUrls';
+import { isProductSaleActive } from '../lib/pricing';
 import {
   buildBreadcrumbJsonLd,
   cleanMetaDescription,
@@ -307,8 +308,11 @@ export const ShopPage: React.FC = () => {
       }
 
       const rawProds = (data ?? []) as unknown as PublicProduct[];
-      const prods = rawProds.filter((p) => showDemoData || !isDemoProduct(p));
-      setTotalCount(showDemoData ? (count ?? prods.length) : prods.length);
+      const demoFiltered = rawProds.filter((p) => showDemoData || !isDemoProduct(p));
+      const prods = onSaleOnly ? demoFiltered.filter((p) => isProductSaleActive(p)) : demoFiltered;
+      setTotalCount(
+        prods.length === rawProds.length ? (count ?? prods.length) : prods.length,
+      );
 
       if (prods.length > 0) {
         const ids = prods.map((p) => p.id);

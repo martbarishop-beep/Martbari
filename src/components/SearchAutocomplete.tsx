@@ -8,6 +8,7 @@ import { useSettings } from '../hooks/useSettings';
 import { getCachedActiveCategories } from '../lib/categoryCache';
 import { runPublicProductsQuery } from '../lib/demoIsolation';
 import { resolvePublicImageUrl } from '../lib/imageUrls';
+import { isProductSaleActive } from '../lib/pricing';
 import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import type { Category, ProductImage as DbProductImage, PublicProduct } from '../types';
@@ -485,10 +486,7 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
           ) : results.length > 0 ? (
             <div className="divide-y divide-[#17263E]/6">
               {results.map((product, index) => {
-                const hasSale =
-                  product.sale_price !== null &&
-                  product.sale_price > 0 &&
-                  product.sale_price < product.price;
+                const hasSale = isProductSaleActive(product);
                 const price = hasSale ? product.sale_price! : product.price;
                 const isActive = index === activeIndex;
                 const productTitle = tField(product, 'name');

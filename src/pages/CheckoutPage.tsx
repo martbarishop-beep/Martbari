@@ -28,7 +28,7 @@ const LAST_ORDER_KEY = 'martbari_last_order_customer';
 
 export const CheckoutPage: React.FC = () => {
   const { t } = useTranslation();
-  const { lang, localizedPath, formatPrice } = useLanguage();
+  const { lang, localizedPath, tField, formatPrice } = useLanguage();
   const { settings, loading: settingsLoading } = useSettings();
   const showDemoData = !settingsLoading && settings.show_demo_data !== false;
   const { items, subtotal, clearCart } = useCart();
@@ -470,7 +470,11 @@ export const CheckoutPage: React.FC = () => {
                         >
                           <span>{lang === 'bn' ? d.name_bn : d.name_en}</span>
                           <span className="text-[11px] text-[#5B6577]">
-                            {d.is_dhaka ? '৳70' : '৳130'}
+                            {formatPrice(
+                              d.is_dhaka
+                                ? settings.delivery_charge_dhaka ?? 70
+                                : settings.delivery_charge_outside ?? 130,
+                            )}
                           </span>
                         </button>
                       ))}
@@ -545,7 +549,7 @@ export const CheckoutPage: React.FC = () => {
                   <div>
                     <p className="text-sm font-bold text-[#0F1A2C]">{t('checkout.bkash')}</p>
                     <p className="mt-1 text-xs text-[#5B6577]">
-                      {t('checkout.manualPaymentNotice')}
+                      {tField(settings, 'payment_note') || t('checkout.manualPaymentNotice')}
                     </p>
                   </div>
                 </label>
@@ -569,7 +573,7 @@ export const CheckoutPage: React.FC = () => {
                   <div>
                     <p className="text-sm font-bold text-[#0F1A2C]">{t('checkout.nagad')}</p>
                     <p className="mt-1 text-xs text-[#5B6577]">
-                      {t('checkout.manualPaymentNotice')}
+                      {tField(settings, 'payment_note') || t('checkout.manualPaymentNotice')}
                     </p>
                   </div>
                 </label>
@@ -588,6 +592,11 @@ export const CheckoutPage: React.FC = () => {
                         : settings.nagad_number || settings.phone}
                     </strong>
                   </div>
+                  {tField(settings, 'payment_note') && (
+                    <p className="text-xs text-[#5B6577]">
+                      {tField(settings, 'payment_note')}
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input

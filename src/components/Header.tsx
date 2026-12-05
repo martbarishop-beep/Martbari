@@ -15,6 +15,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useSettings } from '../hooks/useSettings';
 import { CATALOG_REV_STORAGE_KEY, getCachedActiveCategories } from '../lib/categoryCache';
 import { formatNumber } from '../lib/format';
+import { resolvePublicImageUrl } from '../lib/imageUrls';
 import { cn } from '../lib/utils';
 import type { Category } from '../types';
 import { BrandLogoText } from './BrandLogoText';
@@ -40,6 +41,12 @@ export const Header: React.FC = () => {
   const categoriesMenuRef = useRef<HTMLDivElement>(null);
   const topSentinelRef = useRef<HTMLDivElement>(null);
   const showDemoData = !settingsLoading && settings.show_demo_data !== false;
+  const resolvedLogoUrl = resolvePublicImageUrl(settings.logo_url, 'site-assets') || '/logo-icon.png';
+  const [logoSrc, setLogoSrc] = useState(resolvedLogoUrl);
+
+  useEffect(() => {
+    setLogoSrc(resolvedLogoUrl);
+  }, [resolvedLogoUrl]);
 
   useEffect(() => {
     const sentinel = topSentinelRef.current;
@@ -137,13 +144,16 @@ export const Header: React.FC = () => {
             >
               <span className="flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center">
                 <img
-                  src="/logo-icon.png"
+                  src={logoSrc}
                   alt=""
                   aria-hidden="true"
                   width={40}
                   height={40}
                   decoding="async"
                   fetchPriority="high"
+                  onError={() => {
+                    if (logoSrc !== '/logo-icon.png') setLogoSrc('/logo-icon.png');
+                  }}
                   className="h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)] transition-transform duration-150 group-hover:scale-105"
                 />
               </span>

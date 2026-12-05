@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { STORE_DEFAULTS } from '../config/constants';
 import { trackAddToCart } from '../lib/analytics';
+import { getProductEffectivePrice } from '../lib/pricing';
 import { supabase } from '../lib/supabase';
 import type { CartItem, PublicProduct, PublicProductVariant } from '../types';
 
@@ -149,9 +150,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           continue; // Item no longer available
         }
 
-        let currentPrice = product.sale_price !== null && product.sale_price < product.price
-          ? product.sale_price
-          : product.price;
+        let currentPrice = getProductEffectivePrice(product);
 
         let maxStock = product.track_stock ? product.stock : 999;
 

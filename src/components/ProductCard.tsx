@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useLanguage } from '../hooks/useLanguage';
 import { formatNumber } from '../lib/format';
+import { isProductSaleActive } from '../lib/pricing';
 import { cn } from '../lib/utils';
 import type { Brand } from '../types';
 import { ProductImage } from './ProductImage';
@@ -44,10 +45,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(
     const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
     const isWishlisted = isInWishlist(product.id);
 
-    const hasSale =
-      product.sale_price !== null &&
-      product.sale_price > 0 &&
-      product.sale_price < product.price;
+    const hasSale = isProductSaleActive(product);
 
     const currentPrice = hasSale ? product.sale_price! : product.price;
     const inStock = !product.track_stock || product.stock > 0;
