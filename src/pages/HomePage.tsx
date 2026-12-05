@@ -5,6 +5,7 @@ import {
   Headphones,
   PackageCheck,
   ShieldCheck,
+  Sparkles,
   Truck,
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
@@ -789,6 +790,11 @@ export const HomePage: React.FC = () => {
     [activeCampaignImageUrl],
   );
 
+  const [campaignImgFailed, setCampaignImgFailed] = useState(false);
+  useEffect(() => {
+    setCampaignImgFailed(false);
+  }, [activeCampaign?.id, activeCampaign?.image_url]);
+
   const whyCards = [
     {
       key: 'check',
@@ -1017,7 +1023,7 @@ export const HomePage: React.FC = () => {
                       className="grid grid-cols-1 items-center gap-5 overflow-hidden rounded-[16px] border border-[#17263E]/10 bg-white p-4 md:grid-cols-12 md:gap-8 md:p-7"
                     >
                       <div className="md:col-span-5 overflow-hidden rounded-[12px] bg-[#EEF3FA] aspect-[16/10]">
-                        {activeCampaignSources?.src ? (
+                        {activeCampaignSources?.src && !campaignImgFailed ? (
                           <picture className="block h-full w-full">
                             {activeCampaignSources.avifSrcSet && (
                               <source
@@ -1041,11 +1047,17 @@ export const HomePage: React.FC = () => {
                               loading="lazy"
                               decoding="async"
                               referrerPolicy="no-referrer"
+                              onError={() => setCampaignImgFailed(true)}
                               className="h-full w-full object-cover"
                             />
                           </picture>
                         ) : (
-                          <div className="h-full w-full bg-gradient-to-br from-[#17263E] to-[#243B61]" />
+                          <div className="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#17263E] to-[#243B61] p-6 text-white text-center">
+                            <div className="space-y-1.5">
+                              <Sparkles className="h-8 w-8 text-[#F47125] mx-auto animate-pulse" />
+                              <span className="text-sm font-bold tracking-wide">{tField(activeCampaign, 'title')}</span>
+                            </div>
+                          </div>
                         )}
                       </div>
 

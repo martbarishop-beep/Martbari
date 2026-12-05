@@ -511,15 +511,58 @@ export const AdminCampaignsPage: React.FC = () => {
           .from('campaigns')
           .update(payload)
           .eq('id', editingCampaign.id);
-        if (updErr) throw updErr;
+        if (updErr) {
+          if (
+            updErr.message.includes('column "title"') ||
+            updErr.message.includes('not-null') ||
+            (updErr as { code?: string }).code === '23502'
+          ) {
+            const fallbackPayload = {
+              ...payload,
+              title: finalTitleEn || finalTitleBn || 'Special Campaign',
+              description: finalDescEn || finalDescBn || null,
+              button_text: finalBtnEn || finalBtnBn || 'এখনই কিনুন',
+            };
+            const { error: retryErr } = await supabase
+              .from('campaigns')
+              .update(fallbackPayload)
+              .eq('id', editingCampaign.id);
+            if (retryErr) throw retryErr;
+          } else {
+            throw updErr;
+          }
+        }
       } else {
         const { data: insData, error: insErr } = await supabase
           .from('campaigns')
           .insert(payload)
           .select('id')
           .single();
-        if (insErr) throw insErr;
-        savedCampaignId = (insData as { id: string }).id;
+        if (insErr) {
+          if (
+            insErr.message.includes('column "title"') ||
+            insErr.message.includes('not-null') ||
+            (insErr as { code?: string }).code === '23502'
+          ) {
+            const fallbackPayload = {
+              ...payload,
+              title: finalTitleEn || finalTitleBn || 'Special Campaign',
+              description: finalDescEn || finalDescBn || null,
+              button_text: finalBtnEn || finalBtnBn || 'এখনই কিনুন',
+            };
+            const { data: retryData, error: retryErr } = await supabase
+              .from('campaigns')
+              .insert(fallbackPayload)
+              .select('id')
+              .single();
+            if (retryErr) throw retryErr;
+            savedCampaignId = (retryData as { id: string }).id;
+          } else {
+            throw insErr;
+          }
+        } else {
+          savedCampaignId = (insData as { id: string }).id;
+        }
       }
 
       // Replace linked campaign products cleanly

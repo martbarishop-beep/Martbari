@@ -13,6 +13,7 @@ import {
 import { uploadToStorage } from '../../lib/imageCompression';
 import { isTransientImageUrl } from '../../lib/imageUrls';
 import { useAdminLanguage } from '../../context/AdminLanguageContext';
+import { useToast } from '../../context/ToastContext';
 import { cn } from '../../lib/utils';
 import { ProductImage } from '../ProductImage';
 
@@ -61,6 +62,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   className,
 }) => {
   const { at } = useAdminLanguage();
+  const { showToast } = useToast();
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -166,6 +168,11 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       setQueue((prev) =>
         prev.map((q) => (q.id === item.id ? { ...q, stage: 'error', percent: 0, error: msg } : q)),
       );
+      showToast({
+        type: 'error',
+        title: 'ছবি আপলোড ব্যর্থ হয়েছে',
+        description: msg,
+      });
       return false;
     }
   };
@@ -424,12 +431,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                     {item.name}
                   </p>
                   {isFailed ? (
-                    <div className="space-y-1">
-                      <p className="flex items-center gap-1 text-[11px] font-medium text-[#DC2626] dark:text-rose-400">
-                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{item.error || at('uploader.failedLabel')}</span>
+                    <div className="space-y-1.5">
+                      <p className="flex items-start gap-1 text-[11px] font-medium text-[#DC2626] dark:text-rose-400 break-words leading-tight">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                        <span className="break-words leading-snug">{item.error || at('uploader.failedLabel')}</span>
                       </p>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 pt-0.5">
                         <button
                           type="button"
                           onClick={() => void uploadSingleQueueItem(item)}

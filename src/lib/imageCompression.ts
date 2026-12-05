@@ -225,24 +225,27 @@ export async function uploadToStorage(
   onProgress?.({ stage: 'uploading', percent: 75 });
   const contentType = blob.type || 'image/webp';
 
-  // Multi-bucket candidates with automatic fallback in case user's bucket is named 'products' or 'product-images'
+  // Multi-bucket candidates with automatic fallback in case user's bucket is named 'products', 'product-images', or 'site-assets'
   const candidates: Array<{ bucket: string; path: string }> = isCategory
     ? [
         { bucket: 'category-images', path: fileName },
         { bucket: 'categories', path: fileName },
-        { bucket: 'site-assets', path: `categories/${fileName}` },
         { bucket: 'product-images', path: `categories/${fileName}` },
+        { bucket: 'product-images', path: fileName },
+        { bucket: 'site-assets', path: fileName },
       ]
     : isBanner
     ? [
         { bucket: 'site-assets', path: fileName },
         { bucket: 'product-images', path: `site-assets/${fileName}` },
-        { bucket: 'products', path: `site-assets/${fileName}` },
+        { bucket: 'product-images', path: fileName },
+        { bucket: 'banners', path: fileName },
+        { bucket: 'products', path: fileName },
       ]
     : [
         { bucket: 'product-images', path: fileName },
         { bucket: 'products', path: fileName },
-        { bucket: 'site-assets', path: `products/${fileName}` },
+        { bucket: 'site-assets', path: fileName },
       ];
 
   let lastErrorMessage = 'Storage upload failed.';
@@ -278,5 +281,18 @@ export async function uploadToStorage(
     }
   }
 
-  throw new Error(lastErrorMessage);
+  // Provide human-friendly, actionable diagnostic error messages in Bengali
+  const lowerMsg = (lastErrorMessage || '').toLowerCase();
+  let friendlyMsg = lastErrorMessage;
+  if (lowerMsg.includes('row-level security') || lowerMsg.includes('violates') || lowerMsg.includes('policy')) {
+    friendlyMsg = `স্টোরেজে আপলোড করার অনুমতি নেই (403 RLS Policy)। Supabase Dashboard -> Storage -> Policies-এ গিয়ে ${bucket} বাকেটে INSERT পলিসি যোগ করুন।`;
+  } else if (lowerMsg.includes('bucket not found') || lowerMsg.includes('not found')) {
+    friendlyMsg = `Supabase Storage-এ '${bucket}' বা 'product-images' বাকেট তৈরি করা নেই (404 Not Found)। ড্যাশবোর্ডে গিয়ে New Bucket তৈরি করে Public করুন।`;
+  } else if (lowerMsg.includes('payload too large') || lowerMsg.includes('entity too large')) {
+    friendlyMsg = 'ছবির আকার অনেক বেশি। অনুগ্রহ করে ছোট ছবি নির্বাচন করুন।';
+  } else if (lowerMsg.includes('jwt') || lowerMsg.includes('unauthorized')) {
+    friendlyMsg = 'লগইন সেশনের মেয়াদ শেষ। অনুগ্রহ করে পুনরায় লগইন করুন।';
+  }
+
+  throw new Error(friendlyMsg);
 }
