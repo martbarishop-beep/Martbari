@@ -612,7 +612,7 @@ export const ShoppableHero: React.FC<ShoppableHeroProps> = ({
                   );
 
                   const slideClasses = cn(
-                    'group/slide col-start-1 row-start-1 flex flex-col w-full h-full sm:block sm:absolute sm:inset-0 transition-opacity duration-500 ease-out',
+                    'group/slide col-start-1 row-start-1 flex flex-col w-full h-full sm:block sm:absolute sm:inset-0 transition-opacity duration-700 ease-in-out',
                     isActive ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none',
                   );
 
