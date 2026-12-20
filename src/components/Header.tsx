@@ -1,13 +1,16 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   ChevronDown,
   ChevronRight,
   Heart,
   Menu,
+  Search,
   ShoppingBag,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { isDemoCategory } from '../config/demoCatalog';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -33,12 +36,19 @@ export const Header: React.FC = () => {
   const { count: wishlistCount } = useWishlist();
   const { settings, loading: settingsLoading } = useSettings();
 
+  const { pathname, search } = useLocation();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchCloseSignal, setMobileSearchCloseSignal] = useState(0);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
 
   const categoriesMenuRef = useRef<HTMLDivElement>(null);
+  const mobileSearchToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileSearchPanelRef = useRef<HTMLDivElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
   const topSentinelRef = useRef<HTMLDivElement>(null);
   const showDemoData = !settingsLoading && settings.show_demo_data !== false;
   const resolvedLogoUrl = resolvePublicImageUrl(settings.logo_url, 'site-assets') || '/logo-icon.png';
@@ -101,6 +111,65 @@ export const Header: React.FC = () => {
     };
   }, [categoriesOpen]);
 
+  const closeMobileSearch = useCallback(() => {
+    setMobileSearchOpen(false);
+    setMobileSearchCloseSignal((prev) => prev + 1);
+    mobileSearchInputRef.current?.blur();
+  }, []);
+
+  const handleToggleMobileSearch = () => {
+    if (mobileSearchOpen) {
+      closeMobileSearch();
+      return;
+    }
+    setMobileMenuOpen(false);
+    flushSync(() => {
+      setMobileSearchOpen(true);
+    });
+    mobileSearchInputRef.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    if (!mobileSearchOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (
+        mobileSearchPanelRef.current?.contains(target) ||
+        mobileSearchToggleRef.current?.contains(target)
+      ) {
+        return;
+      }
+      closeMobileSearch();
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeMobileSearch();
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePointerDown);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [mobileSearchOpen, closeMobileSearch]);
+
+  useEffect(() => {
+    closeMobileSearch();
+  }, [pathname, search, closeMobileSearch]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        closeMobileSearch();
+      }
+    };
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, [closeMobileSearch]);
+
   const visibleCategories = categories.filter(
     (c) => showDemoData || !isDemoCategory(c),
   );
@@ -126,12 +195,15 @@ export const Header: React.FC = () => {
             : 'bg-[#17263E]',
         )}
       >
-        <div className="mx-auto flex h-16 md:h-[68px] max-w-[1280px] items-center justify-between gap-3 overflow-visible px-4 sm:px-5 md:gap-5 lg:gap-6 xl:px-7">
+        <div className="mx-auto flex h-16 md:h-[68px] max-w-[1280px] items-center justify-between gap-2 sm:gap-3 overflow-visible px-3 sm:px-5 md:gap-5 lg:gap-6 xl:px-7">
           {/* Block 1: Mobile Menu Trigger + Brand Logo (Icon + Name, never wraps or shrinks) */}
-          <div className="flex items-center gap-2 sm:gap-2.5 overflow-visible whitespace-nowrap shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-visible whitespace-nowrap shrink-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
+              onClick={() => {
+                closeMobileSearch();
+                setMobileMenuOpen(true);
+              }}
               aria-label={t('nav.menu')}
               className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-white/85 hover:bg-white/10 hover:text-white transition-colors duration-100 active:scale-95 lg:hidden cursor-pointer shrink-0"
             >
@@ -263,8 +335,8 @@ export const Header: React.FC = () => {
             <SearchAutocomplete surface="dark" />
           </div>
 
-          {/* Block 4: Utilities (Wishlist, Language, Install, Cart at far right) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Block 4: Utilities (Wishlist, Language, Install, Mobile Search, Cart at far right) */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Wishlist */}
             <Link
               to={localizedPath('/shop')}
@@ -314,10 +386,31 @@ export const Header: React.FC = () => {
               <PWAInstallButton />
             </div>
 
+            {/* Mobile Search Toggle Button (thumb-reach >= 44x44px, mobile only) */}
+            <button
+              ref={mobileSearchToggleRef}
+              type="button"
+              onClick={handleToggleMobileSearch}
+              aria-label={mobileSearchOpen ? t('nav.closeSearch') : t('nav.searchButton')}
+              aria-expanded={mobileSearchOpen}
+              aria-controls="mobile-header-search-panel"
+              className={cn(
+                'inline-flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors duration-150 active:scale-95 shrink-0 cursor-pointer md:hidden',
+                mobileSearchOpen
+                  ? 'bg-white/16 text-[#FF9D5C]'
+                  : 'text-white/90 hover:bg-white/10 hover:text-white',
+              )}
+            >
+              <Search className="h-5 w-5" />
+            </button>
+
             {/* Cart Button (Far Right) */}
             <button
               type="button"
-              onClick={openMiniCart}
+              onClick={() => {
+                closeMobileSearch();
+                openMiniCart();
+              }}
               aria-label={t('nav.cart')}
               className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-2.5 xl:px-3 text-xs font-semibold text-white hover:border-white/35 hover:bg-white/16 transition-all duration-100 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -337,9 +430,37 @@ export const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Dedicated Full-Width Mobile Search Row (always visible, never clipped) */}
-        <div className="border-t border-white/10 bg-[#142238]/95 px-3.5 py-2 md:hidden">
-          <SearchAutocomplete isMobile surface="dark" />
+        {/* Mobile Expandable Search Overlay (zero layout shift, sticky beneath header) */}
+        <div
+          id="mobile-header-search-panel"
+          ref={mobileSearchPanelRef}
+          aria-hidden={!mobileSearchOpen}
+          className={cn(
+            'absolute inset-x-0 top-full z-50 border-t border-white/10 border-b border-white/15 bg-[#142238] shadow-[0_14px_30px_-12px_rgba(7,14,26,0.55)] transition-[opacity,transform,visibility] duration-200 ease-out motion-reduce:transition-none md:hidden',
+            mobileSearchOpen
+              ? 'visible translate-y-0 opacity-100 pointer-events-auto'
+              : 'invisible -translate-y-2 opacity-0 pointer-events-none',
+          )}
+        >
+          <div className="mx-auto flex max-w-[1280px] items-center gap-2 px-3 py-2.5 sm:px-5">
+            <div className="min-w-0 flex-1">
+              <SearchAutocomplete
+                isMobile
+                surface="dark"
+                inputRef={mobileSearchInputRef}
+                onSearchSubmit={closeMobileSearch}
+                closeSignal={mobileSearchCloseSignal}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={closeMobileSearch}
+              aria-label={t('nav.closeSearch')}
+              className="inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white active:scale-95 transition-colors duration-100 cursor-pointer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       </header>
 

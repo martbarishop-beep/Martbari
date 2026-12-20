@@ -23,6 +23,8 @@ export interface SearchAutocompleteProps {
   className?: string;
   isMobile?: boolean;
   surface?: 'light' | 'dark';
+  inputRef?: React.RefObject<HTMLInputElement | null>;
+  closeSignal?: number;
 }
 
 const DEBOUNCE_MS = 250;
@@ -65,6 +67,8 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
   className,
   isMobile = false,
   surface = 'light',
+  inputRef: externalInputRef,
+  closeSignal,
 }) => {
   const { t } = useTranslation();
   const { lang, localizedPath, tField, formatPrice } = useLanguage();
@@ -83,10 +87,17 @@ export const SearchAutocomplete: React.FC<SearchAutocompleteProps> = ({
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const internalInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = externalInputRef ?? internalInputRef;
   const debounceTimerRef = useRef<number | null>(null);
   const requestSeqRef = useRef(0);
   const searchCacheRef = useRef<Map<string, SearchResultItem[]>>(new Map());
+
+  useEffect(() => {
+    if (!closeSignal) return;
+    setIsOpen(false);
+    setActiveIndex(-1);
+  }, [closeSignal]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
